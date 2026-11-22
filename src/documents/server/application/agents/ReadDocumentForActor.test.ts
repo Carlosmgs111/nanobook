@@ -72,4 +72,9 @@ describe("ReadDocumentForActor", () => {
     const { useCase } = setup(failure);
     expect((await useCase.execute("actor", "book", "guia")).getError()).toBe(failure);
   });
+
+  it("relanza los errores inesperados", async () => {
+    const { useCase } = setup(new Error("otro"));
+    await expect(useCase.execute("actor", "book", "guia")).rejects.toThrow("otro");
+  });
 });
