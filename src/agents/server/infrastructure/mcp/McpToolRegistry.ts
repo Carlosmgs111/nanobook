@@ -8,10 +8,11 @@ import type {
   AgentToolDefinition,
   AgentToolRegistry,
 } from "../../../../shared/server/agents/AgentToolRegistry";
+import { joinNotes } from "../../application/blockNotes";
 import { AgentScopeDeniedError } from "../../application/errors";
 import type { AgentAuditWriter } from "../../application/ports/AgentAuditWriter";
 import { baseErrorMapper } from "./baseErrorMapper";
-import { joinNotes, toMcpTextResult, toMcpToolResult } from "./McpToolResult";
+import { toMcpTextResult, toMcpToolResult } from "./McpToolResult";
 
 type AnyDefinition = AgentToolDefinition<z.ZodObject<z.ZodRawShape>, unknown>;
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Result } from "../../../shared/domain/Result";
 import { AGENT_SCOPES, type AgentToolRegistry } from "../../../shared/server/agents/AgentToolRegistry";
-import { formatBlockIssues, joinNotes } from "../infrastructure/mcp/McpToolResult";
+import { formatBlockIssues, joinNotes } from "./blockNotes";
 import { indexBodyWarning } from "./indexDocumentAdvice";
 import type { MarkdownBlockAdvisor } from "./ports/MarkdownBlockAdvisor";
 
