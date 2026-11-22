@@ -9,6 +9,27 @@ import {
   toMcpTextResult,
   toMcpToolResult,
 } from "./McpToolResult";
+import { DocumentAlreadyExistsError, DocumentNotFoundError, DocumentRevisionConflictError, ParentNotFoundError } from "../../../../documents/server/domain/errors";
+import { NanobookNotFoundError } from "../../../../nanobooks/server/domain/errors";
+import { baseErrorMapper } from "./baseErrorMapper";
+
+// TEMPORAL (hasta las tareas 3-4 del plan del registro de herramientas): el mapeo de
+// errores de documents/nanobooks vivirá en esos módulos; mientras tanto se combina aquí.
+const legacyErrorMapper = (error: unknown) => {
+  const base = baseErrorMapper(error);
+  if (base) return base;
+  if (error instanceof NanobookNotFoundError || error instanceof DocumentNotFoundError || error instanceof ParentNotFoundError) {
+    return { code: 404, error: error.message };
+  }
+  if (error instanceof DocumentAlreadyExistsError || error instanceof DocumentRevisionConflictError) {
+    return { code: 409, error: error.message };
+  }
+  return { code: 500, error: "La operación no pudo completarse" };
+};
+const legacyToolResult = (result: Parameters<typeof toMcpToolResult>[0], notes?: string) =>
+  toMcpToolResult(result, notes, legacyErrorMapper);
+const legacyTextResult = (result: Parameters<typeof toMcpTextResult>[0]) =>
+  toMcpTextResult(result, undefined, legacyErrorMapper);
 
 /**
  * Se entrega al cliente al iniciar la sesión. Es lo único que el agente sabe
@@ -55,7 +76,7 @@ export function createNanobookMcpServer(
         "Lista los nanobooks a los que tiene acceso el usuario, con su id, slug, nombre y visibilidad.",
       inputSchema: z.object({}),
     },
-    async () => toMcpToolResult(await tools.listNanobooks(actor))
+    async () => legacyToolResult(await tools.listNanobooks(actor))
   );
   server.registerTool(
     "get_nanobook",
@@ -64,7 +85,7 @@ export function createNanobookMcpServer(
       inputSchema: z.object({ nanobookId: z.string().min(1) }),
     },
     async ({ nanobookId }) =>
-      toMcpToolResult(await tools.getNanobook(actor, nanobookId))
+      legacyToolResult(await tools.getNanobook(actor, nanobookId))
   );
   server.registerTool(
     "create_nanobook",
@@ -77,7 +98,7 @@ export function createNanobookMcpServer(
         visibility: z.enum(["public", "private"]).optional(),
       }),
     },
-    async (input) => toMcpToolResult(await tools.createNanobook(actor, input))
+    async (input) => legacyToolResult(await tools.createNanobook(actor, input))
   );
   server.registerTool(
     "update_nanobook",
@@ -91,7 +112,7 @@ export function createNanobookMcpServer(
       }),
     },
     async ({ nanobookId, ...input }) =>
-      toMcpToolResult(await tools.updateNanobook(actor, nanobookId, input))
+      legacyToolResult(await tools.updateNanobook(actor, nanobookId, input))
   );
   server.registerTool(
     "list_documents",
@@ -101,7 +122,7 @@ export function createNanobookMcpServer(
       inputSchema: z.object({ nanobookId: z.string().min(1) }),
     },
     async ({ nanobookId }) =>
-      toMcpToolResult(await tools.listDocuments(actor, nanobookId))
+      legacyToolResult(await tools.listDocuments(actor, nanobookId))
   );
   server.registerTool(
     "get_document",
@@ -114,7 +135,7 @@ export function createNanobookMcpServer(
       }),
     },
     async ({ nanobookId, path }) =>
-      toMcpToolResult(await tools.getDocument(actor, nanobookId, path))
+      legacyToolResult(await tools.getDocument(actor, nanobookId, path))
   );
   server.registerTool(
     "get_markdown_blocks_guide",
@@ -123,7 +144,7 @@ export function createNanobookMcpServer(
         "Devuelve la guía para escribir bloques financieros (perfil de empresa, métricas, gráficos, noticias, fuentes y gráfico de precios) dentro de `content`: reglas, cuándo usar cada uno y plantillas válidas. Llámala antes de escribir datos financieros en un documento.",
       inputSchema: z.object({}),
     },
-    async () => toMcpTextResult(await tools.getMarkdownBlocksGuide(actor))
+    async () => legacyTextResult(await tools.getMarkdownBlocksGuide(actor))
   );
   server.registerTool(
     "validate_markdown_blocks",
@@ -133,7 +154,7 @@ export function createNanobookMcpServer(
       inputSchema: z.object({ content: z.string() }),
     },
     async ({ content }) =>
-      toMcpToolResult(await tools.validateMarkdownBlocks(actor, content))
+      legacyToolResult(await tools.validateMarkdownBlocks(actor, content))
   );
   const documentInput = z.object({
     nanobookId: z.string().min(1),
@@ -155,7 +176,7 @@ export function createNanobookMcpServer(
       inputSchema: documentInput,
     },
     async ({ nanobookId, ...input }) =>
-      toMcpToolResult(
+      legacyToolResult(
         await tools.createDocument(actor, nanobookId, input),
         documentNotes(tools, input)
       )
@@ -171,7 +192,7 @@ export function createNanobookMcpServer(
       }),
     },
     async ({ nanobookId, ...input }) =>
-      toMcpToolResult(
+      legacyToolResult(
         await tools.updateDocument(actor, nanobookId, input),
         documentNotes(tools, input)
       )
