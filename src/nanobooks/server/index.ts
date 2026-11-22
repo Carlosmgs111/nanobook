@@ -47,7 +47,7 @@ export class NanobookModule {
     const repository = new DrizzleNanobookRepository(db);
     authorization.register(new NanobookAccessPolicy(repository));
     const readCache = createNanobookReadCache();
-    const documentModule = await DocumentModule.create(eventBus, authorization);
+    const documentModule = await DocumentModule.create(eventBus, authorization, agentTools);
     const lifeCycle = new LifeCycle(repository, readCache, authorization);
     const reading = new Reading(repository, readCache);
     const createNanobook = new CreateNanobook(

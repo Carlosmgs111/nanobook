@@ -31,9 +31,18 @@ describe("NanobookModule.create", () => {
     expect(policy?.appliesTo).toContain("nanobook");
   });
 
-  it("registra las herramientas de agente de nanobooks", async () => {
+  it("registra las herramientas de agente de nanobooks y de documentos", async () => {
     const { names, registry } = fakeRegistry();
     await NanobookModule.create(new InMemoryEventBus(), createAuthorizer(), registry);
-    expect(names).toEqual(["list_nanobooks", "get_nanobook", "create_nanobook", "update_nanobook"]);
+    expect(names).toEqual([
+      "list_documents",
+      "get_document",
+      "create_document",
+      "update_document",
+      "list_nanobooks",
+      "get_nanobook",
+      "create_nanobook",
+      "update_nanobook",
+    ]);
   });
 });
