@@ -176,6 +176,23 @@ describe("McpToolRegistry", () => {
     expect(b.content[0].text).toBe('"beto"');
   });
 
+  it("fails when mounting if a decoration names a tool that is not defined", () => {
+    const { registry } = setup();
+    registry.define({ name: "x", description: "d", scope: read, input: z.object({}), handler: async () => Result.ok(1) });
+    registry.decorate({ tools: ["x", "fantasma"], notes: () => "Aviso" });
+
+    const server = new McpServer({ name: "test", version: "1" });
+    expect(() => registry.mount(server, actor)).toThrow(/fantasma/);
+  });
+
+  it("accepts a decoration declared before the tool it decorates, as long as it exists when mounting", async () => {
+    const { registry } = setup();
+    registry.decorate({ tools: ["x"], notes: () => "Aviso" });
+    registry.define({ name: "x", description: "d", scope: read, input: z.object({}), handler: async () => Result.ok(1) });
+
+    expect((await connect(registry).call("x")).content).toHaveLength(2);
+  });
+
   it("rejects a duplicated tool name", () => {
     const { registry } = setup();
     const tool = { name: "dup", description: "d", scope: read, input: z.object({}), handler: async () => Result.ok(1) };

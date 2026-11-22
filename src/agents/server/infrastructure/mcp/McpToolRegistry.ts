@@ -45,6 +45,13 @@ export class McpToolRegistry implements AgentToolRegistry {
 
   /** Registra todas las herramientas en el servidor nuevo de una solicitud. */
   mount(server: McpServer, actor: AgentToolActor) {
+    const known = new Set(this.definitions.map((tool) => tool.name));
+    for (const { tools } of this.decorations) {
+      const unknown = tools.filter((name) => !known.has(name));
+      if (unknown.length > 0) {
+        throw new Error(`Una decoración nombra herramientas de agente no definidas: ${unknown.join(", ")}`);
+      }
+    }
     for (const tool of this.definitions) {
       server.registerTool(
         tool.name,
