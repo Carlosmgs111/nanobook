@@ -236,6 +236,10 @@ describe("nanobook MCP server, as an agent sees it", () => {
     expect(result.content).toHaveLength(2);
     expect(result.content[1].text).toContain("price-chart");
     expect(result.content[1].text).toContain("documento índice");
+    // Primero los bloques (los decora `agents`) y después el índice (lo decora `documents`).
+    expect(result.content[1].text.indexOf("price-chart")).toBeLessThan(
+      result.content[1].text.indexOf("documento índice"),
+    );
   });
 
   it("adds no index warning for the title the system writes or for an ordinary document", async () => {

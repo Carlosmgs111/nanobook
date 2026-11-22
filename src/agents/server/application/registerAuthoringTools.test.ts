@@ -52,7 +52,7 @@ describe("registerAuthoringTools", () => {
     expect((await validate.handler({ actor, input: { content: "MAL" } })).getValue()).toEqual({ valid: false, issues: [issue] });
   });
 
-  it("decorates create_document and update_document with block and index warnings", () => {
+  it("decorates create_document and update_document with the block warning only", () => {
     const { registry, decorations } = fakeRegistry();
     registerAuthoringTools(registry, advisor);
 
@@ -61,8 +61,7 @@ describe("registerAuthoringTools", () => {
     expect(decoration.tools).toEqual(["create_document", "update_document"]);
     expect(decoration.notes({ path: "nota", content: "ok" })).toBeUndefined();
     expect(decoration.notes({ path: "nota", content: "MAL" })).toContain("línea 3 · price-chart");
-    const both = decoration.notes({ path: "index", content: "# T\n\nMAL" })!;
-    expect(both).toContain("price-chart");
-    expect(both).toContain("documento índice");
+    // El aviso de índice es de `documents`: aquí un índice con cuerpo válido no avisa de nada.
+    expect(decoration.notes({ path: "index", content: "# T\n\nok" })).toBeUndefined();
   });
 });

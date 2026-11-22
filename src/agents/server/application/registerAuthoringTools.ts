@@ -1,15 +1,14 @@
 import { z } from "zod";
 import { Result } from "../../../shared/domain/Result";
 import { AGENT_SCOPES, type AgentToolRegistry } from "../../../shared/server/agents/AgentToolRegistry";
-import { formatBlockIssues, joinNotes } from "./blockNotes";
-import { indexBodyWarning } from "./indexDocumentAdvice";
+import { formatBlockIssues } from "./blockNotes";
 import type { MarkdownBlockAdvisor } from "./ports/MarkdownBlockAdvisor";
 
 /**
  * Herramientas de autoría que son de `agents` y no de un módulo: la guía y la validación de
- * bloques, y los avisos que acompañan a un guardado de `create_document`/`update_document`
- * (bloques inválidos y cuerpo escrito en un índice). Los avisos revisan el contenido que el
- * propio agente envía, así que no requieren un permiso adicional.
+ * bloques, y el aviso de bloques inválidos que acompaña a un guardado de `create_document`/
+ * `update_document`. El aviso revisa el contenido que el propio agente envía, así que no requiere
+ * un permiso adicional. El aviso de cuerpo escrito en un índice es de `documents`, no de `agents`.
  */
 export function registerAuthoringTools(registry: AgentToolRegistry, blocks: MarkdownBlockAdvisor) {
   registry.define({
@@ -34,10 +33,6 @@ export function registerAuthoringTools(registry: AgentToolRegistry, blocks: Mark
   });
   registry.decorate({
     tools: ["create_document", "update_document"],
-    notes: (input) => {
-      const path = String(input.path ?? "");
-      const content = String(input.content ?? "");
-      return joinNotes(formatBlockIssues(blocks.validate(content)), indexBodyWarning(path, content));
-    },
+    notes: (input) => formatBlockIssues(blocks.validate(String(input.content ?? ""))),
   });
 }
