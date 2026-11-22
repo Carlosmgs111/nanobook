@@ -1,3 +1,4 @@
+import type { AgentToolRegistry } from "../../shared/server/agents/AgentToolRegistry";
 import { AuthServerModule } from "../../auth/server";
 import { counterDemoBlock } from "../browser/components/CounterDemo/counterDemoBlock";
 import { createAuthorizer, type Authorizer } from "../../authorization/server";
@@ -35,7 +36,13 @@ export class Application {
     // Cada módulo registra su política en el autorizador al crearse.
     const authorization = createAuthorizer();
     const authorizer: Authorizer = authorization;
-    const nanobookModule = await NanobookModule.create(eventBus, authorization);
+    // TEMPORAL: registro desechable; la Tarea 6 lo reemplaza por `agentModule.registry`.
+    const discardedAgentTools: AgentToolRegistry = {
+      define: () => undefined,
+      mapErrors: () => undefined,
+      decorate: () => undefined,
+    };
+    const nanobookModule = await NanobookModule.create(eventBus, authorization, discardedAgentTools);
     const navigationModule = await NavigationModule.create(
       nanobookModule.documentModule,
       eventBus,

@@ -2,6 +2,9 @@ import { db } from "../../shared/infrastructure/database/drizzleDatabase";
 import { DocumentModule } from "../../documents/server";
 import type { Authorization } from "../../authorization/server";
 import type { EventBus } from "../../shared/domain/bus/EventBus";
+import type { AgentToolRegistry } from "../../shared/server/agents/AgentToolRegistry";
+import { ReadableNanobooks } from "./application/ReadableNanobooks";
+import { registerNanobookAgentTools } from "./infraestructure/agents/registerNanobookAgentTools";
 import { NanobookAccessPolicy } from "./infraestructure/access/NanobookAccessPolicy";
 import { CreateNanobook } from "./application/CreateNanobook";
 import { LifeCycle } from "./application/LifeCycle";
@@ -38,7 +41,8 @@ export class NanobookModule {
 
   static async create(
     eventBus: EventBus,
-    authorization: Authorization
+    authorization: Authorization,
+    agentTools: AgentToolRegistry
   ): Promise<NanobookModule> {
     const repository = new DrizzleNanobookRepository(db);
     authorization.register(new NanobookAccessPolicy(repository));
@@ -51,6 +55,11 @@ export class NanobookModule {
       new DocumentModuleRootDocument(documentModule),
       readCache
     );
+    registerNanobookAgentTools(agentTools, {
+      readable: new ReadableNanobooks(reading, authorization),
+      createNanobook,
+      updateNanobook: lifeCycle.update,
+    });
 
     return new NanobookModule(
       createNanobook,
