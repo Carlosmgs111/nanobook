@@ -8,7 +8,7 @@
 - **Servidor.** Es dueño del agregado `Document` (identidad estable, ruta mutable, revisión, frontmatter) y de su persistencia SQL con concurrencia optimista (`DrizzleContentRepository`).
 - Casos de uso de escritura (`CreateDocument`, `UpdateDocument`, `DeleteDocument`): cada uno exige permiso `write` vía `Authorizer`, fija en el servidor identidad, dueño y auditoría, y publica eventos `document.*`.
 - Casos de uso de lectura (`GetDocument`, `GetAllDocuments`, `ReadDocument`, `ListReadableDocuments`): resuelven documentos proxy (`ref`) y aplican la protección por contraseña en un único punto (`ReadDocument`).
-- Casos de uso de agente (`ListDocumentsForActor`, `ReadDocumentForActor`): autorizan `read` sobre el nanobook y leen con la identidad de un actor delegado (sin grants de contraseña); un documento protegido se trata como acceso prohibido. `registerDocumentAgentTools` define con ellos y con `CreateDocument`/`UpdateDocument` las herramientas `list_documents`, `get_document`, `create_document` y `update_document` en el `AgentToolRegistry` recibido.
+- Casos de uso de agente (`ListDocumentsForActor`, `ReadDocumentForActor`): autorizan `read` sobre el nanobook y leen con la identidad de un actor delegado (sin grants de contraseña); un documento protegido se trata como acceso prohibido. `registerDocumentAgentTools` define con ellos y con `CreateDocument`/`UpdateDocument` las herramientas `list_documents`, `get_document`, `create_document` y `update_document` en el `AgentToolRegistry` recibido. También decora `create_document` y `update_document` con el aviso de cuerpo escrito en un documento índice (`index` o `…/index`, según `DocumentPath.isIndex()`): su página no muestra el cuerpo, solo título, descripción y lista de hijos; el guardado no se bloquea.
 - Protección por contraseña de documentos: `SetDocumentPassword`, `ClearDocumentPassword`, `UnlockDocument` (scrypt, grants firmados con HMAC en cookie, límite de intentos) más la política `DocumentPasswordPolicy`.
 - Caché de fuentes de documento por nanobook, invalidada por eventos (en memoria o Runtime Cache de Vercel).
 - **Navegador.** Editor con borrador (staged), render de preview en un Web Worker, guardado/renombrado/borrado/creación contra la API HTTP, y las páginas Astro de lectura, edición, creación y preview (`browser/ui/pages/`).
@@ -39,7 +39,7 @@ documents/
       repository/DrizzleContentRepository.ts
       database/DrizzleDocumentSchema.ts   # tablas document, document_access, document_unlock_attempt
       access/                   # DocumentPasswordPolicy, Drizzle*Repository/Limiter, HmacAccessGrantCodec, ScryptPasswordHasher
-      agents/registerDocumentAgentTools.ts  # define las herramientas de agente y mapea sus errores (404/409)
+      agents/registerDocumentAgentTools.ts  # define las herramientas de agente, mapea sus errores (404/409) y avisa de cuerpo escrito en un índice
       cache/                    # InMemory/Vercel DocumentSourceCache + createDocumentSourceCache
       parse/                    # UnifiedDocumentParser (headings h2-h3), FrontmatterParser
       reference/                # Internal / LocalFile / GitHub ReferenceResolver

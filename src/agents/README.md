@@ -8,7 +8,7 @@
 - Implementa el contrato `AgentToolRegistry` (definido en `shared/server/agents`) con `McpToolRegistry`: cada herramienta se declara con nombre, descripción, scope, esquema `zod` y `handler`, y el registro la envuelve con la comprobación de scope, la auditoría de escrituras, el mapeo de errores y el formato del resultado.
 - `AgentModule.create(blocks)` crea el registro y expone `registry: AgentToolRegistry` para que `nanobooks` y `documents` (que lo reciben por composición) definan allí sus herramientas; `createMcpServer(actor)` monta todas las registradas en un `McpServer` nuevo por solicitud, con las instrucciones para el cliente (`NANOBOOK_MCP_INSTRUCTIONS`).
 - Traduce el token OAuth verificado a un `AgentActor` (`actorId`, `oauthClientId`, `scopes`) con `readMcpActor`.
-- Es dueño de las herramientas de autoría de bloques (`get_markdown_blocks_guide`, `validate_markdown_blocks`) y de los avisos que acompañan a `create_document`/`update_document` (bloques inválidos y cuerpo escrito en documentos índice; el guardado nunca se bloquea).
+- Es dueño de las herramientas de autoría de bloques (`get_markdown_blocks_guide`, `validate_markdown_blocks`) y del aviso de bloques inválidos que acompaña a `create_document`/`update_document` (el guardado nunca se bloquea). El aviso de cuerpo escrito en un índice lo decora `documents`, que es dueño de la regla de índice.
 - Exige dos controles: scope OAuth (`nanobooks:read` / `nanobooks:write`, en el registro) y autorización por recurso (en el caso de uso de cada módulo, vía `Authorizer`).
 - Audita en base de datos cada escritura correcta (`agent_operation_audit`).
 - NO importa `documents` ni `nanobooks` (lo verifica `boundary.test.ts`); NO expone eliminaciones; NO gestiona OAuth/CIMD (lo hace `auth`); NO conoce los bloques financieros (los recibe por el puerto `MarkdownBlockAdvisor`); NO puede superar contraseñas de documento.
@@ -21,19 +21,19 @@ src/agents/
     application/
       dto.ts                    # AgentActor
       errors.ts                 # AgentScopeDeniedError
-      indexDocumentAdvice.ts    # indexBodyWarning(path, content)
-      registerAuthoringTools.ts # guía y validación de bloques + avisos de guardado
+      blockNotes.ts             # formatBlockIssues, joinNotes (avisos de guardado)
+      registerAuthoringTools.ts # guía y validación de bloques + aviso de bloques inválidos
       ports/                    # AgentAuditWriter, MarkdownBlockAdvisor
     infrastructure/
-      mcp/                      # McpToolRegistry, baseErrorMapper, McpToolResult (toMcpToolResult, toMcpTextResult, formatBlockIssues, joinNotes), nanobookMcpInstructions
+      mcp/                      # McpToolRegistry, baseErrorMapper, McpToolResult (toMcpToolResult, toMcpTextResult), nanobookMcpInstructions
       oauth/                    # McpActorReader (readMcpActor, InvalidMcpActorClaimsError)
       audit/                    # DrizzleAgentAuditWriter
       database/                 # DrizzleAgentAuditSchema (tabla agent_operation_audit)
     index.ts                    # AgentModule (compositor)
 ```
 Nota: este módulo usa `infrastructure/` (con "u"), distinto del `infraestructure/` de `profiles`; AGENTS.md admite ambas grafías.
-- **Contrato (`shared/server/agents/AgentToolRegistry.ts`):** `define(tool)` (el nombre es único: un duplicado lanza al registrar), `mapErrors(mapper)` (traduce errores propios de un módulo a `{ code, error }`; el primer mapeador que reconoce el error gana, tras `baseErrorMapper`) y `decorate({ tools, notes })` (añade un aviso a la respuesta correcta de otras herramientas). Una herramienta puede declarar `format: "text"` y `audit(input, value)` (destino `{ nanobookId, documentId? }`).
-- **`McpToolRegistry`:** comprueba el scope (falla con `AgentScopeDeniedError`), ejecuta el `handler`, audita si la herramienta declara `audit`, concatena los avisos de las decoraciones y convierte el `Result` en resultado MCP. Un error sin mapeador se responde como 500 genérico.
+- **Contrato (`shared/server/agents/AgentToolRegistry.ts`):** `define(tool)` (el nombre es único: un duplicado lanza al registrar), `mapErrors(mapper)` (traduce errores propios de un módulo a `{ code, error }`; el primer mapeador que reconoce el error gana, tras `baseErrorMapper`) y `decorate({ tools, notes })` (añade un aviso a la respuesta correcta de otras herramientas; al montar, `McpToolRegistry` falla si una decoración nombra una herramienta que ningún módulo definió). Una herramienta puede declarar `format: "text"` y `audit(input, value)` (destino `{ nanobookId, documentId? }`).
+- **`McpToolRegistry`:** comprueba el scope (falla con `AgentScopeDeniedError`), ejecuta el `handler`, audita si la herramienta declara `audit`, concatena los avisos de las decoraciones (en el orden en que se registraron) y convierte el `Result` en resultado MCP. Un error sin mapeador se responde como 500 genérico.
 - **Puertos:** `AgentAuditWriter.write(entry)` (adaptador `DrizzleAgentAuditWriter`); `MarkdownBlockAdvisor` con `guide(): string` y `validate(content): readonly MarkdownBlockIssue[]` (lo implementa `FinancialContentModule.markdownBlockAdvisor`, inyectado por la raíz).
 - **Persistencia:** tabla `agent_operation_audit` (`id`, `actor_id`, `oauth_client_id`, `tool_name`, `nanobook_id`, `document_id` nullable, `request_id`, `occurred_at`; índice por `actor_id`).
 - **Eventos / caché:** no aplica.
@@ -55,7 +55,7 @@ Servidor `nanobook` (versión `0.5.1`, igual a `package.json`, pero fijada a man
 | `get_markdown_blocks_guide` | `agents` | ninguno | `nanobooks:read` | no aplica (texto estático) |
 | `validate_markdown_blocks` | `agents` | `content` | `nanobooks:read` | no aplica; devuelve `{ valid, issues }` |
 
-`create_document` y `update_document` guardan siempre y `agents` les añade (con `decorate`) un aviso en la respuesta si hay bloques inválidos o si se escribe cuerpo en un índice (`index` o `…/index`). `author` por defecto es `actor.actorId`.
+`create_document` y `update_document` guardan siempre y la respuesta lleva avisos añadidos con `decorate`: `agents` avisa de bloques inválidos y `documents` avisa si se escribe cuerpo en un índice (`index` o `…/index`); como `agents` se compone antes, el aviso de bloques va primero y el de índice después, unidos en un solo mensaje. `author` por defecto es `actor.actorId`.
 
 ## Cómo se usa
 - Punto de entrada: `server/index.ts` exporta `AgentModule`, `AgentScopeDeniedError` y los tipos `AgentActor`, `MarkdownBlockAdvisor`, `MarkdownBlockIssue`. `AgentModule.create(blocks)` monta un `McpToolRegistry` con `DrizzleAgentAuditWriter(db)` (el segundo parámetro, `audit`, solo se sustituye en pruebas), registra las herramientas de autoría y expone `registry`. `Application.create()` lo compone **antes** de los módulos de negocio (tras `FinancialContentModule`, que provee el `MarkdownBlockAdvisor`) y pasa `agentModule.registry` a `NanobookModule.create(eventBus, authorization, agentTools)`, que se lo entrega a `DocumentModule.create(...)`.
@@ -110,7 +110,7 @@ Límites y problemas conocidos:
 - Protección de origen/CSRF del canje OAuth en el monolito: ver decisión enlazada.
 
 ## Pruebas
-Junto al código: `boundary.test.ts`, `server/application/{indexDocumentAdvice,registerAuthoringTools}.test.ts`, `server/infrastructure/mcp/{McpToolRegistry,McpToolResult,baseErrorMapper}.test.ts`, `agentToolsIntegration.test.ts` (las diez herramientas con `nanobooks` y `documents` reales sobre el registro) y `server/infrastructure/oauth/McpActorReader.test.ts`. Las herramientas de cada módulo se prueban en `nanobooks` (`registerNanobookAgentTools.test.ts`, `ReadableNanobooks.test.ts`) y `documents` (`registerDocumentAgentTools.test.ts`, `ListDocumentsForActor.test.ts`, `ReadDocumentForActor.test.ts`); relacionadas: `src/auth/server/infrastructure/better-auth/McpOAuthConfig.test.ts` y los tests de `src/pages/.well-known/**`.
+Junto al código: `boundary.test.ts`, `server/application/{blockNotes,registerAuthoringTools}.test.ts`, `server/infrastructure/mcp/{McpToolRegistry,McpToolResult,baseErrorMapper}.test.ts`, `agentToolsIntegration.test.ts` (las diez herramientas con `nanobooks` y `documents` reales sobre el registro) y `server/infrastructure/oauth/McpActorReader.test.ts`. Las herramientas de cada módulo se prueban en `nanobooks` (`registerNanobookAgentTools.test.ts`, `ReadableNanobooks.test.ts`) y `documents` (`registerDocumentAgentTools.test.ts`, `ListDocumentsForActor.test.ts`, `ReadDocumentForActor.test.ts`); relacionadas: `src/auth/server/infrastructure/better-auth/McpOAuthConfig.test.ts` y los tests de `src/pages/.well-known/**`.
 Ejecutar: `pnpm exec vitest run src/agents`.
 
 ## Decisiones y límites conocidos
