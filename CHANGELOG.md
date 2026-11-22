@@ -7,6 +7,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+- **Changed (BREAKING):** cada módulo define sus propias herramientas de agente MCP. `AgentModule.create(blocks)` monta un `McpToolRegistry` (scope, auditoría, errores y resultado) y expone `registry: AgentToolRegistry`; `NanobookModule.create(eventBus, authorization, agentTools)` y `DocumentModule.create(eventBus, authorization, agentTools)` registran las suyas, y `pages/mcp.ts` usa `agentModule.createMcpServer(actor)`. Desaparecen `AgentToolService` y `createNanobookMcpServer`; `agents` ya no importa `documents` ni `nanobooks` (`agents/boundary.test.ts`). **Added:** contrato `AgentToolRegistry` en `shared`, y las lecturas autorizadas `ReadableNanobooks`, `ListDocumentsForActor` y `ReadDocumentForActor`. Las diez herramientas MCP conservan nombres y parámetros.
+
 - **Changed:** `rendering` carga los lenguajes de Shiki bajo demanda (`rehypeShikiLazy`, en lugar de `@shikijs/rehype` con todos los lenguajes empaquetados). El primer render de cada instancia bajaba de ~4 s locales (~6 s en Vercel) a ~50 ms; el HTML generado es idéntico, por lo que `RENDERER_VERSION` y la caché de páginas no cambian. **Added:** `shiki` como dependencia directa, fijada a la misma versión que usa `@shikijs/rehype`.
 
 - **Changed:** las funciones de Vercel se fijan en `pdx1` (Oregón) con `vercel.json`, la región de la base de producción (`aws-us-west-2`); antes corrían en `iad1` (Virginia) y cada consulta pagaba ~74 ms de trayecto. Los *Preview*, cuya base está en `aws-sa-east-1`, pasan a pagar más latencia por consulta.

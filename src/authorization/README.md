@@ -33,7 +33,7 @@ authorization/server/
 
 ## Cómo se usa
 - Punto de entrada `authorization/server/index.ts`; exporta `createAuthorizer`, tipos `Authorization`/`Authorizer`, `Subject`, tipos del contrato, los dos errores y `accessErrorResponse`.
-- Composición: `Application.create()` (`src/application/server/Application.ts`) crea `const authorization = createAuthorizer()`, la pasa completa solo a los compositores que registran políticas (`NanobookModule.create(eventBus, authorization)`) y expone `authorizer: Authorizer` (sin `register`) a `SpreadsheetsServerModule` y `AgentModule`.
+- Composición: `Application.create()` (`src/application/server/Application.ts`) crea `const authorization = createAuthorizer()`, la pasa completa solo a los compositores que registran políticas (`NanobookModule.create(eventBus, authorization, agentModule.registry)`) y expone `authorizer: Authorizer` (sin `register`) a `SpreadsheetsServerModule` y `AgentModule`.
 - Registrar una política (compositor del módulo dueño):
   ```ts
   authorization.register(new NanobookAccessPolicy(repository)); // nanobooks/server/index.ts
@@ -47,7 +47,7 @@ authorization/server/
     resource: { type: "document", id, nanobookId },
   });
   ```
-  Ejemplos reales: `CreateDocument`, `UpdateDocument`, `DeleteDocument`, `ReadDocument` (usa `Subject.of(viewer.userId, viewer.grantFor)`), `ListReadableDocuments`, `SaveSpreadsheet`, `LifeCycle` / `writableNanobook`, `AgentToolService` (`Subject.of(actor.actorId)`).
+  Ejemplos reales: `CreateDocument`, `UpdateDocument`, `DeleteDocument`, `ReadDocument` (usa `Subject.of(viewer.userId, viewer.grantFor)`), `ListReadableDocuments`, `SaveSpreadsheet`, `LifeCycle` / `writableNanobook`, `ReadableNanobooks`, `ListDocumentsForActor` y `ReadDocumentForActor` (herramientas de agente, `Subject.of(actor.actorId)`).
 - Borde HTTP: los controladores traducen con `accessErrorResponse(error)` (p. ej. `SaveSpreadsheetController`, `DocumentAccessAdminController`, `NanobookLifecycleController`); el desbloqueo usa `Subject.anonymous()` (`pages/api/nanobooks/[nanobookId]/document-access/unlock.ts`). En páginas SSR: `resolveNanobookRoute` y `DocumentPage.astro` usan `Subject.of(user?.id)`.
 - No expone rutas propias.
 
@@ -59,7 +59,7 @@ authorization/server/
 
 ## Dependencias
 - **Depende de:** `shared/domain/Result` (tipo `Result` para `require`). Nada más.
-- **Lo usan:** `application` (composición), `nanobooks` (política y casos de uso), `documents` (política, casos de uso y controladores), `spreadsheets`, `agents` (herramientas MCP, `McpToolResult`), `theme` (`AssignNanobookThemeController`), `pages/api/nanobooks/.../document-access/unlock.ts`.
+- **Lo usan:** `application` (composición), `nanobooks` (política y casos de uso), `documents` (política, casos de uso y controladores), `spreadsheets`, `agents` (`baseErrorMapper`, `McpToolResult`), `theme` (`AssignNanobookThemeController`), `pages/api/nanobooks/.../document-access/unlock.ts`.
 - Acoplamiento a vigilar: ninguna violación de AGENTS.md detectada en el propio módulo. Las políticas viven en `infraestructure/access/` de cada módulo y solo los compositores reciben `Authorization`; vigilar que ningún caso de uso reciba `Authorization` en lugar de `Authorizer`.
 
 ## Seguridad y autorización

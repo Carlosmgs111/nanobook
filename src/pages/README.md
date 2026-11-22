@@ -62,7 +62,7 @@ src/
 | `/api/auth/*` | ALL | `api/auth/[...all].ts` | `authServerModule.authController` (Better Auth) | Gestionada por Better Auth; el middleware no aplica la guarda de origen |
 | `/.well-known/oauth-authorization-server/*` | GET | `.well-known/oauth-authorization-server/[...issuer].ts` | `authServerModule.authController` | Público (metadatos) |
 | `/.well-known/oauth-protected-resource/*` | GET | `.well-known/oauth-protected-resource/[...resource].ts` | `authServerModule.authController` | Público (metadatos) |
-| `/mcp` | POST | `mcp.ts` | `agents` (`createNanobookMcpServer`, `agentModule.tools`) | Token OAuth MCP (ver abajo) |
+| `/mcp` | POST | `mcp.ts` | `agents` (`agentModule.createMcpServer`) | Token OAuth MCP (ver abajo) |
 | `/api/me/profile` | GET, POST, PATCH | `api/me/profile.ts` | `profileModule.privateProfileRoutes` | `routeProtector` (sesión) |
 | `/api/profiles/:username` | GET | `api/profiles/[username].ts` | `profileModule.getPublicProfileController` | Público |
 | `/api/nanobooks` | GET, POST | `api/nanobooks/index.ts` | `nanobookModule.listNanobooksController` / `createNanobookController` | `routeProtector`; alcance por usuario |
@@ -86,7 +86,7 @@ Middleware global de Astro (`onRequest`):
 - Prueba: `src/middleware.test.ts`.
 
 ### `mcp.ts`
-Servidor MCP remoto en `POST /mcp`: `requireMcpAuth(app.authServerModule.auth, ...)` valida el token OAuth (recurso derivado de `getMcpOAuthConfig(BETTER_AUTH_URL)`, scopes de desafío `nanobooks:read` y `nanobooks:write`), `readMcpActor(claims)` obtiene el actor delegado y `createMcpHandler(() => createNanobookMcpServer(actor, app.agentModule.tools), { legacy: "stateless", responseMode: "json" })` atiende la petición. No reutiliza las rutas HTTP de la UI.
+Servidor MCP remoto en `POST /mcp`: `requireMcpAuth(app.authServerModule.auth, ...)` valida el token OAuth (recurso derivado de `getMcpOAuthConfig(BETTER_AUTH_URL)`, scopes de desafío `nanobooks:read` y `nanobooks:write`), `readMcpActor(claims)` obtiene el actor delegado y `createMcpHandler(() => app.agentModule.createMcpServer(actor), { legacy: "stateless", responseMode: "json" })` atiende la petición. No reutiliza las rutas HTTP de la UI.
 
 ## Cómo se usa
 - Añadir un endpoint: crear `src/pages/api/<recurso>/...ts`, `export const prerender = false`, obtener `getApp()` y exportar los métodos HTTP delegando en un controlador del módulo; envolverlo con `app.routeProtector.protect(...)` si requiere sesión.

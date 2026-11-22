@@ -29,11 +29,13 @@ nanobooks/
       CreateNanobook.ts          # findOrCreate -> provisionar raíz -> markReady
       LifeCycle.ts               # update, setNanobookTheme, delete
       Reading.ts                 # getNanobookById/BySlug, listNanobooks, listPublicNanobooks
+      ReadableNanobooks.ts       # list/get autorizados para un actor delegado (read sobre el nanobook)
       writableNanobook.ts        # loadWritableNanobook (autoriza y carga) y saveNanobook (persiste + caché)
     infraestructure/
       access/NanobookAccessPolicy.ts
       repository/                # DrizzleNanobookRepository, InMemoryNanobookRepository (solo pruebas)
       database/DrizzleNanobookSchema.ts   # tabla `nanobook` (SQLite/Drizzle)
+      agents/registerNanobookAgentTools.ts  # define las herramientas de agente y mapea NanobookNotFoundError a 404
       cache/                     # createNanobookReadCache, InMemory..., Vercel...
       documents/DocumentModuleRootDocument.ts
       rest/                      # CreateNanobook, ListNanobooks, NanobookLifecycle controllers
@@ -41,7 +43,7 @@ nanobooks/
 ```
 
 - **Domain:** `Nanobook` es inmutable; los cambios se hacen reconstruyendo con `Nanobook.create({...toPersistence(), ...cambios})` (así se revalidan siempre). Errores como clases `Error` con `name` estable (los controladores los mapean a HTTP por `error.name`).
-- **Application:** `LifeCycle` recibe `Authorizer`; `Reading` y `CreateNanobook` no autorizan (`CreateNanobook` recibe el `ownerId` de la sesión que resuelve el controlador).
+- **Application:** `LifeCycle` y `ReadableNanobooks` reciben `Authorizer`; `Reading` y `CreateNanobook` no autorizan (`CreateNanobook` recibe el `ownerId` de la sesión que resuelve el controlador).
   - `CreateNanobook.execute(ownerId, input)`: si el slug existe y es del mismo dueño devuelve el existente (idempotente); si es de otro, `NanobookSlugAlreadyTakenError`. Crea con `setupStatus: "pending"` y tema por defecto `{ kind: "official", id: "monocromo" }`, asegura el documento raíz y marca `ready` (o `failed` si falla el aprovisionamiento).
   - `LifeCycle.delete(userId, id, confirmationName)`: exige que `confirmationName` coincida con el nombre exacto; borra y elimina la entrada de caché.
 - **Puertos y adaptadores:**
@@ -54,7 +56,8 @@ nanobooks/
 
 ## Cómo se usa
 - Punto de entrada: `server/index.ts`. Exporta `NanobookModule`, `Nanobook`, tipos (`NanobookSettings`, `NanobookSetupStatus`, `NanobookVisibility`) y `NanobookNotFoundError`.
-- `Application` (`src/application/server/Application.ts`) hace `NanobookModule.create(eventBus, authorization)`, que registra la política, crea `DocumentModule` y construye los casos de uso. Luego pasa `nanobookModule.documentModule` a `NavigationModule`, `nanobookModule.setNanobookTheme` a `ThemeModule` y el módulo completo a `AgentModule`.
+- `Application` (`src/application/server/Application.ts`) hace `NanobookModule.create(eventBus, authorization, agentModule.registry)`, que registra la política, crea `DocumentModule` (pasándole `agentTools`) y construye los casos de uso. Luego pasa `nanobookModule.documentModule` a `NavigationModule` y `nanobookModule.setNanobookTheme` a `ThemeModule`. `AgentModule` ya no recibe el módulo: se compone antes y solo entrega el registro.
+- Herramientas de agente: `create` recibe un `AgentToolRegistry` (contrato de `shared`) y llama a `registerNanobookAgentTools`, que define `list_nanobooks`, `get_nanobook` (ambas por `ReadableNanobooks`, que autoriza `read` con `Authorizer`/`Subject`), `create_nanobook` y `update_nanobook` (`LifeCycle.update`, que autoriza `write`; ambas auditadas), y registra el mapeo de `NanobookNotFoundError` a 404.
 - Miembros públicos de `NanobookModule`: `createNanobook`, `updateNanobook`, `setNanobookTheme`, `getNanobookBySlug`, `getNanobookById`, `listNanobooks`, `listPublicNanobooks`, `documentModule` y los controladores `createNanobookController`, `listNanobooksController`, `lifecycleController`.
 
 ```ts
@@ -72,8 +75,8 @@ const upd = await app.nanobookModule.updateNanobook(userId, id, { visibility: "p
 - Páginas: `src/pages/nanobooks.astro` (renderiza `browser/ui/NanobooksPage.astro`) y `src/pages/n/[nanobookSlug]/[...slug]/index.astro` (lectura pública por slug).
 
 ## Dependencias
-- **Depende de:** `authorization` (`Authorizer`, `Subject`, `Policy`, `accessErrorResponse`); `documents` (`DocumentModule` y esquema Drizzle `document`); `auth` (tabla `user` para la FK); `shared` (`Result`, `EventBus`, `db`, `ThemeReference`).
-- **Lo usan:** `application` (composición y `resolveNanobookRoute`), `navigation` (recibe `documentModule`), `theme` (`setNanobookTheme`), `agents` (herramientas MCP), `documents/browser` (páginas), `spreadsheets`/otras rutas bajo `pages/api/nanobooks/...`.
+- **Depende de:** `authorization` (`Authorizer`, `Subject`, `Policy`, `accessErrorResponse`); `shared` (también el contrato `AgentToolRegistry`); `documents` (`DocumentModule` y esquema Drizzle `document`); `auth` (tabla `user` para la FK); `shared` (`Result`, `EventBus`, `db`, `ThemeReference`).
+- **Lo usan:** `application` (composición y `resolveNanobookRoute`), `navigation` (recibe `documentModule`), `theme` (`setNanobookTheme`), `documents/browser` (páginas), `spreadsheets`/otras rutas bajo `pages/api/nanobooks/...`.
 - Acoplamientos a vigilar:
   - `DrizzleNanobookRepository` importa el esquema de `documents/server/infraestructure/database/DrizzleDocumentSchema` (la transacción de borrado toca la tabla `document`); y `NanobookModule` crea `DocumentModule`, por lo que `nanobooks` depende de `documents` y no al revés.
   - `domain/types.ts` y `LifeCycle` importan `shared/theme/ThemeReference`.
@@ -89,7 +92,7 @@ const upd = await app.nanobookModule.updateNanobook(userId, id, { visibility: "p
 - `Reading` (`getNanobookById/BySlug`, `listPublicNanobooks`) no autoriza: quien lo use para servir contenido debe aplicar el `Authorizer` (p. ej. `documents`).
 
 ## Pruebas
-- Junto al código (`*.test.ts`): `domain/Nanobook(.Snapshot).test.ts`, `application/{CreateNanobook,LifeCycle,Reading,writableNanobook}.test.ts`, `infraestructure/access/NanobookAccessPolicy.test.ts`, `repository/DrizzleNanobookRepository.test.ts`, `cache/VercelNanobookReadCache.test.ts`, `documents/DocumentModuleRootDocument.test.ts`, `rest/*Controller.test.ts` y `server/index.test.ts`.
+- Junto al código (`*.test.ts`): `domain/Nanobook(.Snapshot).test.ts`, `application/{CreateNanobook,LifeCycle,Reading,ReadableNanobooks,writableNanobook}.test.ts`, `infraestructure/access/NanobookAccessPolicy.test.ts`, `infraestructure/agents/registerNanobookAgentTools.test.ts`, `repository/DrizzleNanobookRepository.test.ts`, `cache/VercelNanobookReadCache.test.ts`, `documents/DocumentModuleRootDocument.test.ts`, `rest/*Controller.test.ts` y `server/index.test.ts`.
 - Ejecutar: `npx vitest run src/nanobooks`. Cubren invariantes, permisos, idempotencia de creación, fallos de aprovisionamiento, confirmación de borrado, caché y mapeo HTTP.
 
 ## Decisiones y límites conocidos
