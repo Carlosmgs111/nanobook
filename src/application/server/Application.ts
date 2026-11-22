@@ -1,4 +1,3 @@
-import type { AgentToolRegistry } from "../../shared/server/agents/AgentToolRegistry";
 import { AuthServerModule } from "../../auth/server";
 import { counterDemoBlock } from "../browser/components/CounterDemo/counterDemoBlock";
 import { createAuthorizer, type Authorizer } from "../../authorization/server";
@@ -36,27 +35,23 @@ export class Application {
     // Cada módulo registra su política en el autorizador al crearse.
     const authorization = createAuthorizer();
     const authorizer: Authorizer = authorization;
-    // TEMPORAL: registro desechable; la Tarea 6 lo reemplaza por `agentModule.registry`.
-    const discardedAgentTools: AgentToolRegistry = {
-      define: () => undefined,
-      mapErrors: () => undefined,
-      decorate: () => undefined,
-    };
-    const nanobookModule = await NanobookModule.create(eventBus, authorization, discardedAgentTools);
-    const navigationModule = await NavigationModule.create(
-      nanobookModule.documentModule,
-      eventBus,
-    );
+    // Rendering y contenido financiero no dependen de nanobooks; van primero porque `agents`
+    // necesita el `MarkdownBlockAdvisor` y los módulos de negocio reciben `agentModule.registry`.
     const renderingModule = RenderingModule.create(eventBus);
     const financialContentModule = FinancialContentModule.create(renderingModule.blocks);
     SpreadsheetsModule.create(renderingModule.blocks);
     renderingModule.blocks.register([counterDemoBlock]);
+    const agentModule = AgentModule.create(financialContentModule.markdownBlockAdvisor);
+    const nanobookModule = await NanobookModule.create(eventBus, authorization, agentModule.registry);
+    const navigationModule = await NavigationModule.create(
+      nanobookModule.documentModule,
+      eventBus,
+    );
     const spreadsheetsServerModule = SpreadsheetsServerModule.create(nanobookModule.documentModule, authorizer);
     const themeModule = ThemeModule.create(
       routeProtector,
       nanobookModule.setNanobookTheme,
     );
-    const agentModule = AgentModule.create(nanobookModule, financialContentModule.markdownBlockAdvisor, authorizer);
     return new Application(
       authServerModule,
       routeProtector,

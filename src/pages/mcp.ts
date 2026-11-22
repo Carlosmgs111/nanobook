@@ -5,7 +5,6 @@ import { BETTER_AUTH_URL } from "astro:env/server";
 import { getApp } from "../application/server/Application";
 import { getMcpOAuthConfig } from "../auth/server/infrastructure/better-auth/McpOAuthConfig";
 import { readMcpActor } from "../agents/server/infrastructure/oauth/McpActorReader";
-import { createNanobookMcpServer } from "../agents/server/infrastructure/mcp/createNanobookMcpServer";
 
 export const prerender = false;
 
@@ -20,7 +19,7 @@ export const POST: APIRoute = ({ request }) =>
     async (protectedRequest, claims) => {
       const actor = readMcpActor(claims);
       const handler = createMcpHandler(
-        () => createNanobookMcpServer(actor, app.agentModule.tools),
+        () => app.agentModule.createMcpServer(actor),
         { legacy: "stateless", responseMode: "json" }
       );
       return handler.fetch(protectedRequest);

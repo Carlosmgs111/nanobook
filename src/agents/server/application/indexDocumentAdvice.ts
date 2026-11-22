@@ -1,4 +1,14 @@
-import { DocumentPath } from "../../../documents/server/domain/DocumentPath";
+const INDEX_PATH_PATTERN = /^(?:[\p{L}\p{N}_-]+\/)*[\p{L}\p{N}_-]+$/u;
+
+/**
+ * Misma regla que `DocumentPath` de `documents` (normaliza y reconoce `index` o `…/index`), copiada
+ * aquí porque `agents` es una capa superior y no importa los módulos de negocio.
+ */
+function isIndexPath(path: string): boolean {
+  const normalized = path.replace(/^\/+|\/+$/g, "").replace(/\.md$/, "").toLowerCase();
+  if (!normalized || !INDEX_PATH_PATTERN.test(normalized)) return false;
+  return normalized === "index" || normalized.endsWith("/index");
+}
 
 /**
  * Una página de índice (`index` o cualquier ruta que termine en `/index`)
@@ -11,8 +21,7 @@ import { DocumentPath } from "../../../documents/server/domain/DocumentPath";
  * y `undefined` en cualquier otro caso.
  */
 export function indexBodyWarning(path: string, content: string): string | undefined {
-  const parsed = DocumentPath.create(path);
-  if (!parsed.isSuccess || !parsed.getValue().isIndex()) return undefined;
+  if (!isIndexPath(path)) return undefined;
 
   const hasBody = content.split("\n").some((line) => {
     const text = line.trim();
