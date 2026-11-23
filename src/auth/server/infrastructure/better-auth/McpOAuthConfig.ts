@@ -27,6 +27,14 @@ export function getMcpOAuthConfig(baseURL: string): McpOAuthConfig {
   };
 }
 
+/** Origen local de desarrollo cuando `BETTER_AUTH_URL` no está definido. */
+export const DEFAULT_APPLICATION_URL = "http://127.0.0.1:4322";
+
+/** URL del recurso MCP protegido para el origen configurado (o el local por defecto). */
+export function getMcpResource(configuredURL: string | undefined): string {
+  return getMcpOAuthConfig(configuredURL ?? DEFAULT_APPLICATION_URL).resource;
+}
+
 export function getTrustedApplicationOrigins(
   baseURL: string,
 ): readonly string[] {

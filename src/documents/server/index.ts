@@ -2,7 +2,7 @@ import { BETTER_AUTH_SECRET, GITHUB_TOKEN } from "astro:env/server";
 import type { EventBus } from "../../shared/domain/bus/EventBus";
 import { db } from "../../shared/infrastructure/database/drizzleDatabase";
 import type { Authorization } from "../../authorization/server";
-import type { AgentToolRegistry } from "../../shared/server/agents/AgentToolRegistry";
+import type { RegisterTools } from "../../agents/server";
 import { ListDocumentsForActor } from "./application/agents/ListDocumentsForActor";
 import { ReadDocumentForActor } from "./application/agents/ReadDocumentForActor";
 import { registerDocumentAgentTools } from "./infraestructure/agents/registerDocumentAgentTools";
@@ -76,7 +76,7 @@ export class DocumentModule {
    * restricción (nunca concede): sin registrarla, la protección de lectura no se aplica y un documento
    * protegido de un nanobook público se serviría sin desafío; por eso `create` la registra siempre.
    */
-  static async create(eventBus: EventBus, authorization: Authorization, agentTools: AgentToolRegistry) {
+  static async create(eventBus: EventBus, authorization: Authorization, agentTools: RegisterTools) {
     // Persistencia y resolución de referencias entre documentos.
     const contentRepository = new DrizzleContentRepository(db, new UnifiedDocumentParser());
     const referenceResolvers: ReferenceResolver[] = [new InternalReferenceResolver(contentRepository), new LocalFileReferenceResolver()];

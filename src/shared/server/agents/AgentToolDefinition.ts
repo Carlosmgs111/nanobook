@@ -31,24 +31,3 @@ export interface AgentToolDefinition<S extends z.ZodObject<z.ZodRawShape>, V = u
   /** Si se define, una ejecución correcta se audita con este destino. */
   readonly audit?: (input: z.infer<S>, value: V) => AgentAuditTarget;
 }
-
-export interface AgentErrorResponse {
-  readonly code: number;
-  readonly error: string;
-}
-
-/** Devuelve `undefined` si no reconoce el error. */
-export type AgentErrorMapper = (error: unknown) => AgentErrorResponse | undefined;
-
-export interface AgentToolDecoration {
-  readonly tools: readonly string[];
-  /** Aviso extra para una ejecución correcta; `undefined` si no hay nada que decir. */
-  readonly notes: (input: Record<string, unknown>) => string | undefined;
-}
-
-/** Lo único que un módulo conoce de las herramientas de agente. */
-export interface AgentToolRegistry {
-  define<S extends z.ZodObject<z.ZodRawShape>, V>(tool: AgentToolDefinition<S, V>): void;
-  mapErrors(mapper: AgentErrorMapper): void;
-  decorate(decoration: AgentToolDecoration): void;
-}

@@ -1,25 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { AccessDeniedError, createAuthorizer } from "../../../../authorization/server";
 import { Result } from "../../../../shared/domain/Result";
-import type {
-  AgentErrorMapper,
-  AgentToolDefinition,
-  AgentToolRegistry,
-} from "../../../../shared/server/agents/AgentToolRegistry";
+import type { RegisterTools } from "../../../../agents/server";
+import type { AgentToolDefinition } from "../../../../shared/server/agents/AgentToolDefinition";
 import { ReadableNanobooks } from "../../application/ReadableNanobooks";
 import { Nanobook } from "../../domain/Nanobook";
-import { NanobookNotFoundError } from "../../domain/errors";
 import { registerNanobookAgentTools } from "./registerNanobookAgentTools";
 
 type AnyTool = AgentToolDefinition<any, any>;
 
 function setup(options: { allowed?: boolean } = {}) {
   const tools = new Map<string, AnyTool>();
-  const mappers: AgentErrorMapper[] = [];
-  const registry: AgentToolRegistry = {
-    define: (tool) => void tools.set(tool.name, tool as AnyTool),
-    mapErrors: (mapper) => void mappers.push(mapper),
-    decorate: () => undefined,
+  const registry: RegisterTools = {
+    register: (tool) => void tools.set(tool.name, tool as AnyTool),
   };
   const reading = {
     getNanobookById: vi.fn(async () => Result.ok("nanobook")),
@@ -39,7 +32,7 @@ function setup(options: { allowed?: boolean } = {}) {
     createNanobook: createNanobook as never,
     updateNanobook,
   });
-  return { tools, mappers, reading, createNanobook, updateNanobook };
+  return { tools, reading, createNanobook, updateNanobook };
 }
 
 const actor = { actorId: "actor", oauthClientId: "client", scopes: [] };
@@ -95,10 +88,4 @@ describe("registerNanobookAgentTools", () => {
     expect(tool.audit!(input, undefined)).toEqual({ nanobookId: "one" });
   });
 
-  it("mapea NanobookNotFoundError a 404 e ignora otros errores", () => {
-    const { mappers } = setup();
-    const error = new NanobookNotFoundError("x");
-    expect(mappers[0](error)).toEqual({ code: 404, error: error.message });
-    expect(mappers[0](new Error("otro"))).toBeUndefined();
-  });
 });

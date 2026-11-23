@@ -2,7 +2,7 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Result } from "../../../../shared/domain/Result";
-import type { AgentToolActor } from "../../../../shared/server/agents/AgentToolRegistry";
+import type { AgentToolActor } from "../../../../shared/server/agents/AgentToolDefinition";
 import type { AgentAuditWriter } from "../../application/ports/AgentAuditWriter";
 import { McpToolRegistry } from "./McpToolRegistry";
 
@@ -126,39 +126,16 @@ describe("McpToolRegistry", () => {
     });
   });
 
-  it("maps unknown errors to a generic 500, and lets the first matching mapper win", async () => {
+  it("answers a failed call with a generic 500 and no internal detail", async () => {
     const { registry } = setup();
     registry.define({
       name: "boom", description: "d", scope: read, input: z.object({}),
       handler: async () => Result.fail(new CustomError("secreto")),
     });
-    const generic = await connect(registry).call("boom");
-    expect(generic.content[0].text).toBe('{"code":500,"error":"La operación no pudo completarse"}');
+    const failed = await connect(registry).call("boom");
 
-    registry.mapErrors((e) => (e instanceof CustomError ? { code: 418, error: "primero" } : undefined));
-    registry.mapErrors((e) => (e instanceof CustomError ? { code: 409, error: "segundo" } : undefined));
-    const mapped = await connect(registry).call("boom");
-    expect(JSON.parse(mapped.content[0].text)).toEqual({ code: 418, error: "primero" });
-  });
-
-  it("decorates only the chosen tools, and only on success", async () => {
-    const { registry } = setup();
-    for (const name of ["x", "y"]) {
-      registry.define({ name, description: "d", scope: read, input: z.object({}), handler: async () => Result.ok(1) });
-    }
-    registry.define({
-      name: "x_fail", description: "d", scope: read, input: z.object({}),
-      handler: async () => Result.fail(new Error("no")),
-    });
-    registry.decorate({ tools: ["x", "x_fail"], notes: () => "Aviso" });
-    const { call } = connect(registry);
-
-    expect((await call("x")).content).toEqual([
-      { type: "text", text: "1" },
-      { type: "text", text: "Aviso" },
-    ]);
-    expect((await call("y")).content).toHaveLength(1);
-    expect((await call("x_fail")).content).toHaveLength(1);
+    expect(failed.isError).toBe(true);
+    expect(failed.content[0].text).toBe('{"code":500,"error":"La operación no pudo completarse"}');
   });
 
   it("gives each mounted server the actor of its own request", async () => {
@@ -174,23 +151,6 @@ describe("McpToolRegistry", () => {
 
     expect(a.content[0].text).toBe('"ana"');
     expect(b.content[0].text).toBe('"beto"');
-  });
-
-  it("fails when mounting if a decoration names a tool that is not defined", () => {
-    const { registry } = setup();
-    registry.define({ name: "x", description: "d", scope: read, input: z.object({}), handler: async () => Result.ok(1) });
-    registry.decorate({ tools: ["x", "fantasma"], notes: () => "Aviso" });
-
-    const server = new McpServer({ name: "test", version: "1" });
-    expect(() => registry.mount(server, actor)).toThrow(/fantasma/);
-  });
-
-  it("accepts a decoration declared before the tool it decorates, as long as it exists when mounting", async () => {
-    const { registry } = setup();
-    registry.decorate({ tools: ["x"], notes: () => "Aviso" });
-    registry.define({ name: "x", description: "d", scope: read, input: z.object({}), handler: async () => Result.ok(1) });
-
-    expect((await connect(registry).call("x")).content).toHaveLength(2);
   });
 
   it("rejects a duplicated tool name", () => {

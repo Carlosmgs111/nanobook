@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   getTrustedApplicationOrigins,
   getMcpOAuthConfig,
+  getMcpResource,
   isAgentClientMetadataUrlAllowed,
   isCodexClientMetadataUrlAllowed,
 } from "./McpOAuthConfig";
@@ -14,6 +15,11 @@ describe("MCP OAuth configuration", () => {
       loginPage: "/login",
       consentPage: "/consent",
     });
+  });
+
+  it("resolves the protected resource from the configured origin, with the local default", () => {
+    expect(getMcpResource("https://nanobook.example.com")).toBe("https://nanobook.example.com/mcp");
+    expect(getMcpResource(undefined)).toBe("http://127.0.0.1:4322/mcp");
   });
 
   it("rejects a non-HTTPS production origin", () => {

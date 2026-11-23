@@ -2,6 +2,7 @@ import { AuthServerModule } from "../../auth/server";
 import { counterDemoBlock } from "../browser/components/CounterDemo/counterDemoBlock";
 import { createAuthorizer, type Authorizer } from "../../authorization/server";
 import { FinancialContentModule } from "../../financial-content/browser";
+import { registerFinancialAgentTools } from "../../financial-content/server";
 import { SpreadsheetsModule } from "../../spreadsheets/browser";
 import { SpreadsheetsServerModule } from "../../spreadsheets/server";
 import { RenderingModule } from "../../rendering/server";
@@ -35,14 +36,15 @@ export class Application {
     // Cada módulo registra su política en el autorizador al crearse.
     const authorization = createAuthorizer();
     const authorizer: Authorizer = authorization;
-    // Rendering y contenido financiero no dependen de nanobooks; van primero porque `agents`
-    // necesita el `MarkdownBlockAdvisor` y los módulos de negocio reciben `agentModule.registry`.
+    // Rendering y contenido financiero no dependen de nanobooks; van primero porque las
+    // herramientas de autoría validan contra el registro de bloques ya completo.
     const renderingModule = RenderingModule.create(eventBus);
-    const financialContentModule = FinancialContentModule.create(renderingModule.blocks);
+    FinancialContentModule.create(renderingModule.blocks);
     SpreadsheetsModule.create(renderingModule.blocks);
     renderingModule.blocks.register([counterDemoBlock]);
-    const agentModule = AgentModule.create(financialContentModule.markdownBlockAdvisor);
-    const nanobookModule = await NanobookModule.create(eventBus, authorization, agentModule.registry);
+    const agentModule = AgentModule.create(authServerModule);
+    registerFinancialAgentTools(agentModule.registerTools, renderingModule.blocks);
+    const nanobookModule = await NanobookModule.create(eventBus, authorization, agentModule.registerTools);
     const navigationModule = await NavigationModule.create(
       nanobookModule.documentModule,
       eventBus,

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAuthorizer } from "../../authorization/server";
 import { InMemoryEventBus } from "../../shared/infrastructure/InMemoryEventBus";
-import type { AgentToolRegistry } from "../../shared/server/agents/AgentToolRegistry";
+import type { RegisterTools } from "../../agents/server";
 import { NanobookAccessPolicy } from "./infraestructure/access/NanobookAccessPolicy";
 import { NanobookModule } from ".";
 
@@ -10,10 +10,8 @@ vi.mock("astro:env/server", () => ({ GITHUB_TOKEN: undefined, BETTER_AUTH_SECRET
 
 const fakeRegistry = () => {
   const names: string[] = [];
-  const registry: AgentToolRegistry = {
-    define: (tool) => void names.push(tool.name),
-    mapErrors: () => undefined,
-    decorate: () => undefined,
+  const registry: RegisterTools = {
+    register: (tool) => void names.push(tool.name),
   };
   return { names, registry };
 };

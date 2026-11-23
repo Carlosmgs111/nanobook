@@ -1,42 +1,29 @@
 import { describe, expect, it, vi } from "vitest";
 import { AccessDeniedError, createAuthorizer } from "../../../../authorization/server";
 import { Result } from "../../../../shared/domain/Result";
-import type {
-  AgentErrorMapper,
-  AgentToolDecoration,
-  AgentToolDefinition,
-  AgentToolRegistry,
-} from "../../../../shared/server/agents/AgentToolRegistry";
+import type { RegisterTools } from "../../../../agents/server";
+import type { AgentToolDefinition } from "../../../../shared/server/agents/AgentToolDefinition";
 import { ListDocumentsForActor } from "../../application/agents/ListDocumentsForActor";
 import { ReadDocumentForActor } from "../../application/agents/ReadDocumentForActor";
 import { CreateDocument } from "../../application/CreateDocument";
 import { UpdateDocument } from "../../application/UpdateDocument";
 import { Document } from "../../domain/Document";
-import {
-  DocumentAlreadyExistsError,
-  DocumentNotFoundError,
-  DocumentRevisionConflictError,
-  ParentNotFoundError,
-} from "../../domain/errors";
+import { DocumentNotFoundError } from "../../domain/errors";
 import { registerDocumentAgentTools, type DocumentAgentToolDeps } from "./registerDocumentAgentTools";
 
 type AnyTool = AgentToolDefinition<any, any>;
 
 function fakeRegistry() {
   const tools = new Map<string, AnyTool>();
-  const mappers: AgentErrorMapper[] = [];
-  const decorations: AgentToolDecoration[] = [];
-  const registry: AgentToolRegistry = {
-    define: (tool) => void tools.set(tool.name, tool as AnyTool),
-    mapErrors: (mapper) => void mappers.push(mapper),
-    decorate: (decoration) => void decorations.push(decoration),
+  const registry: RegisterTools = {
+    register: (tool) => void tools.set(tool.name, tool as AnyTool),
   };
-  return { tools, mappers, decorations, registry };
+  return { tools, registry };
 }
 
 /** Casos de uso reales con política falsa `evaluate` y repositorio/lecturas dobles. */
 function setup(options: { allowed?: boolean } = {}) {
-  const { tools, mappers, decorations, registry } = fakeRegistry();
+  const { tools, registry } = fakeRegistry();
   const authorizer = createAuthorizer([
     {
       appliesTo: ["nanobook", "document"],
@@ -54,7 +41,7 @@ function setup(options: { allowed?: boolean } = {}) {
     createDocument: new CreateDocument(repository as never, eventBus as never, authorizer),
     updateDocument: new UpdateDocument(repository as never, eventBus as never, authorizer),
   });
-  return { tools, mappers, decorations, listReadable, read, repository };
+  return { tools, listReadable, read, repository };
 }
 
 /** Casos de uso dobles para comprobar los argumentos y la auditoría. */
@@ -159,66 +146,5 @@ describe("registerDocumentAgentTools", () => {
       "actor",
     );
     expect(tool.audit!(input, undefined)).toEqual({ nanobookId: "book", documentId: "d1" });
-  });
-
-  it("mapea 404 y 409 e ignora otros errores", () => {
-    const { mappers } = setup();
-    const map = mappers[0];
-    for (const error of [new DocumentNotFoundError("a"), new ParentNotFoundError("p")]) {
-      expect(map(error)).toEqual({ code: 404, error: error.message });
-    }
-    for (const error of [new DocumentAlreadyExistsError("a"), new DocumentRevisionConflictError("a", 1, 2)]) {
-      expect(map(error)).toEqual({ code: 409, error: error.message });
-    }
-    expect(map(new Error("otro"))).toBeUndefined();
-  });
-
-  describe("aviso de cuerpo escrito en un índice", () => {
-    function indexDecoration() {
-      const { decorations } = setup();
-      expect(decorations).toHaveLength(1);
-      return decorations[0];
-    }
-
-    it("decora create_document y update_document", () => {
-      expect(indexDecoration().tools).toEqual(["create_document", "update_document"]);
-    });
-
-    it("avisa si el contenido enviado a un índice tiene cuerpo", () => {
-      const { notes } = indexDecoration();
-      const warning = notes({ path: "index", content: "# Título\n\nTexto que nadie verá." });
-      expect(warning).toContain("Aviso: «index» es un documento índice.");
-      expect(warning).toContain("create_document");
-      expect(warning).toContain("resumen");
-      expect(notes({ path: "finanzas/index", content: "# Finanzas\n\nIntroducción" })).toContain("«finanzas/index»");
-      expect(notes({ path: "/Finanzas/Index.md", content: "# F\n\nTexto" })).toContain("«/Finanzas/Index.md»");
-    });
-
-    it("trata como cuerpo cualquier cosa distinta del título de primer nivel", () => {
-      const { notes } = indexDecoration();
-      expect(notes({ path: "index", content: "# T\n\n- [Resumen](./resumen)" })).toBeDefined();
-      expect(notes({ path: "index", content: "# T\n\n## Sección" })).toBeDefined();
-    });
-
-    it("no avisa si solo hay título y líneas en blanco", () => {
-      const { notes } = indexDecoration();
-      expect(notes({ path: "index", content: "# Mi nanobook\n" })).toBeUndefined();
-      expect(notes({ path: "index", content: "" })).toBeUndefined();
-      expect(notes({ path: "index", content: "\n\n# Solo título\n\n" })).toBeUndefined();
-    });
-
-    it("no avisa en documentos que no son índice", () => {
-      const { notes } = indexDecoration();
-      expect(notes({ path: "resumen", content: "# R\n\nTexto" })).toBeUndefined();
-      expect(notes({ path: "indexacion", content: "# R\n\nTexto" })).toBeUndefined();
-      expect(notes({ path: "notas/reindex", content: "# R\n\nTexto" })).toBeUndefined();
-    });
-
-    it("no avisa con un path vacío, inválido o ausente", () => {
-      const { notes } = indexDecoration();
-      expect(notes({ path: "", content: "texto" })).toBeUndefined();
-      expect(notes({ path: "ruta no válida/index", content: "texto" })).toBeUndefined();
-      expect(notes({ content: "texto" })).toBeUndefined();
-    });
   });
 });

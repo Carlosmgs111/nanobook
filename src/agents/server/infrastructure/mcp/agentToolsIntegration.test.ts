@@ -1,16 +1,25 @@
-import { createMcpHandler } from "@modelcontextprotocol/server";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { FinancialContentModule } from "../../../../financial-content/browser";
+import { registerFinancialAgentTools } from "../../../../financial-content/server";
 import { createBlockRegistry } from "../../../../rendering/shared";
 import { financialGuideExamples } from "../../../../financial-content/shared/guide/financialAuthoringGuide";
 import { Result } from "../../../../shared/domain/Result";
 import { registerDocumentAgentTools } from "../../../../documents/server/infraestructure/agents/registerDocumentAgentTools";
 import { registerNanobookAgentTools } from "../../../../nanobooks/server/infraestructure/agents/registerNanobookAgentTools";
-import { AGENT_SCOPES } from "../../../../shared/server/agents/AgentToolRegistry";
+import { AGENT_SCOPES } from "../../../../shared/server/agents/AgentToolDefinition";
 import { AgentModule } from "../..";
 import type { AgentActor } from "../../application/dto";
 import { NANOBOOK_MCP_INSTRUCTIONS } from "./nanobookMcpInstructions";
+
+// `requireMcpAuth` verifica el token contra Better Auth; aquí acepta la cabecera `x-claims` (JSON)
+// como los claims ya validados.
+vi.mock("@better-auth/mcp", () => ({
+  requireMcpAuth:
+    (_auth: unknown, handler: (request: Request, claims: unknown) => Promise<Response>) =>
+    (request: Request) =>
+      handler(request, JSON.parse(request.headers.get("x-claims") ?? "{}")),
+}));
 
 const actor: AgentActor = {
   actorId: "owner",
@@ -30,11 +39,11 @@ function connect(scopes: readonly string[] = actor.scopes) {
   const createDocument = vi.fn().mockResolvedValue(Result.ok(createdDocument()));
   const updateDocument = vi.fn().mockResolvedValue(Result.ok(createdDocument()));
   const audit = { write: vi.fn().mockResolvedValue(undefined) };
-  const agents = AgentModule.create(
-    FinancialContentModule.create(createBlockRegistry()).markdownBlockAdvisor,
-    audit,
-  );
-  registerNanobookAgentTools(agents.registry, {
+  const agents = AgentModule.create({ auth: {} as never, mcpResource: "http://localhost/mcp" }, audit);
+  const blocks = createBlockRegistry();
+  FinancialContentModule.create(blocks);
+  registerFinancialAgentTools(agents.registerTools, blocks);
+  registerNanobookAgentTools(agents.registerTools, {
     readable: {
       list: vi.fn().mockResolvedValue(Result.ok([])),
       get: vi.fn().mockResolvedValue(Result.ok({})),
@@ -42,7 +51,7 @@ function connect(scopes: readonly string[] = actor.scopes) {
     createNanobook: { execute: vi.fn().mockResolvedValue(Result.ok({ getId: () => "book-1" })) },
     updateNanobook: vi.fn().mockResolvedValue(Result.ok({})) as never,
   });
-  registerDocumentAgentTools(agents.registry, {
+  registerDocumentAgentTools(agents.registerTools, {
     listDocuments: { execute: vi.fn().mockResolvedValue(Result.ok([])) },
     readDocument: { execute: vi.fn().mockResolvedValue(Result.ok({})) },
     createDocument: { execute: createDocument },
@@ -50,7 +59,7 @@ function connect(scopes: readonly string[] = actor.scopes) {
   });
   const externalHandler = vi.fn().mockResolvedValue(Result.ok({ pong: true }));
   // Un módulo ficticio que no existe en el código: basta con recibir el registro.
-  agents.registry.define({
+  agents.registerTools.register({
     name: "external_ping",
     description: "Herramienta de un módulo externo ficticio.",
     scope: AGENT_SCOPES.read,
@@ -58,17 +67,18 @@ function connect(scopes: readonly string[] = actor.scopes) {
     handler: externalHandler,
   });
 
-  const handler = createMcpHandler(
-    () => agents.createMcpServer({ ...actor, scopes }),
-    { legacy: "stateless", responseMode: "json" },
-  );
+  const claims = { sub: actor.actorId, client_id: actor.oauthClientId, scope: scopes.join(" ") };
 
   let id = 0;
   async function rpc(method: string, params: Record<string, unknown> = {}) {
-    const response = await handler.fetch(
+    const response = await agents.mcpEndpoint(
       new Request("http://localhost/mcp", {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "x-claims": JSON.stringify(claims),
+        },
         body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }),
       }),
     );
@@ -161,29 +171,6 @@ describe("nanobook MCP server, as an agent sees it", () => {
     expect(JSON.parse(result.content[0].text)).toEqual({ valid: true, issues: [] });
   });
 
-  it("saves a document with an invalid block but warns the agent in a second message", async () => {
-    const { rpc, init, createDocument } = connect();
-    await init();
-    const bad = ["```price-chart", ": : [", "```"].join("\n");
-    const { result } = await rpc("tools/call", { name: "create_document", arguments: documentArgs(bad) });
-
-    expect(createDocument).toHaveBeenCalledOnce();
-    expect(result.isError).toBeUndefined();
-    expect(result.content).toHaveLength(2);
-    expect(result.content[1].text).toContain("el documento se guardó");
-    expect(result.content[1].text).toContain("línea 1 · price-chart");
-    expect(result.content[1].text).toContain("update_document");
-  });
-
-  it("adds no warning when every block is valid", async () => {
-    const { rpc, init } = connect();
-    await init();
-    const good = ["Texto", "", "```price-chart", financialGuideExamples["price-chart"], "```"].join("\n");
-    const { result } = await rpc("tools/call", { name: "create_document", arguments: documentArgs(good) });
-
-    expect(result.content).toHaveLength(1);
-  });
-
   it("tells the agent up front that the index document shows no content", async () => {
     const { init } = connect();
     const { result } = await init();
@@ -206,59 +193,6 @@ describe("nanobook MCP server, as an agent sees it", () => {
     expect(description("create_nanobook")).toContain("create_document");
     expect(description("create_document")).toContain("/index");
     expect(description("update_document")).toMatch(/solo el título y la descripción/);
-  });
-
-  it("warns when information is written to the index, since its page never shows it", async () => {
-    const { rpc, init, createDocument } = connect();
-    await init();
-    const { result } = await rpc("tools/call", {
-      name: "create_document",
-      arguments: documentArgs("# Portada\n\nInformación importante.", "index"),
-    });
-
-    expect(createDocument).toHaveBeenCalledOnce();
-    expect(result.content).toHaveLength(2);
-    expect(result.content[1].text).toContain("documento índice");
-    expect(result.content[1].text).toContain("create_document");
-  });
-
-  it("combines the index warning and the block warnings in a single note", async () => {
-    const { rpc, init, updateDocument } = connect();
-    await init();
-    const content = ["# Portada", "", "```price-chart", ": : [", "```"].join("\n");
-    const { result } = await rpc("tools/call", {
-      name: "update_document",
-      arguments: { ...documentArgs(content, "seccion/index"), id: "doc-1" },
-    });
-
-    expect(updateDocument).toHaveBeenCalledOnce();
-    expect(result.isError).toBeUndefined();
-    expect(result.content).toHaveLength(2);
-    expect(result.content[1].text).toContain("price-chart");
-    expect(result.content[1].text).toContain("documento índice");
-    // Primero los bloques (los decora `agents`) y después el índice (lo decora `documents`).
-    expect(result.content[1].text.indexOf("price-chart")).toBeLessThan(
-      result.content[1].text.indexOf("documento índice"),
-    );
-  });
-
-  it("adds no index warning for the title the system writes or for an ordinary document", async () => {
-    const { rpc, init } = connect();
-    await init();
-
-    const system = await rpc("tools/call", {
-      name: "update_document",
-      arguments: { ...documentArgs("# Mi nanobook\n", "index"), id: "root-1" },
-    });
-    const ordinary = await rpc("tools/call", {
-      name: "create_document",
-      arguments: documentArgs("# Resumen\n\nTexto", "resumen"),
-    });
-
-    for (const response of [system, ordinary]) {
-      expect(response.result.isError).toBeUndefined();
-      expect(response.result.content).toHaveLength(1);
-    }
   });
 
   it("does not let an actor without the read scope fetch the guide", async () => {

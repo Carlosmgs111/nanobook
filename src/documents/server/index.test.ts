@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAuthorizer, Subject, type Policy } from "../../authorization/server";
 import { InMemoryEventBus } from "../../shared/infrastructure/InMemoryEventBus";
-import type { AgentToolRegistry } from "../../shared/server/agents/AgentToolRegistry";
+import type { RegisterTools } from "../../agents/server";
 import { DocumentPasswordPolicy } from "./infraestructure/access/DocumentPasswordPolicy";
 import { DocumentModule } from ".";
 
@@ -18,10 +18,8 @@ async function compose() {
   const authorization = createAuthorizer();
   const register = vi.spyOn(authorization, "register");
   const names: string[] = [];
-  const registry: AgentToolRegistry = {
-    define: (tool) => void names.push(tool.name),
-    mapErrors: () => undefined,
-    decorate: () => undefined,
+  const registry: RegisterTools = {
+    register: (tool) => void names.push(tool.name),
   };
   await DocumentModule.create(new InMemoryEventBus(), authorization, registry);
   return { authorization, names, registered: register.mock.calls.map(([policy]) => policy) };

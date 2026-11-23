@@ -1,8 +1,12 @@
 import { Result } from "../../../../shared/domain/Result";
-import type { AgentErrorResponse } from "../../../../shared/server/agents/AgentToolRegistry";
+
+export interface McpErrorResponse {
+  readonly code: number;
+  readonly error: string;
+}
 
 /** Traduce un error de dominio a la respuesta que ve el agente. */
-export type McpErrorMapper = (error: unknown) => AgentErrorResponse;
+export type McpErrorMapper = (error: unknown) => McpErrorResponse;
 
 const defaultMapError: McpErrorMapper = () => ({ code: 500, error: "La operación no pudo completarse" });
 
