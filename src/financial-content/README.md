@@ -2,22 +2,22 @@
 
 > Extensión de Markdown que añade al documento seis bloques financieros (`company-profile`, `financial-metrics`, `financial-chart`, `financial-news`, `financial-sources`, `price-chart`) escritos como fences YAML, con su validador y su guía de autoría para agentes.
 
-**Nivel:** Opcional  ·  **Entornos:** browser / shared
+**Nivel:** Opcional  ·  **Entornos:** browser / server / shared
 
 ## Qué hace
 - Declara seis bloques de componente (nombre de fence, componente `.astro` y esquema de props) y los registra en el `BlockRegistry` de `rendering`.
 - Valida cada bloque con esquemas Zod estrictos (campos extra, fuentes rotas, fechas, monedas, longitudes de series) y devuelve mensajes en español.
 - Renderiza cinco fichas como componentes `.astro` solo de servidor (HTML + SVG accesible + tabla equivalente) y `price-chart` como isla de React con `lightweight-charts`.
-- Ofrece a los agentes (`markdownBlockAdvisor`) la guía de autoría y un validador de documentos completos que informa línea, bloque y campo.
+- Registra en `agents` las herramientas de autoría (`registerFinancialAgentTools`, que recibe `RegisterTools`): `get_markdown_blocks_guide` y `validate_markdown_blocks` (informa línea, bloque y campo). El aviso de bloques inválidos en `create_document`/`update_document` (`formatBlockIssues`) queda aparcado, sin conectar, hasta que `agents` admita decoraciones.
 - Aporta formato de fechas/valores y la hoja de estilos de las fichas (consume roles CSS de `theme`).
 - NO define transporte con Companio, ni autenticación, ni persistencia: el Markdown lo guarda `documents`; NO ejecuta el YAML ni consulta servicios externos al renderizar; NO emite recomendaciones de inversión.
-- NO tiene `server/`: no hay casos de uso, puertos ni endpoints propios.
+- Su `server/` solo contiene ese registro: no hay casos de uso de negocio, puertos ni endpoints propios.
 
 ## Cómo está construido
 ```text
 financial-content/
   browser/
-    index.ts                 # FinancialContentModule (create + markdownBlockAdvisor)
+    index.ts                 # FinancialContentModule (create: registra los bloques)
     blocks.ts                # financialBlocks: datos puros {name, component, props}
     components/<Bloque>/     # <Bloque>.astro + <Bloque>.schema.ts (CompanyProfile, FinancialChart,
                              #   FinancialMetrics, FinancialNews, FinancialSources, PriceChart)
@@ -36,7 +36,7 @@ financial-content/
 ```
 - **Sin capas domain/application/infraestructure**: no hay lógica de negocio de servidor. El contrato (`shared/model` + `shared/validation`) es puro; `browser/` contiene presentación.
 - **Registro.** `financialBlocks` son datos puros (ruta del componente como string y esquema, sin importar el `.astro`) para que también los cargue el Worker de la vista previa. `financialBlockProps(kind, schema)` envuelve cada esquema: inyecta `kind` (lo fija el nombre de la fence; uno escrito a mano se ignora), pone `version: 1` por defecto y traduce las incidencias al mensaje del contrato. `price-chart` usa `priceChartProps` directamente (sin `kind` ni fuentes).
-- **Puertos:** consume `BlockRegistry` y `ComponentBlockDefinition` de `rendering/shared`. Entrega a `agents` una forma compatible con su puerto `MarkdownBlockAdvisor` (`guide()` y `validate(content)`).
+- **Puertos:** consume `BlockRegistry` y `ComponentBlockDefinition` de `rendering/shared`. Registra sus herramientas de agente con el tipo `RegisterTools` de `agents/server` (solo el tipo) y define cada una con `AgentToolDefinition` de `shared/server/agents`.
 - **Islas / librerías:** `PriceChart.astro` monta `PriceChartIsland.tsx` con `client:visible`; el servidor entrega `figure`, título, hueco del alto exacto y un resumen de texto, y tras hidratar importa de forma diferida `createPriceChart` (`lightweight-charts`: `CandlestickSeries`, `AreaSeries`, `LineSeries`, colores desde `--theme-*`). Resto: `yaml`, `zod`, `unified`/`remark-parse` (validador); `react` solo para la isla.
 - Eventos, persistencia y caché: no aplica. Las fichas no pasan por la caché de Markdown (la caché guarda HTML con marcadores y Astro pinta cada ficha al servir).
 
@@ -86,16 +86,16 @@ series:
 Reglas comunes: `unit` ∈ `number|percent|currency|multiple`; porcentajes en puntos porcentuales; moneda de 3 letras mayúsculas y solo con `unit: currency`; fechas civiles `YYYY-MM-DD`; URL HTTPS; `id` de fuente en minúsculas ASCII/dígitos/guiones; cada bloque lleva sus propias `sources` (solo `price-chart` no). Un bloque inválido se sustituye por un recuadro `component-block-error` en línea y el resto del documento continúa.
 
 **Cómo se compone (registro).**
-- Servidor: `src/application/server/Application.ts` hace `FinancialContentModule.create(renderingModule.blocks)` y pasa `financialContentModule.markdownBlockAdvisor` a `AgentModule.create(...)`.
+- Servidor: `src/application/server/Application.ts` hace `FinancialContentModule.create(renderingModule.blocks)` y `registerFinancialAgentTools(agentModule.registerTools, renderingModule.blocks)`; valida contra el registro de bloques en cada llamada, así que el orden respecto a `nanobooks` no importa.
 - Vista previa: `src/documents/browser/infraestructure/renderer/WorkerMarkdownRenderer/worker-entry.ts` llama a `FinancialContentModule.create(blocks)`.
 - Estilos: `src/shared/styles/global.css` importa `financial-content/browser/ui/styles/financial-content.css`.
-- Agentes: la herramienta de validación (`validate_markdown_blocks`) y la guía salen de `markdownBlockAdvisor`; el validador usa `blocks.blocks`, o sea los esquemas reales registrados (no solo los financieros).
+- Agentes: la herramienta de validación (`validate_markdown_blocks`) y la guía salen de `registerFinancialAgentTools`; el validador usa `blocks.blocks`, o sea los esquemas reales registrados (no solo los financieros).
 
-**Cómo quitarla.** (1) Borrar `FinancialContentModule.create(...)` en `Application.ts` y en `worker-entry.ts`; (2) dar a `AgentModule.create` un `MarkdownBlockAdvisor` alternativo (vacío o basado solo en `blocks.blocks`) en lugar de `financialContentModule.markdownBlockAdvisor`; (3) quitar el `@import` en `global.css`; (4) borrar `src/financial-content/` y sus pruebas que importan `Application` (`FinancialNoteIntegration.test.ts`) y `application/shared/MarkdownRendererParity.test.ts` (usa el fixture financiero); (5) opcional: retirar `lightweight-charts` de `package.json`. `rendering` no depende de este módulo, así que no cambia; los documentos existentes con estas fences se publicarían como código normal.
+**Cómo quitarla.** (1) Borrar `FinancialContentModule.create(...)` en `Application.ts` y en `worker-entry.ts`; (2) borrar la llamada a `registerFinancialAgentTools` (se pierden la guía y la validación; si `agents` se compone sin esas herramientas, no hay decoración que falle); (3) quitar el `@import` en `global.css`; (4) borrar `src/financial-content/` y sus pruebas que importan `Application` (`FinancialNoteIntegration.test.ts`) y `application/shared/MarkdownRendererParity.test.ts` (usa el fixture financiero); (5) opcional: retirar `lightweight-charts` de `package.json`. `rendering` no depende de este módulo, así que no cambia; los documentos existentes con estas fences se publicarían como código normal.
 
 ## Dependencias
 - **Depende de:** `rendering/shared` (`BlockRegistry`, `ComponentBlockDefinition`) y, en estilos, de roles CSS de `theme`. Sin imports de otros módulos de negocio en código de producción.
-- **Lo usan:** `application` (composición servidor y Worker), `agents` (vía el puerto `MarkdownBlockAdvisor`, sin importar este módulo), `documents/browser` (el renderer de vista previa del Worker).
+- **Lo usan:** `application` (composición servidor y Worker), `application` (llama a `registerFinancialAgentTools`), `documents/browser` (el renderer de vista previa del Worker).
 - **Acoplamiento a vigilar:** `FinancialNoteIntegration.test.ts` importa `application/server/Application` y `documents/browser/.../UnifiedMarkdownRenderer` (solo pruebas). `browser/blocks.ts` hardcodea la ruta `/src/financial-content/browser/components`; renombrar la carpeta rompe el registro sin error de compilación.
 
 ## Seguridad y autorización

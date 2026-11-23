@@ -8,7 +8,7 @@
 - Ofrece los contratos puros que usan todos los módulos: `Result`, `DomainEvent`, `EventBus`, `InfrastructureError`, `ThemeReference`.
 - Provee implementaciones del bus de eventos (en memoria y basada en `EventTarget`).
 - Centraliza la conexión libSQL/Drizzle (`infrastructure/database`).
-- Define el contrato `AgentToolRegistry` con el que los módulos declaran herramientas de agente sin conocer el servidor MCP.
+- Define el contrato `AgentToolDefinition` con el que los módulos declaran herramientas de agente sin conocer el servidor MCP.
 - Define la capacidad `RouteProtector` y las utilidades HTTP del servidor (guarda de origen, `Server-Timing`).
 - Aloja estilos globales (Tailwind v4 + CSS propio) e iconos SVG compartidos por la UI.
 - NO contiene lógica de negocio ni importa módulos de negocio; no debe depender de ellos.
@@ -30,7 +30,7 @@ src/shared/
       databaseConfig.ts             # getDatabaseOptions(env): DATABASE_URL (def. file:./data/nanobook.db), DATABASE_AUTH_TOKEN; en Vercel exige libsql(s)://
       drizzleDatabase.ts            # Singleton `{ client, db }` creado al importar
   server/
-    agents/AgentToolRegistry.ts     # Contrato AgentToolRegistry (define, mapErrors, decorate), AgentToolDefinition, AgentToolActor, AGENT_SCOPES
+    agents/AgentToolDefinition.ts   # AgentToolDefinition, AgentToolActor, AgentAuditTarget, AGENT_SCOPES
     capabilities/RouteProtector.ts  # Interfaz protect(handler: APIRoute): APIRoute
     http/BrowserMutationOriginGuard.ts  # rejectCrossOriginBrowserMutation, UNSAFE_HTTP_METHODS
     http/ServerTiming.ts            # formatServerTiming, appendServerTiming
@@ -44,8 +44,8 @@ src/shared/
   styles/                           # global.css importa base.css, utilities.css, prose.css y components/hatch.css; components/index-card.css se importa aparte
 ```
 
-- Puertos definidos: `EventBus`/`EventHandler` (`domain/bus`), `RouteProtector` (`server/capabilities`) y `AgentToolRegistry` (`server/agents`). Implementan `EventBus`: `InMemoryEventBus` y `EventTargetEventBus`. `RouteProtector` lo implementa `AuthServerModule` (módulo `auth`); `AgentToolRegistry`, `McpToolRegistry` (módulo `agents`).
-- `AgentToolRegistry`: `define(tool)` registra una herramienta (`name` único, `description`, `scope` de `AGENT_SCOPES`, `input` como `z.object`, `handler({ actor, input })` que devuelve un `Result`, y opcionalmente `format: "text"` y `audit(input, value)` con el destino `{ nanobookId, documentId? }`); `mapErrors(mapper)` traduce errores propios a `{ code, error }` (devuelve `undefined` si no los reconoce); `decorate({ tools, notes })` añade un aviso a la respuesta correcta de las herramientas nombradas (cada módulo puede decorar las de otro; deben estar definidas al montar). Solo contiene tipos y constantes: el contrato no depende de `agents` ni de MCP.
+- Puertos definidos: `EventBus`/`EventHandler` (`domain/bus`) y `RouteProtector` (`server/capabilities`). Implementan `EventBus`: `InMemoryEventBus` y `EventTargetEventBus`. `RouteProtector` lo implementa `AuthServerModule` (módulo `auth`). `server/agents` solo guarda el contrato de la herramienta que `agents` registra.
+- `AgentToolDefinition`: `name` único, `description`, `scope` de `AGENT_SCOPES`, `input` como `z.object`, `handler({ actor, input })` que devuelve un `Result`, y opcionalmente `format: "text"` y `audit(input, value)` con el destino `{ nanobookId, documentId? }`. Es lo que un módulo pasa a `RegisterTools.register`. Solo contiene tipos y constantes: no depende de `agents` ni de MCP.
 - Eventos: define solo la base `DomainEvent`; los eventos concretos viven en cada módulo.
 - Persistencia/servicios externos: libSQL/Turso (`DATABASE_URL`, `DATABASE_AUTH_TOKEN`), GitHub (`api.github.com` / `raw.githubusercontent.com`).
 - Librerías: `@libsql/client`, `drizzle-orm`, `astro` (tipos `APIRoute`), `zod` (tipos del contrato de herramientas de agente).
@@ -68,7 +68,7 @@ src/shared/
 | `infrastructure/InMemoryEventBus` | `application/server`, `documents`, `nanobooks`, `rendering`, `navigation` |
 | `infrastructure/EventTargetEventBus` | `documents/browser` |
 | `infrastructure/database` | `nanobooks`, `documents`, `theme`, `spreadsheets`, `profiles`, `auth`, `agents` |
-| `server/agents` | `agents` (implementa), `nanobooks` y `documents` (definen herramientas), `application/server` |
+| `server/agents` | `agents` (la consume), `nanobooks`, `documents` y `financial-content` (definen herramientas), `application/server` |
 | `server/capabilities` | `application/server`, `auth` (implementa), `profiles`, `theme` |
 | `server/http` | `middleware.ts`, `pages/n/.../index.astro`, `documents/browser/ui/pages` |
 | `github/api` | `documents/server/infraestructure/reference/GitHubReferenceResolver` |

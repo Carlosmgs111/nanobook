@@ -61,7 +61,7 @@ src/
   rendering/        # browser/, server/, shared/
   theme/            # browser/, server/, shared/
   agents/           # server/ (MCP)
-  financial-content/# browser/, shared/ (extensión de Markdown)
+  financial-content/# browser/, server/, shared/ (extensión de Markdown)
   spreadsheets/     # browser/, server/, shared/ (extensión de Markdown)
   toast/            # browser/
   layouts/          # Composición visual compartida de Astro
@@ -81,7 +81,7 @@ Reglas:
 - `application/` en la raíz de `src/` conserva los puntos de composición global por entorno (y, en `shared/`, la composición idéntica para ambos); no es un módulo de negocio sujeto a las tres capas. Los módulos no importan `application`; reciben sus dependencias por props o por composición.
 - `rendering` no conoce a otros módulos de negocio (lo verifica `rendering/boundary.test.ts`): recibe documentos por forma estructural, eventos por nombre y bloques por registro. `financial-content` y `spreadsheets` son extensiones que se registran en la composición; los demás módulos no deben depender de ellas.
 - `authorization` es un núcleo compartido que decide todo el acceso. Los casos de uso (`application/`) solo lo consumen a través de `Authorizer` y `Subject`. Las políticas que implementan su contrato `Policy` (`NanobookAccessPolicy` en `nanobooks`, `DocumentPasswordPolicy` en `documents`) son adaptadores: viven en `infraestructure/access/` de su módulo y se registran en el compositor `index.ts` con `Authorization.register(...)`; solo los compositores reciben `Authorization`, los casos de uso reciben `Authorizer`. `authorization` no importa módulos de negocio.
-- Las herramientas de agente las define cada módulo: `nanobooks` y `documents` reciben un `AgentToolRegistry` (contrato de `shared`) por composición y registran las suyas con sus propios casos de uso; `agents` implementa el registro y monta el servidor MCP, y no importa módulos de negocio (lo verifica `agents/boundary.test.ts`).
+- Las herramientas de agente las define cada módulo: `nanobooks`, `documents` y `financial-content` reciben `RegisterTools` (tipo exportado por `agents/server`) por composición y registran las suyas con `register(tool)`, usando `AgentToolDefinition` de `shared`; `agents` implementa el registro (`ToolRegistrar`), monta el servidor MCP y recibe la autenticación por `McpAuthentication`, y no importa módulos de negocio (lo verifica `agents/boundary.test.ts`).
 - Evitar `core` como cajón de sastre; usar nombres que describan la responsabilidad.
 
 ## Documentación
