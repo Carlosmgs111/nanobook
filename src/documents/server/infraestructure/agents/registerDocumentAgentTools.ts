@@ -59,7 +59,7 @@ export function registerDocumentAgentTools(
   tools.register({
     name: "create_document",
     description:
-      "Crea un documento con la información. `content` es Markdown y admite bloques financieros; si los usas, consulta get_markdown_blocks_guide y valida con validate_markdown_blocks. No uses un path `index` ni que termine en `/index` para información: los índices no muestran su cuerpo, solo listan sus documentos.",
+      "Crea un documento con la información. `content` es Markdown y admite bloques financieros; si los usas, consulta get_guide (tema financial-blocks) y valida con validate_markdown_blocks. No uses un path `index` ni que termine en `/index` para información: los índices no muestran su cuerpo, solo listan sus documentos.",
     scope: AGENT_SCOPES.write,
     input: documentInput,
     // CreateDocument autoriza `write` por dentro.

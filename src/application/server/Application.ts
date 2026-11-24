@@ -43,7 +43,7 @@ export class Application {
     SpreadsheetsModule.create(renderingModule.blocks);
     renderingModule.blocks.register([counterDemoBlock]);
     const agentModule = AgentModule.create(authServerModule);
-    registerFinancialAgentTools(agentModule.registerTools, renderingModule.blocks);
+    registerFinancialAgentTools(agentModule.registerTools, agentModule.registerGuides, renderingModule.blocks);
     const nanobookModule = await NanobookModule.create(eventBus, authorization, agentModule.registerTools);
     const navigationModule = await NavigationModule.create(
       nanobookModule.documentModule,

@@ -8,7 +8,7 @@ export const NANOBOOK_MCP_INSTRUCTIONS = `Nanobook organiza documentos Markdown 
 El documento índice no muestra contenido. Todo nanobook nace con un documento \`index\` (su id es \`root-<nanobookId>\`) y lo mismo vale para cualquier path que termine en \`/index\`: su página solo muestra el título, la descripción y la lista de los documentos que cuelgan de él, y NO muestra su cuerpo. Nunca pongas información ahí. Al crear un nanobook, crea siempre además al menos un documento propio con create_document (por ejemplo con path \`resumen\`) y escribe en él todo el contenido; usa update_document sobre el índice solo para ajustar su título y su descripción.
 
 Si la conversación trata de datos financieros de una empresa (cifras, precios, noticias, fuentes), preséntalos con los bloques especiales de nanobook en vez de tablas improvisadas. Sigue este orden:
-1. Llama a get_markdown_blocks_guide para conocer los bloques, sus reglas y plantillas exactas.
+1. Llama a get_guide con el tema "financial-blocks" para conocer las reglas y, después, a get_guide con el nombre de cada bloque que vayas a usar para ver su plantilla exacta (get_guide sin tema lista las guías).
 2. Escribe el contenido con el análisis en Markdown y los bloques.
 3. Llama a validate_markdown_blocks y corrige todo lo que informe.
 4. Guarda con create_document o update_document.

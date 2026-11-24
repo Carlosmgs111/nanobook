@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import { createBlockRegistry } from "../../../../rendering/shared";
-import type { RegisterTools } from "../../../../agents/server";
+import type { RegisterGuides, RegisterTools } from "../../../../agents/server";
+import type { AgentGuideDefinition } from "../../../../shared/server/agents/AgentGuideDefinition";
 import type { AgentToolDefinition } from "../../../../shared/server/agents/AgentToolDefinition";
 import { financialBlocks } from "../../../browser/blocks";
-import { financialAuthoringGuide } from "../../../shared/guide/financialAuthoringGuide";
+import { financialAuthoringGuide, financialGuideExamples } from "../../../shared/guide/financialAuthoringGuide";
 import { registerFinancialAgentTools } from "./registerFinancialAgentTools";
 
 type Tool = AgentToolDefinition<z.ZodObject<z.ZodRawShape>, unknown>;
@@ -14,14 +15,16 @@ function fakeRegistry() {
   const registry: RegisterTools = {
     register: (tool) => void tools.set(tool.name, tool as unknown as Tool),
   };
-  return { registry, tools };
+  const guides = new Map<string, AgentGuideDefinition>();
+  const guideRegistry: RegisterGuides = { register: (guide) => void guides.set(guide.topic, guide) };
+  return { registry, tools, guideRegistry, guides };
 }
 
 function setup() {
   const blocks = createBlockRegistry();
   blocks.register(financialBlocks);
   const fake = fakeRegistry();
-  registerFinancialAgentTools(fake.registry, blocks);
+  registerFinancialAgentTools(fake.registry, fake.guideRegistry, blocks);
   return { ...fake, blocks };
 }
 
@@ -30,14 +33,27 @@ const fence = (name: string, body: string) => ["```" + name, body, "```"].join("
 const invalid = fence("price-chart", "series: {}");
 
 describe("registerFinancialAgentTools", () => {
-  it("defines the guide as a plain-text read tool", async () => {
+  it("registers the general rules guide and one guide per block", () => {
+    const { guides } = setup();
+
+    expect([...guides.keys()].sort()).toEqual(["financial-blocks", ...Object.keys(financialGuideExamples)].sort());
+    expect(guides.get("financial-blocks")!.content).toContain("Reglas que no admiten excepción");
+  });
+
+  it("gives each block guide its template and a summary for the index", () => {
+    const { guides } = setup();
+
+    for (const name of Object.keys(financialGuideExamples)) {
+      const guide = guides.get(name)!;
+      expect(guide.summary).toContain(name);
+      expect(guide.content).toContain("```" + name + "\n");
+    }
+  });
+
+  it("does not expose the former single-guide tool", () => {
     const { tools } = setup();
 
-    const guide = tools.get("get_markdown_blocks_guide")!;
-    expect(guide.scope).toBe("nanobooks:read");
-    expect(guide.format).toBe("text");
-    expect(guide.description).toContain("Devuelve la guía para escribir bloques financieros");
-    expect((await guide.handler({ actor, input: {} })).getValue()).toBe(financialAuthoringGuide);
+    expect(tools.has("get_markdown_blocks_guide")).toBe(false);
   });
 
   it("defines validation that reports validity and issues without saving", async () => {

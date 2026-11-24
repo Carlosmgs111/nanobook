@@ -9,6 +9,6 @@ export function formatBlockIssues(issues: readonly MarkdownBlockIssue[]): string
   return [
     `Aviso: el documento se guardó, pero ${issues.length} problema(s) en sus bloques impedirán mostrarlos bien:`,
     ...lines,
-    "Corrígelos con update_document (usa el id y la revisión devueltos). Si dudas del formato, consulta get_markdown_blocks_guide.",
+    "Corrígelos con update_document (usa el id y la revisión devueltos). Si dudas del formato, consulta get_guide (tema financial-blocks).",
   ].join("\n");
 }

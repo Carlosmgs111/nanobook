@@ -1,27 +1,43 @@
 import { z } from "zod";
+import type { RegisterGuides, RegisterTools } from "../../../../agents/server";
 import type { BlockRegistry } from "../../../../rendering/shared";
 import { Result } from "../../../../shared/domain/Result";
-import type { RegisterTools } from "../../../../agents/server";
 import { AGENT_SCOPES } from "../../../../shared/server/agents/AgentToolDefinition";
-import { financialAuthoringGuide } from "../../../shared/guide/financialAuthoringGuide";
+import {
+  type FinancialBlockName,
+  financialBlockNotes,
+  financialGuideExamples,
+  financialRulesGuide,
+  renderFinancialBlockGuide,
+} from "../../../shared/guide/financialAuthoringGuide";
 import { validateMarkdownBlocks } from "../../../shared/validation/validateMarkdownBlocks";
 
 /**
- * Herramientas de autoría de bloques: la guía y la validación. Valida contra el registro
- * compartido en cada llamada, así que cubre también los bloques de otras extensiones.
+ * Autoría de bloques financieros: una guía general y una por bloque, y la validación. Valida
+ * contra el registro compartido en cada llamada, así que cubre también los bloques de otras
+ * extensiones.
  */
-export function registerFinancialAgentTools(tools: RegisterTools, blocks: Pick<BlockRegistry, "blocks">) {
+export function registerFinancialAgentTools(
+  tools: RegisterTools,
+  guides: RegisterGuides,
+  blocks: Pick<BlockRegistry, "blocks">,
+) {
   const validate = (content: string) => validateMarkdownBlocks(content, blocks.blocks);
 
-  tools.register({
-    name: "get_markdown_blocks_guide",
-    description:
-      "Devuelve la guía para escribir bloques financieros (perfil de empresa, métricas, gráficos, noticias, fuentes y gráfico de precios) dentro de `content`: reglas, cuándo usar cada uno y plantillas válidas. Llámala antes de escribir datos financieros en un documento.",
-    scope: AGENT_SCOPES.read,
-    input: z.object({}),
-    format: "text",
-    handler: async () => Result.ok(financialAuthoringGuide),
+  guides.register({
+    topic: "financial-blocks",
+    summary:
+      "Reglas, elección de bloque, flujo y errores frecuentes al escribir datos financieros (perfil, métricas, gráficos, noticias, fuentes, precios) en un documento. Léela antes de escribirlos.",
+    content: financialRulesGuide,
   });
+  for (const name of Object.keys(financialGuideExamples) as FinancialBlockName[]) {
+    guides.register({
+      topic: name,
+      summary: financialBlockNotes[name].summary,
+      content: renderFinancialBlockGuide(name),
+    });
+  }
+
   tools.register({
     name: "validate_markdown_blocks",
     description:

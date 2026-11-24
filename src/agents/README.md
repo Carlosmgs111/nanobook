@@ -8,7 +8,7 @@
 - Expone a los demás módulos una sola capacidad, `RegisterTools.register(tool)`. La herramienta se describe con `AgentToolDefinition` (contrato de `shared/server/agents`): nombre, descripción, scope, esquema `zod`, `handler` y, opcionalmente, `format: "text"` y `audit`. El caso de uso `RegisterTools` la entrega al puerto `ToolRegistrar`, que implementa `McpToolRegistry`.
 - `AgentModule.create(authentication, audit?)` crea el registro y expone `registerTools: RegisterTools` (la capacidad que reciben `nanobooks`, `documents` y `financial-content` por composición) y `mcpEndpoint`, el `POST /mcp`. `authentication` es `{ auth, mcpResource }` (`McpAuthentication`, un puerto que define `agents` y que `AuthServerModule` cumple); `audit` solo se sustituye en pruebas. El endpoint monta todas las herramientas registradas en un `McpServer` nuevo por solicitud, con las instrucciones para el cliente (`NANOBOOK_MCP_INSTRUCTIONS`).
 - Traduce el token OAuth verificado a un `AgentActor` (`actorId`, `oauthClientId`, `scopes`) con `readMcpActor`.
-- No define herramientas de dominio: la guía y la validación de bloques (`get_markdown_blocks_guide`, `validate_markdown_blocks`) las registra `financial-content`. Por ahora no hay mapeo de errores por módulo ni avisos añadidos a las respuestas: un fallo del `handler` se responde como 500 genérico.
+- No define herramientas de dominio: la validación de bloques (`validate_markdown_blocks`) y sus guías de uso (`registerGuides`) las registra `financial-content`. Por ahora no hay mapeo de errores por módulo ni avisos añadidos a las respuestas: un fallo del `handler` se responde como 500 genérico.
 - Exige dos controles: scope OAuth (`nanobooks:read` / `nanobooks:write`, en `McpToolRegistry`) y autorización por recurso (en el caso de uso de cada módulo, vía `Authorizer`).
 - Audita en base de datos cada escritura correcta (`agent_operation_audit`).
 - NO importa `documents` ni `nanobooks` (lo verifica `boundary.test.ts`); NO expone eliminaciones; NO gestiona OAuth/CIMD (lo hace `auth`); NO conoce los bloques financieros; NO puede superar contraseñas de documento.
@@ -52,7 +52,7 @@ Servidor `nanobook` (versión `0.5.1`, igual a `package.json`, pero fijada a man
 | `get_document` | `documents` | `nanobookId`, `path` | `nanobooks:read` | `read` (`ReadDocumentForActor`); si el documento pide contraseña, `AccessDeniedError` |
 | `create_document` | `documents` | `nanobookId`, `path`, `title`, `description`, `content`, `author?`, `cover?`, `tags?` (string[]), `draft?`, `position?` (int) | `nanobooks:write` | `write` (dentro de `CreateDocument`); audita |
 | `update_document` | `documents` | los de `create_document` + `id`, `expectedRevision?` (int > 0) | `nanobooks:write` | `write` (dentro de `UpdateDocument`); audita |
-| `get_markdown_blocks_guide` | `financial-content` | ninguno | `nanobooks:read` | no aplica (texto estático) |
+| `get_guide` | `agents` | `topic?` | `nanobooks:read` | no aplica; devuelve el texto de la guía registrada con `registerGuides` o, sin tema, el índice |
 | `validate_markdown_blocks` | `financial-content` | `content` | `nanobooks:read` | no aplica; devuelve `{ valid, issues }` |
 
 `create_document` y `update_document` guardan siempre; `author` por defecto es `actor.actorId`.

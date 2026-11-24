@@ -42,7 +42,7 @@ function connect(scopes: readonly string[] = actor.scopes) {
   const agents = AgentModule.create({ auth: {} as never, mcpResource: "http://localhost/mcp" }, audit);
   const blocks = createBlockRegistry();
   FinancialContentModule.create(blocks);
-  registerFinancialAgentTools(agents.registerTools, blocks);
+  registerFinancialAgentTools(agents.registerTools, agents.registerGuides, blocks);
   registerNanobookAgentTools(agents.registerTools, {
     readable: {
       list: vi.fn().mockResolvedValue(Result.ok([])),
@@ -117,7 +117,8 @@ describe("nanobook MCP server, as an agent sees it", () => {
     const { result } = await init();
 
     expect(result.instructions).toBe(NANOBOOK_MCP_INSTRUCTIONS);
-    expect(result.instructions).toContain("get_markdown_blocks_guide");
+    expect(result.instructions).toContain("get_guide");
+    expect(result.instructions).toContain("financial-blocks");
     expect(result.instructions).toContain("validate_markdown_blocks");
     expect(result.instructions).toMatch(/Nunca inventes/);
   });
@@ -131,7 +132,7 @@ describe("nanobook MCP server, as an agent sees it", () => {
     expect(names.filter((name: string) => name !== "external_ping").sort()).toEqual(
       [
         "list_nanobooks", "get_nanobook", "create_nanobook", "update_nanobook", "list_documents",
-        "get_document", "create_document", "update_document", "get_markdown_blocks_guide", "get_guide",
+        "get_document", "create_document", "update_document", "get_guide",
         "validate_markdown_blocks",
       ].sort(),
     );
@@ -140,14 +141,16 @@ describe("nanobook MCP server, as an agent sees it", () => {
     }
   });
 
-  it("serves the guide as plain Markdown text that contains a template for every block", async () => {
+  it("serves a guide per financial block, each with its template", async () => {
     const { rpc, init } = connect();
     await init();
-    const { result } = await rpc("tools/call", { name: "get_markdown_blocks_guide", arguments: {} });
 
-    const text: string = result.content[0].text;
-    expect(text.startsWith("# Guía")).toBe(true);
-    for (const name of Object.keys(financialGuideExamples)) expect(text).toContain(`\`\`\`${name}\n`);
+    for (const name of Object.keys(financialGuideExamples)) {
+      const { result } = await rpc("tools/call", { name: "get_guide", arguments: { topic: name } });
+      expect(result.content[0].text).toContain("```" + name + "\n");
+    }
+    const rules = await rpc("tools/call", { name: "get_guide", arguments: { topic: "financial-blocks" } });
+    expect(rules.result.content[0].text.startsWith("# Guía")).toBe(true);
   });
 
   it("validates a bad block and returns where and why", async () => {
@@ -203,7 +206,7 @@ describe("nanobook MCP server, as an agent sees it", () => {
   it("does not let an actor without the read scope fetch the guide", async () => {
     const { rpc, init } = connect([]);
     await init();
-    const { result } = await rpc("tools/call", { name: "get_markdown_blocks_guide", arguments: {} });
+    const { result } = await rpc("tools/call", { name: "get_guide", arguments: { topic: "financial-blocks" } });
 
     expect(result.isError).toBe(true);
     expect(JSON.parse(result.content[0].text)).toMatchObject({ code: 403 });
