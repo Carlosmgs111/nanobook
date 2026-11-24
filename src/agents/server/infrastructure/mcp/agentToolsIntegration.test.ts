@@ -57,6 +57,11 @@ function connect(scopes: readonly string[] = actor.scopes) {
     createDocument: { execute: createDocument },
     updateDocument: { execute: updateDocument },
   });
+  agents.registerGuides.register({
+    topic: "external-guide",
+    summary: "Guía de un módulo externo ficticio.",
+    content: "# Guía externa",
+  });
   const externalHandler = vi.fn().mockResolvedValue(Result.ok({ pong: true }));
   // Un módulo ficticio que no existe en el código: basta con recibir el registro.
   agents.registerTools.register({
@@ -126,7 +131,7 @@ describe("nanobook MCP server, as an agent sees it", () => {
     expect(names.filter((name: string) => name !== "external_ping").sort()).toEqual(
       [
         "list_nanobooks", "get_nanobook", "create_nanobook", "update_nanobook", "list_documents",
-        "get_document", "create_document", "update_document", "get_markdown_blocks_guide",
+        "get_document", "create_document", "update_document", "get_markdown_blocks_guide", "get_guide",
         "validate_markdown_blocks",
       ].sort(),
     );
@@ -241,5 +246,28 @@ describe("nanobook MCP server, as an agent sees it", () => {
 
     expect(externalHandler).toHaveBeenCalledWith({ actor, input: { word: "hola" } });
     expect(JSON.parse(result.content[0].text)).toEqual({ pong: true });
+  });
+
+  it("serves a guide registered by a module and lists the topics when none is given", async () => {
+    const { rpc, init } = connect();
+    await init();
+
+    const guide = await rpc("tools/call", { name: "get_guide", arguments: { topic: "external-guide" } });
+    expect(guide.result.content[0].text).toBe("# Guía externa");
+
+    const index = await rpc("tools/call", { name: "get_guide", arguments: {} });
+    expect(index.result.content[0].text).toContain("- external-guide: Guía de un módulo externo ficticio.");
+
+    const unknown = await rpc("tools/call", { name: "get_guide", arguments: { topic: "nope" } });
+    expect(unknown.result.content[0].text).toContain('No existe la guía "nope"');
+  });
+
+  it("does not let a token without the read scope read guides", async () => {
+    const { rpc, init } = connect([]);
+    await init();
+    const { result } = await rpc("tools/call", { name: "get_guide", arguments: {} });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(result.content[0].text)).toMatchObject({ code: 403 });
   });
 });
