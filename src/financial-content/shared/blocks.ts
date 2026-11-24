@@ -1,11 +1,11 @@
 import type { ComponentBlockDefinition } from "../../rendering/shared";
-import { financialBlockProps } from "../shared/components/financialBlockProps";
-import { companyProfileSchema } from "./components/CompanyProfile/CompanyProfile.schema";
-import { financialChartSchema } from "./components/FinancialChart/FinancialChart.schema";
-import { financialMetricsSchema } from "./components/FinancialMetrics/FinancialMetrics.schema";
-import { financialNewsSchema } from "./components/FinancialNews/FinancialNews.schema";
-import { financialSourcesSchema } from "./components/FinancialSources/FinancialSources.schema";
-import { priceChartProps } from "./components/PriceChart/PriceChart.schema";
+import { financialBlockProps } from "./components/financialBlockProps";
+import { companyProfileSchema } from "./schemas/CompanyProfile.schema";
+import { financialChartSchema } from "./schemas/FinancialChart.schema";
+import { financialMetricsSchema } from "./schemas/FinancialMetrics.schema";
+import { financialNewsSchema } from "./schemas/FinancialNews.schema";
+import { financialSourcesSchema } from "./schemas/FinancialSources.schema";
+import { priceChartProps } from "./schemas/PriceChart.schema";
 
 const components = "/src/financial-content/browser/components";
 

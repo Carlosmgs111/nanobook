@@ -8,7 +8,7 @@
 - Declara seis bloques de componente (nombre de fence, componente `.astro` y esquema de props) y los registra en el `BlockRegistry` de `rendering`.
 - Valida cada bloque con esquemas Zod estrictos (campos extra, fuentes rotas, fechas, monedas, longitudes de series) y devuelve mensajes en español.
 - Renderiza cinco fichas como componentes `.astro` solo de servidor (HTML + SVG accesible + tabla equivalente) y `price-chart` como isla de React con `lightweight-charts`.
-- Se compone solo en el servidor con `FinancialContentServerModule.create(blocks, agentGuides)`, que registra sus bloques (`FinancialContentModule.create(blocks)`, el mismo que usa el Worker) y sus guías de autoría en `agents` (`registerFinancialAgentGuides`, que recibe `RegisterGuides`): la general `financial-blocks` y una por bloque, consultables con `get_guide`. La validación de las fences (`validate_markdown_blocks`) no es suya: la aporta `rendering`.
+- Se compone solo en el servidor con `FinancialContentServerModule.create(blocks, agentGuides)`, que registra sus bloques (las definiciones de `shared/blocks.ts`, las mismas que registra el Worker con `FinancialContentModule.create(blocks)`) y sus guías de autoría en `agents` (`registerFinancialAgentGuides`, que recibe `RegisterGuides`): la general `financial-blocks` y una por bloque, consultables con `get_guide`. La validación de las fences (`validate_markdown_blocks`) no es suya: la aporta `rendering`.
 - Aporta formato de fechas/valores y la hoja de estilos de las fichas (consume roles CSS de `theme`).
 - NO define transporte con Companio, ni autenticación, ni persistencia: el Markdown lo guarda `documents`; NO ejecuta el YAML ni consulta servicios externos al renderizar; NO emite recomendaciones de inversión.
 - Su `server/` solo contiene ese registro: no hay casos de uso de negocio, puertos ni endpoints propios.
@@ -17,15 +17,19 @@
 ```text
 financial-content/
   browser/
-    index.ts                 # FinancialContentModule (create: registra los bloques)
-    blocks.ts                # financialBlocks: datos puros {name, component, props}
-    components/<Bloque>/     # <Bloque>.astro + <Bloque>.schema.ts (CompanyProfile, FinancialChart,
+    index.ts                 # FinancialContentModule (create: registra los bloques; lo usa el Worker)
+    components/<Bloque>/     # <Bloque>.astro y su lógica de presentación (CompanyProfile, FinancialChart,
                              #   FinancialMetrics, FinancialNews, FinancialSources, PriceChart)
       FinancialChart/        # ChartGeometry.ts, chartView.ts (modelo de vista puro)
       PriceChart/            # PriceChartIsland.tsx, createPriceChart.ts, priceChartSummary.ts
     ui/                      # ExternalLink, FinancialPeriod, FinancialTime, SourceDates, blockIndex.ts
     ui/styles/financial-content.css
+  server/
+    index.ts                 # FinancialContentServerModule (create: bloques + guías de agente)
+    infraestructure/agents/  # registerFinancialAgentGuides (guía general y una por bloque)
   shared/
+    blocks.ts                # financialBlocks: datos puros {name, component, props}; los registran el servidor y el Worker
+    schemas/                 # <Bloque>.schema.ts: esquema zod de cada bloque
     model/                   # FinancialBlock.ts, FinancialSource.ts (tipos del contrato v1)
     validation/              # financialPrimitives.ts (esquemas comunes), financialIssueMessages.ts
     components/financialBlockProps.ts
@@ -95,7 +99,7 @@ Reglas comunes: `unit` ∈ `number|percent|currency|multiple`; porcentajes en pu
 ## Dependencias
 - **Depende de:** `rendering/shared` (`BlockRegistry`, `ComponentBlockDefinition`) y, en estilos, de roles CSS de `theme`. Sin imports de otros módulos de negocio en código de producción.
 - **Lo usan:** `application` (composición servidor y Worker), `application` (llama a `FinancialContentServerModule.create`), `documents/browser` (el renderer de vista previa del Worker).
-- **Acoplamiento a vigilar:** `FinancialNoteIntegration.test.ts` importa `application/server/Application` y `documents/browser/.../UnifiedMarkdownRenderer` (solo pruebas). `browser/blocks.ts` hardcodea la ruta `/src/financial-content/browser/components`; renombrar la carpeta rompe el registro sin error de compilación.
+- **Acoplamiento a vigilar:** `FinancialNoteIntegration.test.ts` importa `application/server/Application` y `documents/browser/.../UnifiedMarkdownRenderer` (solo pruebas). `shared/blocks.ts` hardcodea la ruta `/src/financial-content/browser/components`; renombrar la carpeta rompe el registro sin error de compilación.
 
 ## Seguridad y autorización
 No aplica autorización: el módulo no accede a datos protegidos. Seguridad de contenido: los `.astro` escapan todo texto del autor, no ejecutan código ni descargan artículos; los esquemas son `strict` y exigen URL HTTPS. El YAML se lee con `yaml.parse` estándar (sin el parser endurecido de la v1; endurecerlo es una mejora pendiente según la doc de decisión).

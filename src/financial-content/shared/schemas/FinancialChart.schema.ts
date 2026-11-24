@@ -12,7 +12,7 @@ import {
   text,
   validateCurrency,
   validateSourceIds,
-} from "../../../shared/validation/financialPrimitives";
+} from "../validation/financialPrimitives";
 
 const chartSeries = z.object({
   ...quantity,

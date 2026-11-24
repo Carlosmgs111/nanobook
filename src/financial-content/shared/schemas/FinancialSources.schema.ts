@@ -3,7 +3,7 @@ import {
   common,
   indexSources,
   sourceList,
-} from "../../../shared/validation/financialPrimitives";
+} from "../validation/financialPrimitives";
 
 export const financialSourcesSchema = z.object({
   ...common,

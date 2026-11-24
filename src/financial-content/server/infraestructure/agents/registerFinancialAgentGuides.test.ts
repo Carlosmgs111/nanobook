@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { RegisterGuides } from "../../../../agents/server";
 import { createBlockRegistry, validateMarkdownBlocks } from "../../../../rendering/shared";
 import type { AgentGuideDefinition } from "../../../../shared/server/agents/AgentGuideDefinition";
-import { financialBlocks } from "../../../browser/blocks";
+import { financialBlocks } from "../../../shared/blocks";
 import { financialGuideExamples } from "../../../shared/guide/financialAuthoringGuide";
 import { registerFinancialAgentGuides } from "./registerFinancialAgentGuides";
 

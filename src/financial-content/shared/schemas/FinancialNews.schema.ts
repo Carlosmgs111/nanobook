@@ -8,7 +8,7 @@ import {
   sourceId,
   sourceList,
   text,
-} from "../../../shared/validation/financialPrimitives";
+} from "../validation/financialPrimitives";
 
 export const financialNewsSchema = z.object({
   ...common,

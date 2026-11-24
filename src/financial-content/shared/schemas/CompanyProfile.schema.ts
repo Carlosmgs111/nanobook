@@ -10,7 +10,7 @@ import {
   text,
   url,
   validateSourceIds,
-} from "../../../shared/validation/financialPrimitives";
+} from "../validation/financialPrimitives";
 
 export const companyProfileSchema = z.object({
   ...common,
