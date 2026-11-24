@@ -31,15 +31,9 @@ export class Document {
   private documentId: DocumentId;
   private revision: number;
   private path: DocumentPath;
-  private slug: string;
-  private parentPath: DocumentPath | null;
-  private position: number;
-  private title: string;
-  private description: string;
   private content: string;
   private metadata: DocumentMetadata;
   private rawFrontmatter: string;
-  private reference: DocumentReference | null;
 
   private constructor(
     path: DocumentPath,
@@ -58,15 +52,7 @@ export class Document {
     this.path = path;
     this.documentId = documentId;
     this.revision = revision;
-    this.slug = path.getPublicValue();
-    this.parentPath = path.getParentPath();
-    this.position = overrides.position ?? 0;
-    this.title = overrides.title;
-    this.description = overrides.description;
     this.content = body;
-    this.reference = overrides.ref
-      ? new DocumentReference(overrides.ref)
-      : null;
     const createdAt = overrides.createdAt ?? now;
     const updatedAt = overrides.updatedAt ?? createdAt;
     this.metadata = Document.toDocumentMetadata(
@@ -157,9 +143,6 @@ export class Document {
     return await hashString(this.content);
   }
 
-  getId(): DocumentId {
-    return this.documentId;
-  }
   getDocumentId(): DocumentId {
     return this.documentId;
   }
@@ -226,12 +209,12 @@ export class Document {
       this.getPath(),
       {
         id: this.documentId.getValue(),
-        title: this.title,
+        title: this.getTitle(),
         description: "",
         createdAt: this.metadata.createdAt,
         updatedAt: this.metadata.updatedAt,
         secured: this.metadata.secured,
-        position: this.position,
+        position: this.getPosition(),
         nanobook: this.metadata.nanobook,
       },
       "",
@@ -242,19 +225,19 @@ export class Document {
     ).getValue();
   }
   getTitle(): string {
-    return this.title;
+    return this.metadata.title;
   }
   getDescription(): string {
-    return this.description;
+    return this.metadata.description;
   }
   getPosition(): number {
-    return this.position;
+    return this.metadata.position ?? 0;
   }
   getParentPath(): DocumentPath | null {
-    return this.parentPath;
+    return this.path.getParentPath();
   }
   getMetadata(): DocumentMetadata {
-    return this.metadata;
+    return structuredClone(this.metadata);
   }
   getRawFrontmatter(): string {
     return this.rawFrontmatter;
@@ -263,10 +246,10 @@ export class Document {
     return this.content;
   }
   getSlug(): string {
-    return this.slug;
+    return this.path.getPublicValue();
   }
   getReference(): DocumentReference | null {
-    return this.reference;
+    return this.metadata.ref ? new DocumentReference(this.metadata.ref) : null;
   }
   getHeadings(): Heading[] {
     if (!this.parser) return [];
@@ -280,15 +263,15 @@ export class Document {
       isIndex: this.isIndex(),
       version: "",
       id: this.getDocumentId().getValue(),
-      title: this.title,
-      description: this.description,
-      position: this.position,
-      parentPath: this.parentPath?.getPublicValue(),
-      metadata: this.metadata,
+      title: this.getTitle(),
+      description: this.getDescription(),
+      position: this.getPosition(),
+      parentPath: this.getParentPath()?.getPublicValue(),
+      metadata: this.getMetadata(),
       rawFrontmatter: this.rawFrontmatter,
       content: this.content,
-      slug: this.slug,
-      ref: this.reference?.getValue(),
+      slug: this.getSlug(),
+      ref: this.getReference()?.getValue(),
       headings: this.getHeadings(),
     };
   }

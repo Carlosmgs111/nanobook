@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { GetGuide } from "./GetGuide";
 
 const guides = [
@@ -6,6 +6,7 @@ const guides = [
   { topic: "price-chart", summary: "Bloque de precios.", content: "# Precios" },
 ];
 const reader = {
+  register: vi.fn(),
   list: () => guides.map(({ topic, summary }) => ({ topic, summary })),
   find: (topic: string) => guides.find((guide) => guide.topic === topic),
 };
