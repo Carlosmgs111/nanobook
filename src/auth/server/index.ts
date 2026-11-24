@@ -4,7 +4,11 @@ import type { RouteProtector } from "../../shared/server/capabilities/RouteProte
 
 import { createBetterAuth } from "./infrastructure/better-auth/BetterAuth";
 import { BetterAuthSessionReader } from "./infrastructure/better-auth/BetterAuthSessionReader";
-import { getMcpResource } from "./infrastructure/better-auth/McpOAuthConfig";
+import {
+  DEFAULT_APPLICATION_URL,
+  getMcpResource,
+  getTrustedApplicationOrigins,
+} from "./infrastructure/better-auth/McpOAuthConfig";
 import { createAuthController } from "./infrastructure/http/AuthController";
 import { withAuthenticatedSession } from "./infrastructure/http/withAuthenticatedSession";
 
@@ -14,7 +18,8 @@ export class AuthServerModule implements RouteProtector {
     private readonly sessionReader: BetterAuthSessionReader,
     public readonly authController: APIRoute,
     /** URL del recurso MCP protegido: la audiencia de los tokens que emite este servidor. */
-    public readonly mcpResource: string
+    public readonly mcpResource: string,
+    private readonly trustedOrigins: readonly string[]
   ) {}
 
   static create(): AuthServerModule {
@@ -25,12 +30,13 @@ export class AuthServerModule implements RouteProtector {
       auth,
       sessionReader,
       createAuthController(auth),
-      getMcpResource(BETTER_AUTH_URL)
+      getMcpResource(BETTER_AUTH_URL),
+      getTrustedApplicationOrigins(BETTER_AUTH_URL ?? DEFAULT_APPLICATION_URL)
     );
   }
 
   protect(handler: APIRoute): APIRoute {
-    return withAuthenticatedSession(this.sessionReader, handler);
+    return withAuthenticatedSession(this.sessionReader, handler, this.trustedOrigins);
   }
 
   getSession(request: Request, responseHeaders?: Headers) {

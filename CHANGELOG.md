@@ -7,6 +7,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+- **Fixed:** `withAuthenticatedSession` acepta también los orígenes de confianza derivados de `BETTER_AUTH_URL` al comprobar el `Origin` de las mutaciones; tras un túnel o proxy, `request.url` apunta a `localhost` y el guardado devolvía 403 «Origen no permitido».
+
 - **Added:** `spreadsheets` registra las guías de uso `spreadsheet` y `spreadsheet-totals` (plantilla, límites de celdas y comportamiento de los totales) en el catálogo de `get_guide`; `SpreadsheetsServerModule.create` recibe `agentModule.registerGuides`.
 
 - **Fixed:** `create_document` y `update_document` devuelven el documento con la misma forma que `get_document` (`documentId`, `revision`, `path`, `metadata`…), no el objeto de dominio sin depurar; la descripción de `create_nanobook` aclara que un slug propio ya existente devuelve ese nanobook.
