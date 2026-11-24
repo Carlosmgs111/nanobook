@@ -4,6 +4,9 @@ import { AGENT_SCOPES } from "../../../../shared/server/agents/AgentToolDefiniti
 import { withToolErrors } from "../../../../shared/server/agents/AgentToolError";
 import type { ListDocumentsForActor } from "../../application/agents/ListDocumentsForActor";
 import type { ReadDocumentForActor } from "../../application/agents/ReadDocumentForActor";
+import { Result } from "../../../../shared/domain/Result";
+import { serializeEntry } from "../../application/dto/SerializedEntry";
+import type { Document } from "../../domain/Document";
 import type { CreateDocument } from "../../application/CreateDocument";
 import type { UpdateDocument } from "../../application/UpdateDocument";
 import { translateDocumentToolError } from "./documentToolErrors";
@@ -13,6 +16,11 @@ export interface DocumentAgentToolDeps {
   readDocument: Pick<ReadDocumentForActor, "execute">;
   createDocument: Pick<CreateDocument, "execute">;
   updateDocument: Pick<UpdateDocument, "execute">;
+}
+
+/** Lo que ve el agente de un documento guardado: la misma forma que `get_document`. */
+function savedEntry(result: Result<Error, Document>) {
+  return result.isSuccess ? Result.ok(serializeEntry(result.getValue().parse())) : Result.fail(result.getError());
 }
 
 /** Registra las herramientas de agente sobre documentos. */
@@ -66,15 +74,17 @@ export function registerDocumentAgentTools(
     scope: AGENT_SCOPES.write,
     input: documentInput,
     // CreateDocument autoriza `write` por dentro.
-    handler: ({ actor, input: { nanobookId, ...rest } }) =>
-      createDocument.execute(
-        nanobookId,
-        { ...rest, author: rest.author ?? actor.actorId },
-        actor.actorId
+    handler: async ({ actor, input: { nanobookId, ...rest } }) =>
+      savedEntry(
+        await createDocument.execute(
+          nanobookId,
+          { ...rest, author: rest.author ?? actor.actorId },
+          actor.actorId
+        )
       ),
-    audit: (input, document) => ({
+    audit: (input, entry) => ({
       nanobookId: input.nanobookId,
-      documentId: document.getDocumentId().getValue(),
+      documentId: entry.metadata.id,
     }),
   });
   tools.register({
@@ -87,8 +97,8 @@ export function registerDocumentAgentTools(
       expectedRevision: z.number().int().positive().optional(),
     }),
     // UpdateDocument autoriza `write` por dentro.
-    handler: ({ actor, input: { nanobookId, ...rest } }) =>
-      updateDocument.execute(nanobookId, rest, actor.actorId),
+    handler: async ({ actor, input: { nanobookId, ...rest } }) =>
+      savedEntry(await updateDocument.execute(nanobookId, rest, actor.actorId)),
     audit: (input) => ({ nanobookId: input.nanobookId, documentId: input.id }),
   });
 }

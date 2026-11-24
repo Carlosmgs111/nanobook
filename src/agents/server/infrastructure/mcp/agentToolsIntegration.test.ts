@@ -31,7 +31,10 @@ const actor: AgentActor = {
 };
 
 function createdDocument() {
-  return { getDocumentId: () => ({ getValue: () => "doc-1" }), revision: 1 };
+  const date = new Date("2026-01-01");
+  return {
+    parse: () => ({ documentId: "doc-1", revision: 1, metadata: { id: "doc-1", createdAt: date, updatedAt: date } }),
+  };
 }
 
 /**

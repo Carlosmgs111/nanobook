@@ -116,7 +116,12 @@ describe("registerDocumentAgentTools", () => {
     deps.createDocument.execute.mockResolvedValue(Result.ok(document));
     const tool = tools.get("create_document")!;
     const input = { nanobookId: "book", path: "guia", title: "G", description: "", content: "x" };
-    await tool.handler({ actor, input });
+    const created = await tool.handler({ actor, input });
+    expect(created.getValue()).toMatchObject({
+      documentId: "guia",
+      revision: 1,
+      metadata: { id: "guia", createdAt: date.toISOString() },
+    });
     expect(deps.createDocument.execute).toHaveBeenCalledWith(
       "book",
       { path: "guia", title: "G", description: "", content: "x", author: "actor" },
@@ -128,18 +133,22 @@ describe("registerDocumentAgentTools", () => {
       expect.objectContaining({ author: "otro" }),
       "actor",
     );
-    expect(tool.audit!(input, document)).toEqual({
-      nanobookId: "book",
-      documentId: document.getDocumentId().getValue(),
-    });
+    expect(tool.audit!(input, created.getValue())).toEqual({ nanobookId: "book", documentId: "guia" });
   });
 
   it("update_document separa el nanobook y audita el id del documento", async () => {
     const { tools, deps } = setupWithDoubles();
-    deps.updateDocument.execute.mockResolvedValue(Result.ok("x"));
+    const date = new Date("2026-01-01");
+    const document = Document.create(
+      "a",
+      { id: "d1", title: "A", description: "", createdAt: date, updatedAt: date },
+      "x",
+    ).getValue();
+    deps.updateDocument.execute.mockResolvedValue(Result.ok(document));
     const tool = tools.get("update_document")!;
     const input = { nanobookId: "book", id: "d1", path: "a", title: "A", description: "", content: "x" };
-    await tool.handler({ actor, input });
+    const updated = await tool.handler({ actor, input });
+    expect(updated.getValue()).toMatchObject({ metadata: { id: "d1", updatedAt: date.toISOString() } });
     expect(deps.updateDocument.execute).toHaveBeenCalledWith(
       "book",
       { id: "d1", path: "a", title: "A", description: "", content: "x" },
