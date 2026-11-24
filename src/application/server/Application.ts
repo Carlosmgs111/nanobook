@@ -53,7 +53,11 @@ export class Application {
       nanobookModule.documentModule,
       eventBus,
     );
-    const spreadsheetsServerModule = SpreadsheetsServerModule.create(nanobookModule.documentModule, authorizer);
+    const spreadsheetsServerModule = SpreadsheetsServerModule.create(
+      nanobookModule.documentModule,
+      authorizer,
+      agentModule.registerGuides,
+    );
     const themeModule = ThemeModule.create(
       routeProtector,
       nanobookModule.setNanobookTheme,

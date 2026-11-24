@@ -7,6 +7,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+- **Added:** `spreadsheets` registra las guías de uso `spreadsheet` y `spreadsheet-totals` (plantilla, límites de celdas y comportamiento de los totales) en el catálogo de `get_guide`; `SpreadsheetsServerModule.create` recibe `agentModule.registerGuides`.
+
 - **Fixed:** `create_document` y `update_document` devuelven el documento con la misma forma que `get_document` (`documentId`, `revision`, `path`, `metadata`…), no el objeto de dominio sin depurar; la descripción de `create_nanobook` aclara que un slug propio ya existente devuelve ese nanobook.
 
 - **Added:** las herramientas de agente entregan el error que cada módulo decide. `AgentToolError` (`code`, `message`) y `withToolErrors(tools, traductor)` (`shared/server/agents`) envuelven el registro de un módulo para traducir los fallos de sus handlers; `McpToolRegistry` entrega un `AgentToolError` tal cual (`{ code, error }`) y mantiene el 500 genérico para cualquier otro fallo. `authorization` aporta `accessToolError` (los mismos mensajes fijos que `accessErrorResponse`: 401, 403, 404, 401 con contraseña y 500 sin exponer la causa); `nanobooks` traduce `NanobookNotFoundError` (404), `NanobookSlugAlreadyTakenError` (409) y los errores de validación (400), y `documents` los de documento (400, 404, 409 y un aviso de revisión con la actual). Sustituye al mapeo de errores que se había retirado; `agents` sigue sin importar errores de ningún módulo.
