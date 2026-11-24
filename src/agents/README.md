@@ -6,7 +6,7 @@
 
 ## Qué hace
 - Expone a los demás módulos dos capacidades, `RegisterTools.register(tool)` y `RegisterGuides.register(guide)`. La herramienta se describe con `AgentToolDefinition` (contrato de `shared/server/agents`): nombre, descripción, scope, esquema `zod`, `handler` y, opcionalmente, `format: "text"` y `audit`. `RegisterTools` es el propio puerto `ToolRegistrar` (`register(tool)`), que implementa `McpToolRegistry`: no hay un caso de uso intermedio.
-- Las guías (`AgentGuideDefinition`: `topic`, `summary`, `content`) son texto de instrucciones de uso. `RegisterGuides` es el propio puerto `GuideRegistrar` (`register(guide)`), que implementa `InMemoryGuideCatalog` (que también implementa `GuideReader`); `GetGuide` entrega el contenido de un tema o, sin tema o con uno inexistente, el índice de temas. `AgentModule` publica `get_guide` (scope `nanobooks:read`) sobre ese catálogo: el agente carga las instrucciones según la tarea y no todas al iniciar la sesión.
+- Las guías (`AgentGuideDefinition`: `topic`, `summary`, `content`) son texto de instrucciones de uso. `RegisterGuides` es la parte de registro (`register(guide)`) del puerto `GuideCatalog`, que implementa `InMemoryGuideCatalog` y que también lee (`list`, `find`); `GetGuide` entrega el contenido de un tema o, sin tema o con uno inexistente, el índice de temas. `AgentModule` publica `get_guide` (scope `nanobooks:read`) sobre ese catálogo: el agente carga las instrucciones según la tarea y no todas al iniciar la sesión.
 - `AgentModule.create(authentication, audit?)` crea el registro y expone `registerTools: RegisterTools` y `registerGuides: RegisterGuides` (las capacidades que reciben `nanobooks`, `documents` y `financial-content` por composición) y `mcpEndpoint`, el `POST /mcp`. `authentication` es `{ auth, mcpResource }` (`McpAuthentication`, un puerto que define `agents` y que `AuthServerModule` cumple); `audit` solo se sustituye en pruebas. El endpoint monta todas las herramientas registradas en un `McpServer` nuevo por solicitud, con las instrucciones para el cliente (`NANOBOOK_MCP_INSTRUCTIONS`, breves: remiten a `get_guide`).
 - Traduce el token OAuth verificado a un `AgentActor` (`actorId`, `oauthClientId`, `scopes`) con `readMcpActor`.
 - No define herramientas ni guías de dominio (solo `get_guide`): la validación de bloques (`validate_markdown_blocks`) y la guía `markdown-blocks` las registra `rendering`; la guía de cada bloque financiero, `financial-content`; las guías `documents` y `nanobooks`, sus módulos. Por ahora no hay mapeo de errores por módulo ni avisos añadidos a las respuestas: un fallo del `handler` se responde como 500 genérico.
@@ -23,9 +23,9 @@ src/agents/
       dto.ts                    # AgentActor
       errors.ts                 # AgentScopeDeniedError
       GetGuide.ts               # caso de uso: contenido de un tema o índice de guías
-      ports/                    # AgentAuditWriter, ToolRegistrar, GuideRegistrar, GuideReader
+      ports/                    # AgentAuditWriter, ToolRegistrar, GuideCatalog
     infrastructure/
-      guides/                   # InMemoryGuideCatalog (GuideRegistrar y GuideReader)
+      guides/                   # InMemoryGuideCatalog (implementa GuideCatalog)
       mcp/                      # createMcpEndpoint (McpAuthentication; el handler se crea una vez y el actor viaja por `authInfo`), McpToolRegistry, McpToolResult (toMcpToolResult, toMcpTextResult), nanobookMcpInstructions
       oauth/                    # McpActorReader (readMcpActor, InvalidMcpActorClaimsError)
       audit/                    # DrizzleAgentAuditWriter
@@ -35,7 +35,7 @@ src/agents/
 Nota: este módulo usa `infrastructure/` (con "u"), distinto del `infraestructure/` de `profiles`; AGENTS.md admite ambas grafías.
 - **Contrato (`shared/server/agents/AgentToolDefinition.ts`):** `AgentToolDefinition`, `AgentToolActor`, `AgentAuditTarget` y `AGENT_SCOPES`; es lo único que atraviesa la frontera entre módulos y `agents`. Una herramienta puede declarar `format: "text"` y `audit(input, value)` (destino `{ nanobookId, documentId? }`).
 - **`McpToolRegistry`:** implementa `ToolRegistrar` con `register` (el nombre es único: un duplicado lanza) y `mount(server, actor)`. Al ejecutar comprueba el scope (si falta, responde 403 con `AgentScopeDeniedError`), llama al `handler`, audita si la herramienta declara `audit` y convierte el `Result` en resultado MCP; un fallo del `handler` es un 500 genérico.
-- **Puertos:** `ToolRegistrar.register(tool)` (adaptador `McpToolRegistry`), `GuideRegistrar.register(guide)` y `GuideReader.list()/find(topic)` (adaptador `InMemoryGuideCatalog`) y `AgentAuditWriter.write(entry)` (adaptador `DrizzleAgentAuditWriter`).
+- **Puertos:** `ToolRegistrar.register(tool)` (adaptador `McpToolRegistry`), `GuideCatalog.register(guide)/list()/find(topic)` (adaptador `InMemoryGuideCatalog`) y `AgentAuditWriter.write(entry)` (adaptador `DrizzleAgentAuditWriter`).
 - **Persistencia:** tabla `agent_operation_audit` (`id`, `actor_id`, `oauth_client_id`, `tool_name`, `nanobook_id`, `document_id` nullable, `request_id`, `occurred_at`; índice por `actor_id`).
 - **Eventos / caché:** no aplica.
 - **Librerías:** `@modelcontextprotocol/server` (`McpServer`, `createMcpHandler`), `zod`, `jose` (tipo `JWTPayload`), `@better-auth/mcp` (`requireMcpAuth`, en la ruta), `drizzle-orm`.

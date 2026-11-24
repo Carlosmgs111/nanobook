@@ -1,9 +1,8 @@
 import type { AgentGuideDefinition } from "../../../../shared/server/agents/AgentGuideDefinition";
-import type { GuideReader } from "../../application/ports/GuideReader";
-import type { GuideRegistrar } from "../../application/ports/GuideRegistrar";
+import type { GuideCatalog } from "../../application/ports/GuideCatalog";
 
 /** Catálogo de guías en memoria: se llena al componer la aplicación y se lee en cada consulta. */
-export class InMemoryGuideCatalog implements GuideRegistrar, GuideReader {
+export class InMemoryGuideCatalog implements GuideCatalog {
   private readonly guides = new Map<string, AgentGuideDefinition>();
 
   register(guide: AgentGuideDefinition): void {
@@ -14,7 +13,10 @@ export class InMemoryGuideCatalog implements GuideRegistrar, GuideReader {
   }
 
   list() {
-    return [...this.guides.values()].map(({ topic, summary }) => ({ topic, summary }));
+    return [...this.guides.values()].map(({ topic, summary }) => ({
+      topic,
+      summary,
+    }));
   }
 
   find(topic: string) {

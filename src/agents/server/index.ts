@@ -4,7 +4,7 @@ import { db } from "../../shared/infrastructure/database/drizzleDatabase";
 import { AGENT_SCOPES } from "../../shared/server/agents/AgentToolDefinition";
 import { GetGuide } from "./application/GetGuide";
 import type { AgentAuditWriter } from "./application/ports/AgentAuditWriter";
-import type { GuideRegistrar } from "./application/ports/GuideRegistrar";
+import type { GuideCatalog } from "./application/ports/GuideCatalog";
 import type { ToolRegistrar } from "./application/ports/ToolRegistrar";
 import { DrizzleAgentAuditWriter } from "./infrastructure/audit/DrizzleAgentAuditWriter";
 import { InMemoryGuideCatalog } from "./infrastructure/guides/InMemoryGuideCatalog";
@@ -19,7 +19,7 @@ export type { McpAuthentication } from "./infrastructure/mcp/createMcpEndpoint";
 export type RegisterTools = ToolRegistrar;
 
 /** Lo único que un módulo necesita de `agents` para dar instrucciones de uso al agente: `register(guide)`. */
-export type RegisterGuides = GuideRegistrar;
+export type RegisterGuides = Pick<GuideCatalog, "register">;
 
 /**
  * Compositor de `agents`. Expone `registerTools` y `registerGuides`, las capacidades que reciben
