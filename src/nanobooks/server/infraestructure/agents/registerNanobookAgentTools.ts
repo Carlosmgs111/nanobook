@@ -1,9 +1,11 @@
 import { z } from "zod";
 import type { RegisterTools } from "../../../../agents/server";
 import { AGENT_SCOPES } from "../../../../shared/server/agents/AgentToolDefinition";
+import { withToolErrors } from "../../../../shared/server/agents/AgentToolError";
 import type { CreateNanobook } from "../../application/CreateNanobook";
 import type { LifeCycle } from "../../application/LifeCycle";
 import type { ReadableNanobooks } from "../../application/ReadableNanobooks";
+import { translateNanobookToolError } from "./nanobookToolErrors";
 
 export interface NanobookAgentToolDeps {
   readable: ReadableNanobooks;
@@ -13,9 +15,10 @@ export interface NanobookAgentToolDeps {
 
 /** Registra las herramientas de agente sobre nanobooks. */
 export function registerNanobookAgentTools(
-  tools: RegisterTools,
+  agentTools: RegisterTools,
   { readable, createNanobook, updateNanobook }: NanobookAgentToolDeps,
 ) {
+  const tools = withToolErrors(agentTools, translateNanobookToolError);
   tools.register({
     name: "list_nanobooks",
     description:

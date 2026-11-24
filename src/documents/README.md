@@ -39,7 +39,7 @@ documents/
       repository/DrizzleContentRepository.ts
       database/DrizzleDocumentSchema.ts   # tablas document, document_access, document_unlock_attempt
       access/                   # DocumentPasswordPolicy, Drizzle*Repository/Limiter, HmacAccessGrantCodec, ScryptPasswordHasher
-      agents/registerDocumentAgentTools.ts  # define las herramientas de agente
+      agents/registerDocumentAgentTools.ts  # define las herramientas de agente y traduce sus errores (documentToolErrors.ts)
       cache/                    # InMemory/Vercel DocumentSourceCache + createDocumentSourceCache
       parse/                    # UnifiedDocumentParser (headings h2-h3), FrontmatterParser
       reference/                # Internal / LocalFile / GitHub ReferenceResolver
@@ -127,7 +127,7 @@ Flujo del editor en el navegador: `InitializeEditor` → `HandleEditorChange` (p
 | `/api/me/documents/*`, `/api/documents/invalidate`, `/api/documents/webhook/github` | Legacy: responden `410` |
 
 ## Dependencias
-- **Depende de:** `authorization/server` (`Authorizer`, `Subject`, `Policy`, `accessErrorResponse`), `agents/server` (solo los tipos `RegisterTools` y `RegisterGuides`), `shared` (contratos `AgentToolDefinition` y `AgentGuideDefinition`, `Result`, `DomainEvent`, `EventBus`, `EventTargetEventBus`, `db`, errores, `ServerTiming`), `nanobooks/server` (tabla `nanobook`, tipo `Nanobook` y rutas), `auth` (tabla `user`, `AuthenticatedUser`), `rendering` (`createMarkdownEngine`, bloques, `RenderedDocument.astro`), `financial-content/browser` y `spreadsheets/browser` (bloques en el Worker), `navigation` (`IndexList`, `restrictSecuredNavigation`), `layouts`, `application` (`getApp` de ambos entornos).
+- **Depende de:** `authorization/server` (`Authorizer`, `Subject`, `Policy`, `accessErrorResponse`, `accessToolError`), `agents/server` (solo los tipos `RegisterTools` y `RegisterGuides`), `shared` (contratos `AgentToolDefinition` y `AgentGuideDefinition`, `Result`, `DomainEvent`, `EventBus`, `EventTargetEventBus`, `db`, errores, `ServerTiming`), `nanobooks/server` (tabla `nanobook`, tipo `Nanobook` y rutas), `auth` (tabla `user`, `AuthenticatedUser`), `rendering` (`createMarkdownEngine`, bloques, `RenderedDocument.astro`), `financial-content/browser` y `spreadsheets/browser` (bloques en el Worker), `navigation` (`IndexList`, `restrictSecuredNavigation`), `layouts`, `application` (`getApp` de ambos entornos).
 - **Lo usan:** `nanobooks` (crea el módulo y el documento raíz), `navigation` (eventos y grafo de documentos), `spreadsheets` (adaptador `DocumentModuleSpreadsheetDocuments`), `pages/` (API y rutas), `application` (composición), `layouts`/`theme` (referencias puntuales).
 - **Acoplamientos a vigilar (frente a AGENTS.md):**
   - `DrizzleDocumentSchema.ts` importa los esquemas de `nanobooks` y `auth` (necesario para las FK, pero acopla persistencia).

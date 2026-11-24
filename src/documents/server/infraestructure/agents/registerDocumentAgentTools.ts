@@ -1,10 +1,12 @@
 import { z } from "zod";
 import type { RegisterTools } from "../../../../agents/server";
 import { AGENT_SCOPES } from "../../../../shared/server/agents/AgentToolDefinition";
+import { withToolErrors } from "../../../../shared/server/agents/AgentToolError";
 import type { ListDocumentsForActor } from "../../application/agents/ListDocumentsForActor";
 import type { ReadDocumentForActor } from "../../application/agents/ReadDocumentForActor";
 import type { CreateDocument } from "../../application/CreateDocument";
 import type { UpdateDocument } from "../../application/UpdateDocument";
+import { translateDocumentToolError } from "./documentToolErrors";
 
 export interface DocumentAgentToolDeps {
   listDocuments: Pick<ListDocumentsForActor, "execute">;
@@ -15,7 +17,7 @@ export interface DocumentAgentToolDeps {
 
 /** Registra las herramientas de agente sobre documentos. */
 export function registerDocumentAgentTools(
-  tools: RegisterTools,
+  agentTools: RegisterTools,
   {
     listDocuments,
     readDocument,
@@ -23,6 +25,7 @@ export function registerDocumentAgentTools(
     updateDocument,
   }: DocumentAgentToolDeps
 ) {
+  const tools = withToolErrors(agentTools, translateDocumentToolError);
   tools.register({
     name: "list_documents",
     description:

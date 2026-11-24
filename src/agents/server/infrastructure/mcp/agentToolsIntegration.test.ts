@@ -10,6 +10,7 @@ import { registerDocumentAgentTools } from "../../../../documents/server/infraes
 import { registerNanobookAgentGuides } from "../../../../nanobooks/server/infraestructure/agents/registerNanobookAgentGuides";
 import { registerNanobookAgentTools } from "../../../../nanobooks/server/infraestructure/agents/registerNanobookAgentTools";
 import { AGENT_SCOPES } from "../../../../shared/server/agents/AgentToolDefinition";
+import { AgentToolError } from "../../../../shared/server/agents/AgentToolError";
 import { AgentModule } from "../..";
 import type { AgentActor } from "../../application/dto";
 import { NANOBOOK_MCP_INSTRUCTIONS } from "./nanobookMcpInstructions";
@@ -65,6 +66,13 @@ function connect(scopes: readonly string[] = actor.scopes) {
     topic: "external-guide",
     summary: "Guía de un módulo externo ficticio.",
     content: "# Guía externa",
+  });
+  agents.registerTools.register({
+    name: "external_missing",
+    description: "Herramienta que falla con un error deliberado.",
+    scope: AGENT_SCOPES.read,
+    input: z.object({}),
+    handler: async () => Result.fail(new AgentToolError(404, "Recurso no encontrado")),
   });
   const externalHandler = vi.fn().mockResolvedValue(Result.ok({ pong: true }));
   // Un módulo ficticio que no existe en el código: basta con recibir el registro.
@@ -133,7 +141,7 @@ describe("nanobook MCP server, as an agent sees it", () => {
     const { result } = await rpc("tools/list");
 
     const names = result.tools.map((tool: { name: string }) => tool.name);
-    expect(names.filter((name: string) => name !== "external_ping").sort()).toEqual(
+    expect(names.filter((name: string) => !name.startsWith("external_")).sort()).toEqual(
       [
         "list_nanobooks", "get_nanobook", "create_nanobook", "update_nanobook", "list_documents",
         "get_document", "create_document", "update_document", "get_guide",
@@ -298,5 +306,14 @@ describe("nanobook MCP server, as an agent sees it", () => {
 
     expect(result.isError).toBe(true);
     expect(JSON.parse(result.content[0].text)).toMatchObject({ code: 403 });
+  });
+
+  it("delivers the error a tool chose, and hides an unexpected one behind a generic 500", async () => {
+    const { rpc, init } = connect();
+    await init();
+    const { result } = await rpc("tools/call", { name: "external_missing", arguments: {} });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(result.content[0].text)).toEqual({ code: 404, error: "Recurso no encontrado" });
   });
 });

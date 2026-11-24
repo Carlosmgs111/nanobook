@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AccessDeniedError, createAuthorizer } from "../../../../authorization/server";
+import { createAuthorizer } from "../../../../authorization/server";
 import { Result } from "../../../../shared/domain/Result";
 import type { RegisterTools } from "../../../../agents/server";
 import type { AgentToolDefinition } from "../../../../shared/server/agents/AgentToolDefinition";
@@ -56,7 +56,7 @@ describe("registerNanobookAgentTools", () => {
     const { tools, reading } = setup({ allowed: false });
     const result = await tools.get("get_nanobook")!.handler({ actor, input: { nanobookId: "one" } });
     expect(result.isSuccess).toBe(false);
-    expect(result.getError()).toBeInstanceOf(AccessDeniedError);
+    expect(result.getError()).toMatchObject({ code: 403, message: "No tienes permiso sobre este recurso" });
     expect(reading.getNanobookById).not.toHaveBeenCalled();
   });
 

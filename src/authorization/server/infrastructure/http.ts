@@ -1,7 +1,7 @@
 import { AccessCheckFailedError, type AccessDeniedError } from "../domain/errors";
 import type { DenyReason } from "../domain/types";
 
-const DENIED: Record<DenyReason, { status: number; error: string }> = {
+export const DENIED: Record<DenyReason, { status: number; error: string }> = {
   unauthenticated: { status: 401, error: "Autenticación requerida" },
   forbidden: { status: 403, error: "No tienes permiso sobre este recurso" },
   "not-found": { status: 404, error: "Recurso no encontrado" },

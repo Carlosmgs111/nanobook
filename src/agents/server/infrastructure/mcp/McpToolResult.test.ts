@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AgentToolError } from "../../../../shared/server/agents/AgentToolError";
 import { Result } from "../../../../shared/domain/Result";
 import { toMcpTextResult, toMcpToolResult } from "./McpToolResult";
 
@@ -55,5 +56,14 @@ describe("toMcpTextResult", () => {
     const response = toMcpTextResult(Result.fail(new SomeError("x")), undefined, mapper);
     expect(response.isError).toBe(true);
     expect(JSON.parse(response.content[0].text)).toMatchObject({ code: 404 });
+  });
+
+  it("delivers an AgentToolError as it is and hides any other failure behind a generic 500", () => {
+    const deliberate = toMcpToolResult(Result.fail(new AgentToolError(404, "Recurso no encontrado")));
+    expect(deliberate.isError).toBe(true);
+    expect(JSON.parse(deliberate.content[0].text)).toEqual({ code: 404, error: "Recurso no encontrado" });
+
+    const unexpected = toMcpToolResult(Result.fail(new Error("detalle interno")));
+    expect(JSON.parse(unexpected.content[0].text)).toEqual({ code: 500, error: "La operación no pudo completarse" });
   });
 });

@@ -46,6 +46,7 @@ src/shared/
 
 - Puertos definidos: `EventBus`/`EventHandler` (`domain/bus`) y `RouteProtector` (`server/capabilities`). Implementan `EventBus`: `InMemoryEventBus` y `EventTargetEventBus`. `RouteProtector` lo implementa `AuthServerModule` (módulo `auth`). `server/agents` solo guarda el contrato de la herramienta que `agents` registra.
 - `AgentToolDefinition`: `name` único, `description`, `scope` de `AGENT_SCOPES`, `input` como `z.object`, `handler({ actor, input })` que devuelve un `Result`, y opcionalmente `format: "text"` y `audit(input, value)` con el destino `{ nanobookId, documentId? }`. Es lo que un módulo pasa a `RegisterTools.register`. Solo contiene tipos y constantes: no depende de `agents` ni de MCP.
+- `AgentToolError` (`code`, `message`): el error que una herramienta decide entregar tal cual al agente. `withToolErrors(tools, traductor)` envuelve la capacidad `register` de un módulo para que los fallos de sus handlers que el `traductor` reconozca (`AgentToolErrorTranslator`) lleguen como `AgentToolError`; el resto sigue siendo un fallo inesperado.
 - `AgentGuideDefinition`: `topic`, `summary` (una línea con cuándo leerla) y `content` (Markdown). Es lo que un módulo pasa a `RegisterGuides.register`; solo contiene el tipo.
 - Eventos: define solo la base `DomainEvent`; los eventos concretos viven en cada módulo.
 - Persistencia/servicios externos: libSQL/Turso (`DATABASE_URL`, `DATABASE_AUTH_TOKEN`), GitHub (`api.github.com` / `raw.githubusercontent.com`).

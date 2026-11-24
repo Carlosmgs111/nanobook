@@ -8,7 +8,7 @@
 - Decide todo el acceso de la aplicación: `Authorizer.authorize` (devuelve la decisión) y `Authorizer.require` (devuelve `Result`, solo `ok` si la decisión es `allow`).
 - Combina las decisiones de todas las políticas aplicables a un tipo de recurso (`Policy.appliesTo`) con regla de falla cerrada.
 - Define el contrato (`Subject`, `Resource`, `Action`, `Decision`, `Policy`) y los errores (`AccessDeniedError`, `AccessCheckFailedError`).
-- Traduce cualquier error de acceso a una respuesta HTTP única (`accessErrorResponse`).
+- Traduce cualquier error de acceso a una respuesta HTTP única (`accessErrorResponse`) y, para los agentes, a un `AgentToolError` con los mismos mensajes fijos (`accessToolError`).
 - Resuelve la sesión del `Subject` de forma perezosa: solo si una política la necesita.
 
 No hace: no conoce reglas de negocio (dueño, visibilidad, contraseñas viven en políticas de otros módulos), no autentica (eso es `auth`), no importa módulos de negocio (solo `shared/domain/Result`).
@@ -24,6 +24,7 @@ authorization/server/
     createAuthorizer.ts            # motor: Authorizer, Authorization, createAuthorizer, combine()
   infrastructure/
     http.ts                        # accessErrorResponse
+    agentErrors.ts                 # accessToolError (error de acceso -> AgentToolError)
 ```
 - **domain:** `Subject` (`userId()` perezoso, ejecutado una sola vez; `grantFor(resourceId)` para credenciales como el token de desbloqueo de un documento) con fábricas `Subject.anonymous()` y `Subject.of(userId | () => Promise, grantFor?)`. `Decision` = `allow | abstain | deny(reason) | challenge(kind: "password")`; `DenyReason` = `unauthenticated | forbidden | not-found`. `ResolvedDecision` excluye `abstain`.
 - **application:** `createAuthorizer(initialPolicies = [])` devuelve `Authorization` (= `Authorizer` + `register(policy)`). Reglas de `combine`: cualquier `deny` gana; sin `deny`, `challenge` gana sobre `allow`; conceder exige al menos un `allow`; sin políticas aplicables o todas en `abstain` es `deny(forbidden)`; decisión malformada, `reason` desconocido o `kind` distinto de `password` se normalizan a `deny(forbidden)`. Un fallo técnico de una política lanza `AccessCheckFailedError` (nunca concede).
@@ -32,7 +33,7 @@ authorization/server/
 - **Eventos / persistencia / servicios externos / librerías:** no aplica (estado solo en memoria: la lista de políticas).
 
 ## Cómo se usa
-- Punto de entrada `authorization/server/index.ts`; exporta `createAuthorizer`, tipos `Authorization`/`Authorizer`, `Subject`, tipos del contrato, los dos errores y `accessErrorResponse`.
+- Punto de entrada `authorization/server/index.ts`; exporta `createAuthorizer`, tipos `Authorization`/`Authorizer`, `Subject`, tipos del contrato, los dos errores, `accessErrorResponse` y `accessToolError`.
 - Composición: `Application.create()` (`src/application/server/Application.ts`) crea `const authorization = createAuthorizer()`, la pasa completa solo a los compositores que registran políticas (`NanobookModule.create(eventBus, authorization, agentModule.registerTools)`) y expone `authorizer: Authorizer` (sin `register`) a `SpreadsheetsServerModule` y `AgentModule`.
 - Registrar una política (compositor del módulo dueño):
   ```ts

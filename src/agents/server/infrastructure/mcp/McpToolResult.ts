@@ -1,4 +1,5 @@
 import { Result } from "../../../../shared/domain/Result";
+import { AgentToolError } from "../../../../shared/server/agents/AgentToolError";
 
 export interface McpErrorResponse {
   readonly code: number;
@@ -8,7 +9,11 @@ export interface McpErrorResponse {
 /** Traduce un error de dominio a la respuesta que ve el agente. */
 export type McpErrorMapper = (error: unknown) => McpErrorResponse;
 
-const defaultMapError: McpErrorMapper = () => ({ code: 500, error: "La operación no pudo completarse" });
+/** Un `AgentToolError` se entrega tal cual; cualquier otro fallo es inesperado y no revela detalles. */
+const defaultMapError: McpErrorMapper = (error) =>
+  error instanceof AgentToolError
+    ? { code: error.code, error: error.message }
+    : { code: 500, error: "La operación no pudo completarse" };
 
 /**
  * Resultado de una herramienta como JSON. `notes` añade un segundo bloque de

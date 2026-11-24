@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AccessDeniedError, createAuthorizer } from "../../../../authorization/server";
+import { createAuthorizer } from "../../../../authorization/server";
 import { Result } from "../../../../shared/domain/Result";
 import type { RegisterTools } from "../../../../agents/server";
 import type { AgentToolDefinition } from "../../../../shared/server/agents/AgentToolDefinition";
@@ -73,16 +73,16 @@ describe("registerDocumentAgentTools", () => {
     const { tools, listReadable, read } = setup({ allowed: false });
     const listed = await tools.get("list_documents")!.handler({ actor, input: { nanobookId: "book" } });
     const got = await tools.get("get_document")!.handler({ actor, input: { nanobookId: "book", path: "a" } });
-    expect(listed.getError()).toBeInstanceOf(AccessDeniedError);
-    expect(got.getError()).toBeInstanceOf(AccessDeniedError);
+    expect(listed.getError()).toMatchObject({ code: 403, message: "No tienes permiso sobre este recurso" });
+    expect(got.getError()).toMatchObject({ code: 403, message: "No tienes permiso sobre este recurso" });
     expect(listReadable.execute).not.toHaveBeenCalled();
     expect(read.execute).not.toHaveBeenCalled();
   });
 
-  it("get_document de un path inexistente falla con DocumentNotFoundError", async () => {
+  it("get_document de un path inexistente falla con un 404 para el agente", async () => {
     const { tools } = setup();
     const result = await tools.get("get_document")!.handler({ actor, input: { nanobookId: "book", path: "a" } });
-    expect(result.getError()).toBeInstanceOf(DocumentNotFoundError);
+    expect(result.getError()).toMatchObject({ code: 404, message: new DocumentNotFoundError("a").message });
   });
 
   it("create_document rechaza sin permiso de escritura (lo autoriza el caso de uso)", async () => {
@@ -91,7 +91,7 @@ describe("registerDocumentAgentTools", () => {
       actor,
       input: { nanobookId: "book", path: "a", title: "A", description: "", content: "x" },
     });
-    expect(result.getError()).toBeInstanceOf(AccessDeniedError);
+    expect(result.getError()).toMatchObject({ code: 403, message: "No tienes permiso sobre este recurso" });
     expect(repository.getByPath).not.toHaveBeenCalled();
   });
 
@@ -101,7 +101,7 @@ describe("registerDocumentAgentTools", () => {
       actor,
       input: { nanobookId: "book", id: "a", path: "a", title: "A", description: "", content: "x" },
     });
-    expect(result.getError()).toBeInstanceOf(AccessDeniedError);
+    expect(result.getError()).toMatchObject({ code: 403, message: "No tienes permiso sobre este recurso" });
     expect(repository.getByPath).not.toHaveBeenCalled();
   });
 
