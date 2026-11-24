@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAuthorizer } from "../../authorization/server";
 import { InMemoryEventBus } from "../../shared/infrastructure/InMemoryEventBus";
-import type { RegisterTools } from "../../agents/server";
+import type { RegisterGuides, RegisterTools } from "../../agents/server";
 import { NanobookAccessPolicy } from "./infraestructure/access/NanobookAccessPolicy";
 import { NanobookModule } from ".";
 
@@ -10,17 +10,20 @@ vi.mock("astro:env/server", () => ({ GITHUB_TOKEN: undefined, BETTER_AUTH_SECRET
 
 const fakeRegistry = () => {
   const names: string[] = [];
+  const topics: string[] = [];
   const registry: RegisterTools = {
     register: (tool) => void names.push(tool.name),
   };
-  return { names, registry };
+  const guides: RegisterGuides = { register: (guide) => void topics.push(guide.topic) };
+  return { names, topics, registry, guides };
 };
 
 describe("NanobookModule.create", () => {
   it("registra la política de acceso de nanobooks", async () => {
     const authorization = createAuthorizer();
     const register = vi.spyOn(authorization, "register");
-    await NanobookModule.create(new InMemoryEventBus(), authorization, fakeRegistry().registry);
+    const { registry, guides } = fakeRegistry();
+    await NanobookModule.create(new InMemoryEventBus(), authorization, registry, guides);
 
     const policy = register.mock.calls
       .map(([registered]) => registered)
@@ -30,8 +33,8 @@ describe("NanobookModule.create", () => {
   });
 
   it("registra las herramientas de agente de nanobooks y de documentos", async () => {
-    const { names, registry } = fakeRegistry();
-    await NanobookModule.create(new InMemoryEventBus(), createAuthorizer(), registry);
+    const { names, registry, guides } = fakeRegistry();
+    await NanobookModule.create(new InMemoryEventBus(), createAuthorizer(), registry, guides);
     expect(names).toEqual([
       "list_documents",
       "get_document",
@@ -42,5 +45,11 @@ describe("NanobookModule.create", () => {
       "create_nanobook",
       "update_nanobook",
     ]);
+  });
+
+  it("registra las guías de uso de documentos y de nanobooks", async () => {
+    const { topics, registry, guides } = fakeRegistry();
+    await NanobookModule.create(new InMemoryEventBus(), createAuthorizer(), registry, guides);
+    expect(topics).toEqual(["documents", "nanobooks"]);
   });
 });
