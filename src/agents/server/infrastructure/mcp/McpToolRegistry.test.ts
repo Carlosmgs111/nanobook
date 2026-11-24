@@ -62,7 +62,7 @@ const write = "nanobooks:write";
 describe("McpToolRegistry", () => {
   it("lists a defined tool with its description and schema", async () => {
     const { registry } = setup();
-    registry.define({
+    registry.register({
       name: "echo",
       description: "Repite el texto",
       scope: read,
@@ -81,7 +81,7 @@ describe("McpToolRegistry", () => {
   it("refuses a call without the required scope and never runs the handler", async () => {
     const { registry } = setup();
     const handler = vi.fn().mockResolvedValue(Result.ok("x"));
-    registry.define({ name: "save", description: "d", scope: write, input: z.object({}), handler });
+    registry.register({ name: "save", description: "d", scope: write, input: z.object({}), handler });
     const result = await connect(registry, { ...actor, scopes: [read] }).call("save");
 
     expect(result.isError).toBe(true);
@@ -91,11 +91,11 @@ describe("McpToolRegistry", () => {
 
   it("serializes the value as JSON, or as bare text with format text", async () => {
     const { registry } = setup();
-    registry.define({
+    registry.register({
       name: "asJson", description: "d", scope: read, input: z.object({}),
       handler: async () => Result.ok("hola"),
     });
-    registry.define({
+    registry.register({
       name: "asText", description: "d", scope: read, input: z.object({}), format: "text",
       handler: async () => Result.ok("hola"),
     });
@@ -107,7 +107,7 @@ describe("McpToolRegistry", () => {
 
   it("audits a successful call with the target, and not a failed one", async () => {
     const { registry, audit } = setup();
-    registry.define({
+    registry.register({
       name: "save", description: "d", scope: write,
       input: z.object({ nanobookId: z.string(), fail: z.boolean().optional() }),
       handler: async ({ input }) => (input.fail ? Result.fail(new Error("x")) : Result.ok({ id: "doc-9" })),
@@ -128,7 +128,7 @@ describe("McpToolRegistry", () => {
 
   it("answers a failed call with a generic 500 and no internal detail", async () => {
     const { registry } = setup();
-    registry.define({
+    registry.register({
       name: "boom", description: "d", scope: read, input: z.object({}),
       handler: async () => Result.fail(new CustomError("secreto")),
     });
@@ -140,7 +140,7 @@ describe("McpToolRegistry", () => {
 
   it("gives each mounted server the actor of its own request", async () => {
     const { registry } = setup();
-    registry.define({
+    registry.register({
       name: "who", description: "d", scope: read, input: z.object({}),
       handler: async ({ actor: current }) => Result.ok(current.actorId),
     });
@@ -156,7 +156,7 @@ describe("McpToolRegistry", () => {
   it("rejects a duplicated tool name", () => {
     const { registry } = setup();
     const tool = { name: "dup", description: "d", scope: read, input: z.object({}), handler: async () => Result.ok(1) };
-    registry.define(tool);
-    expect(() => registry.define(tool)).toThrow(/dup/);
+    registry.register(tool);
+    expect(() => registry.register(tool)).toThrow(/dup/);
   });
 });

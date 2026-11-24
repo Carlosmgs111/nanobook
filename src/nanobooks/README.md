@@ -35,7 +35,7 @@ nanobooks/
       access/NanobookAccessPolicy.ts
       repository/                # DrizzleNanobookRepository, InMemoryNanobookRepository (solo pruebas)
       database/DrizzleNanobookSchema.ts   # tabla `nanobook` (SQLite/Drizzle)
-      agents/registerNanobookAgentTools.ts  # define las herramientas de agente y mapea NanobookNotFoundError a 404
+      agents/registerNanobookAgentTools.ts  # define las herramientas de agente
       cache/                     # createNanobookReadCache, InMemory..., Vercel...
       documents/DocumentModuleRootDocument.ts
       rest/                      # CreateNanobook, ListNanobooks, NanobookLifecycle controllers

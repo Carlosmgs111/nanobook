@@ -7,6 +7,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+- **Changed:** `agents/application` pierde los casos de uso `RegisterTools` y `RegisterGuides`, que solo reenviaban la llamada al puerto. Ahora `RegisterTools` y `RegisterGuides` (tipos de `agents/server`) son los propios puertos `ToolRegistrar` y `GuideRegistrar`, con `register(...)` en lugar de `define(...)`, y `AgentModule` entrega `McpToolRegistry` e `InMemoryGuideCatalog` tipados como ellos. La API que ven los módulos no cambia. `GetGuide` queda como único caso de uso.
+
 - **Changed:** las definiciones de los bloques financieros pasan al entorno `shared` de `financial-content`: `blocks.ts` y los seis `*.schema.ts` (`shared/schemas/`) son datos puros que registran tanto el servidor (`FinancialContentServerModule.create`) como el Worker de la vista previa (`FinancialContentModule.create`), de modo que el servidor ya no importa el módulo del navegador. Los componentes `.astro` y su lógica de presentación siguen en `browser/components/`.
 
 - **Changed (BREAKING):** `rendering` y `financial-content` se componen solos, con lo que `Application` deja de llamar a funciones de registro. `RenderingModule.create(eventBus, agentTools, agentGuides, pageCache?)` registra por sí mismo `validate_markdown_blocks` y la guía `markdown-blocks` (`registerRenderingAgentTools` ya no se exporta). `financial-content/server` exporta `FinancialContentServerModule.create(blocks, agentGuides)`, que registra sus bloques y sus guías (`registerFinancialAgentGuides` pasa a ser interno); el Worker de la vista previa sigue usando `FinancialContentModule.create(blocks)`. `AgentModule` se compone antes que `rendering`.

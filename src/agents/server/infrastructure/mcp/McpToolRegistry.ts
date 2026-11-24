@@ -21,7 +21,7 @@ export class McpToolRegistry implements ToolRegistrar {
 
   constructor(private readonly audit: AgentAuditWriter) {}
 
-  define<S extends z.ZodObject<z.ZodRawShape>, V>(tool: AgentToolDefinition<S, V>) {
+  register<S extends z.ZodObject<z.ZodRawShape>, V>(tool: AgentToolDefinition<S, V>) {
     if (this.definitions.some((known) => known.name === tool.name)) {
       throw new Error(`La herramienta de agente ya está registrada: ${tool.name}`);
     }

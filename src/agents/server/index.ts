@@ -3,9 +3,9 @@ import { Result } from "../../shared/domain/Result";
 import { db } from "../../shared/infrastructure/database/drizzleDatabase";
 import { AGENT_SCOPES } from "../../shared/server/agents/AgentToolDefinition";
 import { GetGuide } from "./application/GetGuide";
-import { RegisterGuides as RegisterGuidesUseCase } from "./application/RegisterGuides";
-import { RegisterTools as RegisterToolsUseCase } from "./application/RegisterTools";
 import type { AgentAuditWriter } from "./application/ports/AgentAuditWriter";
+import type { GuideRegistrar } from "./application/ports/GuideRegistrar";
+import type { ToolRegistrar } from "./application/ports/ToolRegistrar";
 import { DrizzleAgentAuditWriter } from "./infrastructure/audit/DrizzleAgentAuditWriter";
 import { InMemoryGuideCatalog } from "./infrastructure/guides/InMemoryGuideCatalog";
 import { createMcpEndpoint, type McpAuthentication } from "./infrastructure/mcp/createMcpEndpoint";
@@ -15,11 +15,11 @@ export type { AgentActor } from "./application/dto";
 export { AgentScopeDeniedError } from "./application/errors";
 export type { McpAuthentication } from "./infrastructure/mcp/createMcpEndpoint";
 
-/** Lo único que un módulo necesita de `agents` para exponer una herramienta. */
-export type RegisterTools = Pick<RegisterToolsUseCase, "register">;
+/** Lo único que un módulo necesita de `agents` para exponer una herramienta: `register(tool)`. */
+export type RegisterTools = ToolRegistrar;
 
-/** Lo único que un módulo necesita de `agents` para dar instrucciones de uso al agente. */
-export type RegisterGuides = Pick<RegisterGuidesUseCase, "register">;
+/** Lo único que un módulo necesita de `agents` para dar instrucciones de uso al agente: `register(guide)`. */
+export type RegisterGuides = GuideRegistrar;
 
 /**
  * Compositor de `agents`. Expone `registerTools` y `registerGuides`, las capacidades que reciben
@@ -40,11 +40,10 @@ export class AgentModule {
     audit: AgentAuditWriter = new DrizzleAgentAuditWriter(db),
   ): AgentModule {
     const tools = new McpToolRegistry(audit);
-    const registerTools = new RegisterToolsUseCase(tools);
     const guides = new InMemoryGuideCatalog();
     const getGuide = new GetGuide(guides);
 
-    registerTools.register({
+    tools.register({
       name: "get_guide",
       description:
         "Instrucciones de uso por tema. Sin `topic` devuelve el índice de guías disponibles. Consúltalas antes de escribir bloques o documentos.",
@@ -61,6 +60,6 @@ export class AgentModule {
       resource: authentication.mcpResource,
       tools,
     });
-    return new AgentModule(registerTools, new RegisterGuidesUseCase(guides), mcpEndpoint);
+    return new AgentModule(tools, guides, mcpEndpoint);
   }
 }

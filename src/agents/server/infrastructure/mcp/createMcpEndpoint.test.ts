@@ -21,7 +21,7 @@ const resource = "http://localhost:4322/mcp";
 function createTools() {
   const tools = new McpToolRegistry({ write: vi.fn() } as never);
   const seen: string[] = [];
-  tools.define({
+  tools.register({
     name: "whoami",
     description: "x",
     scope: AGENT_SCOPES.read,

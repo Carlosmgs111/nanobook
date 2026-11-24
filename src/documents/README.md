@@ -39,7 +39,7 @@ documents/
       repository/DrizzleContentRepository.ts
       database/DrizzleDocumentSchema.ts   # tablas document, document_access, document_unlock_attempt
       access/                   # DocumentPasswordPolicy, Drizzle*Repository/Limiter, HmacAccessGrantCodec, ScryptPasswordHasher
-      agents/registerDocumentAgentTools.ts  # define las herramientas de agente, mapea sus errores (404/409) y avisa de cuerpo escrito en un índice
+      agents/registerDocumentAgentTools.ts  # define las herramientas de agente
       cache/                    # InMemory/Vercel DocumentSourceCache + createDocumentSourceCache
       parse/                    # UnifiedDocumentParser (headings h2-h3), FrontmatterParser
       reference/                # Internal / LocalFile / GitHub ReferenceResolver

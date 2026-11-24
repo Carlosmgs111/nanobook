@@ -6,7 +6,7 @@ import type { GuideRegistrar } from "../../application/ports/GuideRegistrar";
 export class InMemoryGuideCatalog implements GuideRegistrar, GuideReader {
   private readonly guides = new Map<string, AgentGuideDefinition>();
 
-  define(guide: AgentGuideDefinition): void {
+  register(guide: AgentGuideDefinition): void {
     if (this.guides.has(guide.topic)) {
       throw new Error(`La guía de agente ya está registrada: ${guide.topic}`);
     }
