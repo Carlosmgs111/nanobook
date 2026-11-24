@@ -29,7 +29,7 @@ export type RegisterGuides = Pick<GuideCatalog, "register">;
  */
 export class AgentModule {
   private constructor(
-    public readonly registerTools: RegisterTools,
+    public readonly registerTools: ToolRegistrar,
     public readonly registerGuides: RegisterGuides,
     public readonly mcpEndpoint: (request: Request) => Promise<Response>,
   ) {}
