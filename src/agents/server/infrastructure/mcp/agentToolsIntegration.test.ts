@@ -5,7 +5,9 @@ import { registerFinancialAgentTools } from "../../../../financial-content/serve
 import { createBlockRegistry } from "../../../../rendering/shared";
 import { financialGuideExamples } from "../../../../financial-content/shared/guide/financialAuthoringGuide";
 import { Result } from "../../../../shared/domain/Result";
+import { registerDocumentAgentGuides } from "../../../../documents/server/infraestructure/agents/registerDocumentAgentGuides";
 import { registerDocumentAgentTools } from "../../../../documents/server/infraestructure/agents/registerDocumentAgentTools";
+import { registerNanobookAgentGuides } from "../../../../nanobooks/server/infraestructure/agents/registerNanobookAgentGuides";
 import { registerNanobookAgentTools } from "../../../../nanobooks/server/infraestructure/agents/registerNanobookAgentTools";
 import { AGENT_SCOPES } from "../../../../shared/server/agents/AgentToolDefinition";
 import { AgentModule } from "../..";
@@ -43,6 +45,8 @@ function connect(scopes: readonly string[] = actor.scopes) {
   const blocks = createBlockRegistry();
   FinancialContentModule.create(blocks);
   registerFinancialAgentTools(agents.registerTools, agents.registerGuides, blocks);
+  registerDocumentAgentGuides(agents.registerGuides);
+  registerNanobookAgentGuides(agents.registerGuides);
   registerNanobookAgentTools(agents.registerTools, {
     readable: {
       list: vi.fn().mockResolvedValue(Result.ok([])),
@@ -112,7 +116,7 @@ const documentArgs = (content: string, path = "nota") => ({
 });
 
 describe("nanobook MCP server, as an agent sees it", () => {
-  it("announces the financial blocks in the server instructions", async () => {
+  it("points the agent to the guides and the financial blocks in the server instructions", async () => {
     const { init } = connect();
     const { result } = await init();
 
@@ -179,15 +183,37 @@ describe("nanobook MCP server, as an agent sees it", () => {
     expect(JSON.parse(result.content[0].text)).toEqual({ valid: true, issues: [] });
   });
 
-  it("tells the agent up front that the index document shows no content", async () => {
+  it("keeps the instructions short: the index rule up front and a pointer to the guides", async () => {
     const { init } = connect();
     const { result } = await init();
     const text: string = result.instructions;
+
+    expect(text).toContain("get_guide");
+    expect(text).toContain("El documento índice (`index`) no muestra contenido");
+    expect(text.length).toBeLessThan(1500);
+  });
+
+  it("explains the index rule in full in the documents guide", async () => {
+    const { rpc, init } = connect();
+    await init();
+    const { result } = await rpc("tools/call", { name: "get_guide", arguments: { topic: "documents" } });
+    const text: string = result.content[0].text;
 
     expect(text).toContain("El documento índice no muestra contenido");
     expect(text).toContain("root-<nanobookId>");
     expect(text).toContain("siempre además al menos un documento propio");
     expect(text).toContain("create_document");
+  });
+
+  it("lists every module guide in the index", async () => {
+    const { rpc, init } = connect();
+    await init();
+    const { result } = await rpc("tools/call", { name: "get_guide", arguments: {} });
+    const text: string = result.content[0].text;
+
+    for (const topic of ["documents", "nanobooks", "financial-blocks", "price-chart", "external-guide"]) {
+      expect(text).toContain("- " + topic + ":");
+    }
   });
 
   it("repeats the index rule in the descriptions an agent reads when it decides", async () => {
