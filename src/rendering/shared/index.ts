@@ -6,3 +6,4 @@ export { RENDERER_VERSION } from "./rendererFingerprint";
 export { createComponentBlocksExtension } from "./componentBlocks/createComponentBlocksExtension";
 export { createBlockRegistry, type BlockRegistry } from "./componentBlocks/createBlockRegistry";
 export type { ComponentBlockDefinition } from "./componentBlocks/ComponentBlockDefinition";
+export { validateMarkdownBlocks, type MarkdownBlockIssue } from "./componentBlocks/validateMarkdownBlocks";

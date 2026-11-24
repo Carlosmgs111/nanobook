@@ -1,8 +1,7 @@
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { parse } from "yaml";
-import type { ComponentBlockDefinition } from "../../../rendering/shared";
-import { financialIssuePath, formatFinancialBlockPath } from "./financialIssueMessages";
+import type { ComponentBlockDefinition } from "./ComponentBlockDefinition";
 
 /** Un problema concreto de un bloque dentro de un documento Markdown. */
 export interface MarkdownBlockIssue {
@@ -14,8 +13,6 @@ export interface MarkdownBlockIssue {
   readonly path: string;
   readonly message: string;
 }
-
-const NEAR_MISS_PREFIXES = ["financial-", "company-", "price-"];
 
 /** Forma mínima del árbol mdast que se necesita aquí; evita depender de `@types/mdast`. */
 interface MarkdownNode {
@@ -32,6 +29,42 @@ function codeFences(node: MarkdownNode, found: MarkdownNode[] = []): MarkdownNod
   return found;
 }
 
+function editDistance(a: string, b: string): number {
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+
+/**
+ * Una fence se considera un intento de bloque si comparte con uno registrado el primer segmento
+ * de su nombre (`financial-` en `financial-chartt`) o está a dos ediciones de él. Así se detectan
+ * los errores de escritura sin tratar como bloque cualquier lenguaje de código.
+ */
+function looksLikeBlock(lang: string, known: readonly string[]): boolean {
+  return known.some((name) => {
+    const [first, ...rest] = name.split("-");
+    if (rest.length > 0 && lang.startsWith(`${first}-`)) return true;
+    return Math.min(lang.length, name.length) >= 5 && editDistance(lang, name) <= 2;
+  });
+}
+
+/** Ruta legible de un campo, por ejemplo `series[0].values`; vacía si el error afecta a todo el bloque. */
+function formatPath(path: readonly PropertyKey[]): string {
+  return path
+    .filter((part): part is string | number => typeof part !== "symbol")
+    .map((part, index) => {
+      if (typeof part === "number") return `[${part}]`;
+      return index === 0 ? part : `.${part}`;
+    })
+    .join("");
+}
+
 function validateComponentBlock(definition: ComponentBlockDefinition, source: string, line: number): MarkdownBlockIssue[] {
   let payload: unknown;
   try {
@@ -44,17 +77,16 @@ function validateComponentBlock(definition: ComponentBlockDefinition, source: st
   return parsed.error.issues.map((issue) => ({
     block: definition.name,
     line,
-    path: formatFinancialBlockPath(financialIssuePath(issue)),
+    path: formatPath(issue.path),
     message: issue.message,
   }));
 }
 
 /**
- * Comprueba los bloques de componentes de un documento Markdown con los mismos
- * esquemas que usa el renderizado, sin renderizar. Informa de todos los
- * problemas de cada bloque. Una fence con un nombre casi correcto
- * (`financial-chartt`) se señala, porque de otro modo se publicaría en silencio
- * como código normal.
+ * Comprueba los bloques de componentes de un documento Markdown con los mismos esquemas que usa
+ * el renderizado, sin renderizar. Informa de todos los problemas de cada bloque. Una fence con un
+ * nombre casi correcto (`financial-chartt`) se señala, porque de otro modo se publicaría en
+ * silencio como código normal.
  */
 export function validateMarkdownBlocks(
   markdown: string,
@@ -76,7 +108,7 @@ export function validateMarkdownBlocks(
       continue;
     }
 
-    if (NEAR_MISS_PREFIXES.some((prefix) => lang.startsWith(prefix))) {
+    if (looksLikeBlock(lang, known)) {
       issues.push({
         block: lang,
         line,

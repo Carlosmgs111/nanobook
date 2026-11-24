@@ -2,10 +2,10 @@ import { AuthServerModule } from "../../auth/server";
 import { counterDemoBlock } from "../browser/components/CounterDemo/counterDemoBlock";
 import { createAuthorizer, type Authorizer } from "../../authorization/server";
 import { FinancialContentModule } from "../../financial-content/browser";
-import { registerFinancialAgentTools } from "../../financial-content/server";
+import { registerFinancialAgentGuides } from "../../financial-content/server";
 import { SpreadsheetsModule } from "../../spreadsheets/browser";
 import { SpreadsheetsServerModule } from "../../spreadsheets/server";
-import { RenderingModule } from "../../rendering/server";
+import { registerRenderingAgentTools, RenderingModule } from "../../rendering/server";
 import { ProfileModule } from "../../profiles/server";
 import { NanobookModule } from "../../nanobooks/server";
 import { NavigationModule } from "../../navigation/server";
@@ -43,7 +43,8 @@ export class Application {
     SpreadsheetsModule.create(renderingModule.blocks);
     renderingModule.blocks.register([counterDemoBlock]);
     const agentModule = AgentModule.create(authServerModule);
-    registerFinancialAgentTools(agentModule.registerTools, agentModule.registerGuides, renderingModule.blocks);
+    registerRenderingAgentTools(agentModule.registerTools, agentModule.registerGuides, renderingModule.blocks);
+    registerFinancialAgentGuides(agentModule.registerGuides);
     const nanobookModule = await NanobookModule.create(
       eventBus,
       authorization,

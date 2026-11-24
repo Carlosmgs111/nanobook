@@ -1,34 +1,24 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { financialGuideExamples, financialRulesGuide, renderFinancialBlockGuide } from "../guide/financialAuthoringGuide";
-import { validateMarkdownBlocks } from "./validateMarkdownBlocks";
-import { createBlockRegistry } from "../../../rendering/shared";
+import { createBlockRegistry, validateMarkdownBlocks } from "../../../rendering/shared";
 import { FinancialContentModule } from "../../browser";
+import { financialGuideExamples } from "../guide/financialAuthoringGuide";
 
 const blockRegistry = createBlockRegistry();
 FinancialContentModule.create(blockRegistry);
 
-/** El validador recibe las definiciones de bloques; aquí, las mismas que registra la aplicación. */
-const definitions = blockRegistry.blocks;
-const validate = (markdown: string) => validateMarkdownBlocks(markdown, definitions);
+/** El validador es el de `rendering`; aquí se comprueba con los esquemas reales de los bloques financieros. */
+const validate = (markdown: string) => validateMarkdownBlocks(markdown, blockRegistry.blocks);
 
 function fence(lang: string, body: string): string {
   return `\`\`\`${lang}\n${body}\n\`\`\``;
 }
 
-describe("validateMarkdownBlocks", () => {
-  it("accepts every template in the authoring guide", () => {
+describe("validation of the financial blocks", () => {
+  it("accepts every template in the authoring guides", () => {
     for (const [name, body] of Object.entries(financialGuideExamples)) {
       expect(validate(fence(name, body)), name).toEqual([]);
     }
-  });
-
-  it("accepts every block guide as a document, so its prose never drifts from the schemas", () => {
-    for (const name of Object.keys(financialGuideExamples) as (keyof typeof financialGuideExamples)[]) {
-      expect(validate(renderFinancialBlockGuide(name)), name).toEqual([]);
-      expect(financialRulesGuide).toContain(`\`${name}\``);
-    }
-    expect(validate(financialRulesGuide)).toEqual([]);
   });
 
   it("accepts the full demonstration note", () => {
@@ -72,27 +62,11 @@ describe("validateMarkdownBlocks", () => {
     }
   });
 
-  it("reports invalid YAML in a component block", () => {
-    const [issue] = validate(fence("price-chart", ": : ["));
-    expect(issue).toMatchObject({ block: "price-chart" });
-  });
-
-  it("flags a misspelled block name, which would otherwise publish silently as code", () => {
+  it("flags a misspelled financial block name, which would otherwise publish silently as code", () => {
     const [issue] = validate(fence("financial-chartt", "chart: line"));
 
     expect(issue.block).toBe("financial-chartt");
     expect(issue.message).toContain("financial-chart");
     expect(issue.message).toContain("price-chart");
-  });
-
-  it("finds blocks nested in lists and quotes", () => {
-    const nested = `- punto\n\n  ${fence("price-chart", ": : [").replaceAll("\n", "\n  ")}\n`;
-    expect(validate(nested)).toHaveLength(1);
-  });
-
-  it("ignores ordinary code fences and documents without blocks", () => {
-    expect(validate(fence("ts", "const a = 1;"))).toEqual([]);
-    expect(validate("# Solo texto")).toEqual([]);
-    expect(validate(fence("priceless", "x: 1"))).toEqual([]);
   });
 });

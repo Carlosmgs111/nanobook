@@ -22,6 +22,7 @@ export type {
   RenderedDocumentPage,
 } from "./application/PageRenderer";
 export type { RenderedPageCache } from "./domain/RenderedPageCache";
+export { registerRenderingAgentTools } from "./infraestructure/agents/registerRenderingAgentTools";
 
 export class RenderingModule {
   private constructor(

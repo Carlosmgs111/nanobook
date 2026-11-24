@@ -1,1 +1,1 @@
-export { registerFinancialAgentTools } from "./infraestructure/agents/registerFinancialAgentTools";
+export { registerFinancialAgentGuides } from "./infraestructure/agents/registerFinancialAgentGuides";

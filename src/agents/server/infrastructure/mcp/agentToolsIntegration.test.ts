@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { FinancialContentModule } from "../../../../financial-content/browser";
-import { registerFinancialAgentTools } from "../../../../financial-content/server";
+import { registerFinancialAgentGuides } from "../../../../financial-content/server";
+import { registerRenderingAgentTools } from "../../../../rendering/server";
 import { createBlockRegistry } from "../../../../rendering/shared";
 import { financialGuideExamples } from "../../../../financial-content/shared/guide/financialAuthoringGuide";
 import { Result } from "../../../../shared/domain/Result";
@@ -44,7 +45,8 @@ function connect(scopes: readonly string[] = actor.scopes) {
   const agents = AgentModule.create({ auth: {} as never, mcpResource: "http://localhost/mcp" }, audit);
   const blocks = createBlockRegistry();
   FinancialContentModule.create(blocks);
-  registerFinancialAgentTools(agents.registerTools, agents.registerGuides, blocks);
+  registerRenderingAgentTools(agents.registerTools, agents.registerGuides, blocks);
+  registerFinancialAgentGuides(agents.registerGuides);
   registerDocumentAgentGuides(agents.registerGuides);
   registerNanobookAgentGuides(agents.registerGuides);
   registerNanobookAgentTools(agents.registerTools, {
@@ -211,7 +213,7 @@ describe("nanobook MCP server, as an agent sees it", () => {
     const { result } = await rpc("tools/call", { name: "get_guide", arguments: {} });
     const text: string = result.content[0].text;
 
-    for (const topic of ["documents", "nanobooks", "financial-blocks", "price-chart", "external-guide"]) {
+    for (const topic of ["documents", "nanobooks", "markdown-blocks", "financial-blocks", "price-chart", "external-guide"]) {
       expect(text).toContain("- " + topic + ":");
     }
   });

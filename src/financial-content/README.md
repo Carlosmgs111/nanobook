@@ -8,7 +8,7 @@
 - Declara seis bloques de componente (nombre de fence, componente `.astro` y esquema de props) y los registra en el `BlockRegistry` de `rendering`.
 - Valida cada bloque con esquemas Zod estrictos (campos extra, fuentes rotas, fechas, monedas, longitudes de series) y devuelve mensajes en español.
 - Renderiza cinco fichas como componentes `.astro` solo de servidor (HTML + SVG accesible + tabla equivalente) y `price-chart` como isla de React con `lightweight-charts`.
-- Registra en `agents` las herramientas de autoría (`registerFinancialAgentTools`, que recibe `RegisterTools` y `RegisterGuides`): la guía general `financial-blocks`, una guía por bloque (`get_guide`) y `validate_markdown_blocks` (informa línea, bloque y campo).
+- Registra en `agents` sus guías de autoría (`registerFinancialAgentGuides`, que recibe `RegisterGuides`): la general `financial-blocks` y una por bloque, consultables con `get_guide`. La validación de las fences (`validate_markdown_blocks`) no es suya: la aporta `rendering`.
 - Aporta formato de fechas/valores y la hoja de estilos de las fichas (consume roles CSS de `theme`).
 - NO define transporte con Companio, ni autenticación, ni persistencia: el Markdown lo guarda `documents`; NO ejecuta el YAML ni consulta servicios externos al renderizar; NO emite recomendaciones de inversión.
 - Su `server/` solo contiene ese registro: no hay casos de uso de negocio, puertos ni endpoints propios.
@@ -27,8 +27,7 @@ financial-content/
     ui/styles/financial-content.css
   shared/
     model/                   # FinancialBlock.ts, FinancialSource.ts (tipos del contrato v1)
-    validation/              # financialPrimitives.ts (esquemas comunes), financialIssueMessages.ts,
-                             #   validateMarkdownBlocks.ts (validador de documentos)
+    validation/              # financialPrimitives.ts (esquemas comunes), financialIssueMessages.ts
     components/financialBlockProps.ts
     formatting/              # formatFinancialDate.ts, formatFinancialValue.ts
     guide/financialAuthoringGuide.ts
@@ -36,7 +35,7 @@ financial-content/
 ```
 - **Sin capas domain/application/infraestructure**: no hay lógica de negocio de servidor. El contrato (`shared/model` + `shared/validation`) es puro; `browser/` contiene presentación.
 - **Registro.** `financialBlocks` son datos puros (ruta del componente como string y esquema, sin importar el `.astro`) para que también los cargue el Worker de la vista previa. `financialBlockProps(kind, schema)` envuelve cada esquema: inyecta `kind` (lo fija el nombre de la fence; uno escrito a mano se ignora), pone `version: 1` por defecto y traduce las incidencias al mensaje del contrato. `price-chart` usa `priceChartProps` directamente (sin `kind` ni fuentes).
-- **Puertos:** consume `BlockRegistry` y `ComponentBlockDefinition` de `rendering/shared`. Registra sus herramientas y guías de agente con los tipos `RegisterTools` y `RegisterGuides` de `agents/server` (solo los tipos) y las define con `AgentToolDefinition` y `AgentGuideDefinition` de `shared/server/agents`.
+- **Puertos:** consume `BlockRegistry` y `ComponentBlockDefinition` de `rendering/shared`. Registra sus guías de agente con el tipo `RegisterGuides` de `agents/server` (solo el tipo) y las define con `AgentGuideDefinition` de `shared/server/agents`.
 - **Islas / librerías:** `PriceChart.astro` monta `PriceChartIsland.tsx` con `client:visible`; el servidor entrega `figure`, título, hueco del alto exacto y un resumen de texto, y tras hidratar importa de forma diferida `createPriceChart` (`lightweight-charts`: `CandlestickSeries`, `AreaSeries`, `LineSeries`, colores desde `--theme-*`). Resto: `yaml`, `zod`, `unified`/`remark-parse` (validador); `react` solo para la isla.
 - Eventos, persistencia y caché: no aplica. Las fichas no pasan por la caché de Markdown (la caché guarda HTML con marcadores y Astro pinta cada ficha al servir).
 
@@ -86,24 +85,24 @@ series:
 Reglas comunes: `unit` ∈ `number|percent|currency|multiple`; porcentajes en puntos porcentuales; moneda de 3 letras mayúsculas y solo con `unit: currency`; fechas civiles `YYYY-MM-DD`; URL HTTPS; `id` de fuente en minúsculas ASCII/dígitos/guiones; cada bloque lleva sus propias `sources` (solo `price-chart` no). Un bloque inválido se sustituye por un recuadro `component-block-error` en línea y el resto del documento continúa.
 
 **Cómo se compone (registro).**
-- Servidor: `src/application/server/Application.ts` hace `FinancialContentModule.create(renderingModule.blocks)` y `registerFinancialAgentTools(agentModule.registerTools, agentModule.registerGuides, renderingModule.blocks)`; valida contra el registro de bloques en cada llamada, así que el orden respecto a `nanobooks` no importa.
+- Servidor: `src/application/server/Application.ts` hace `FinancialContentModule.create(renderingModule.blocks)` y `registerFinancialAgentGuides(agentModule.registerGuides)`; la validación (`validate_markdown_blocks`) vive en `rendering` y valida contra el registro de bloques en cada llamada.
 - Vista previa: `src/documents/browser/infraestructure/renderer/WorkerMarkdownRenderer/worker-entry.ts` llama a `FinancialContentModule.create(blocks)`.
 - Estilos: `src/shared/styles/global.css` importa `financial-content/browser/ui/styles/financial-content.css`.
-- Agentes: la herramienta de validación (`validate_markdown_blocks`) y las guías (`financial-blocks` y una por bloque, consultables con `get_guide`) salen de `registerFinancialAgentTools`; el validador usa `blocks.blocks`, o sea los esquemas reales registrados (no solo los financieros).
+- Agentes: las guías (`financial-blocks` y una por bloque, consultables con `get_guide`) salen de `registerFinancialAgentGuides`; sus plantillas se validan en pruebas con el validador de `rendering` contra los esquemas reales.
 
-**Cómo quitarla.** (1) Borrar `FinancialContentModule.create(...)` en `Application.ts` y en `worker-entry.ts`; (2) borrar la llamada a `registerFinancialAgentTools` (se pierden las guías y la validación; si `agents` se compone sin esas herramientas, no hay decoración que falle); (3) quitar el `@import` en `global.css`; (4) borrar `src/financial-content/` y sus pruebas que importan `Application` (`FinancialNoteIntegration.test.ts`) y `application/shared/MarkdownRendererParity.test.ts` (usa el fixture financiero); (5) opcional: retirar `lightweight-charts` de `package.json`. `rendering` no depende de este módulo, así que no cambia; los documentos existentes con estas fences se publicarían como código normal.
+**Cómo quitarla.** (1) Borrar `FinancialContentModule.create(...)` en `Application.ts` y en `worker-entry.ts`; (2) borrar la llamada a `registerFinancialAgentGuides` (se pierden las guías de estos bloques; la validación sigue en `rendering`); (3) quitar el `@import` en `global.css`; (4) borrar `src/financial-content/` y sus pruebas que importan `Application` (`FinancialNoteIntegration.test.ts`) y `application/shared/MarkdownRendererParity.test.ts` (usa el fixture financiero); (5) opcional: retirar `lightweight-charts` de `package.json`. `rendering` no depende de este módulo, así que no cambia; los documentos existentes con estas fences se publicarían como código normal.
 
 ## Dependencias
 - **Depende de:** `rendering/shared` (`BlockRegistry`, `ComponentBlockDefinition`) y, en estilos, de roles CSS de `theme`. Sin imports de otros módulos de negocio en código de producción.
-- **Lo usan:** `application` (composición servidor y Worker), `application` (llama a `registerFinancialAgentTools`), `documents/browser` (el renderer de vista previa del Worker).
+- **Lo usan:** `application` (composición servidor y Worker), `application` (llama a `registerFinancialAgentGuides`), `documents/browser` (el renderer de vista previa del Worker).
 - **Acoplamiento a vigilar:** `FinancialNoteIntegration.test.ts` importa `application/server/Application` y `documents/browser/.../UnifiedMarkdownRenderer` (solo pruebas). `browser/blocks.ts` hardcodea la ruta `/src/financial-content/browser/components`; renombrar la carpeta rompe el registro sin error de compilación.
 
 ## Seguridad y autorización
 No aplica autorización: el módulo no accede a datos protegidos. Seguridad de contenido: los `.astro` escapan todo texto del autor, no ejecutan código ni descargan artículos; los esquemas son `strict` y exigen URL HTTPS. El YAML se lee con `yaml.parse` estándar (sin el parser endurecido de la v1; endurecerlo es una mejora pendiente según la doc de decisión).
 
 ## Pruebas
-Junto al código (`*.test.ts`, y `*.astro.test.ts` para componentes Astro): esquemas y mensajes, geometría y vista del gráfico, resumen/esquema/isla de `PriceChart`, formato, `validateMarkdownBlocks`, el módulo (`FinancialContentModule.test.ts`), estilos y una integración con `shared/test/fixtures/alphabet-analysis.md`.
+Junto al código (`*.test.ts`, y `*.astro.test.ts` para componentes Astro): esquemas y mensajes, geometría y vista del gráfico, resumen/esquema/isla de `PriceChart`, formato, la validación de sus bloques con el validador de `rendering`, el módulo (`FinancialContentModule.test.ts`), estilos y una integración con `shared/test/fixtures/alphabet-analysis.md`.
 `npx vitest run src/financial-content` (unitarias) y `npx vitest run --config vitest.astro.config.ts src/financial-content` (componentes Astro, como en `npm run test:astro`).
 
 ## Decisiones y límites conocidos
-- Pendientes: la guía de agentes no menciona los bloques de `spreadsheets`; el prefijo de "casi aciertos" del validador (`financial-`, `company-`, `price-`) no cubre `spreadsheet`.
+- Pendientes: la guía de agentes no menciona los bloques de `spreadsheets`.
