@@ -8,7 +8,7 @@ export class GetGuide {
     const guide = topic ? this.catalog.find(topic) : undefined;
     if (guide) return guide.content;
 
-    const index = this.reader
+    const index = this.catalog
       .list()
       .map(({ topic: name, summary }) => `- ${name}: ${summary}`)
       .join("\n");
