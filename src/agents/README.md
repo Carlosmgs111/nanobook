@@ -1,14 +1,15 @@
 # Agentes
 
-> Capacidad `RegisterTools` para que cualquier módulo exponga herramientas a los agentes y servidor MCP remoto (`POST /mcp`) con identidad OAuth delegada y auditoría de escrituras. Cada módulo define sus herramientas; `agents` las monta.
+> Capacidades `RegisterTools` y `RegisterGuides` para que cualquier módulo exponga herramientas y guías de uso a los agentes y servidor MCP remoto (`POST /mcp`) con identidad OAuth delegada y auditoría de escrituras. Cada módulo define sus herramientas; `agents` las monta.
 
 **Nivel:** Capa superior  ·  **Entornos:** server
 
 ## Qué hace
-- Expone a los demás módulos una sola capacidad, `RegisterTools.register(tool)`. La herramienta se describe con `AgentToolDefinition` (contrato de `shared/server/agents`): nombre, descripción, scope, esquema `zod`, `handler` y, opcionalmente, `format: "text"` y `audit`. El caso de uso `RegisterTools` la entrega al puerto `ToolRegistrar`, que implementa `McpToolRegistry`.
-- `AgentModule.create(authentication, audit?)` crea el registro y expone `registerTools: RegisterTools` (la capacidad que reciben `nanobooks`, `documents` y `financial-content` por composición) y `mcpEndpoint`, el `POST /mcp`. `authentication` es `{ auth, mcpResource }` (`McpAuthentication`, un puerto que define `agents` y que `AuthServerModule` cumple); `audit` solo se sustituye en pruebas. El endpoint monta todas las herramientas registradas en un `McpServer` nuevo por solicitud, con las instrucciones para el cliente (`NANOBOOK_MCP_INSTRUCTIONS`).
+- Expone a los demás módulos dos capacidades, `RegisterTools.register(tool)` y `RegisterGuides.register(guide)`. La herramienta se describe con `AgentToolDefinition` (contrato de `shared/server/agents`): nombre, descripción, scope, esquema `zod`, `handler` y, opcionalmente, `format: "text"` y `audit`. El caso de uso `RegisterTools` la entrega al puerto `ToolRegistrar`, que implementa `McpToolRegistry`.
+- Las guías (`AgentGuideDefinition`: `topic`, `summary`, `content`) son texto de instrucciones de uso. El caso de uso `RegisterGuides` las entrega al puerto `GuideRegistrar`, que implementa `InMemoryGuideCatalog` (que también implementa `GuideReader`); `GetGuide` entrega el contenido de un tema o, sin tema o con uno inexistente, el índice de temas. `AgentModule` publica `get_guide` (scope `nanobooks:read`) sobre ese catálogo: el agente carga las instrucciones según la tarea y no todas al iniciar la sesión.
+- `AgentModule.create(authentication, audit?)` crea el registro y expone `registerTools: RegisterTools` y `registerGuides: RegisterGuides` (las capacidades que reciben `nanobooks`, `documents` y `financial-content` por composición) y `mcpEndpoint`, el `POST /mcp`. `authentication` es `{ auth, mcpResource }` (`McpAuthentication`, un puerto que define `agents` y que `AuthServerModule` cumple); `audit` solo se sustituye en pruebas. El endpoint monta todas las herramientas registradas en un `McpServer` nuevo por solicitud, con las instrucciones para el cliente (`NANOBOOK_MCP_INSTRUCTIONS`, breves: remiten a `get_guide`).
 - Traduce el token OAuth verificado a un `AgentActor` (`actorId`, `oauthClientId`, `scopes`) con `readMcpActor`.
-- No define herramientas de dominio: la validación de bloques (`validate_markdown_blocks`) y sus guías de uso (`registerGuides`) las registra `financial-content`. Por ahora no hay mapeo de errores por módulo ni avisos añadidos a las respuestas: un fallo del `handler` se responde como 500 genérico.
+- No define herramientas ni guías de dominio (solo `get_guide`): la validación de bloques (`validate_markdown_blocks`) y la guía de cada bloque las registra `financial-content`; las guías `documents` y `nanobooks`, sus módulos. Por ahora no hay mapeo de errores por módulo ni avisos añadidos a las respuestas: un fallo del `handler` se responde como 500 genérico.
 - Exige dos controles: scope OAuth (`nanobooks:read` / `nanobooks:write`, en `McpToolRegistry`) y autorización por recurso (en el caso de uso de cada módulo, vía `Authorizer`).
 - Audita en base de datos cada escritura correcta (`agent_operation_audit`).
 - NO importa `documents` ni `nanobooks` (lo verifica `boundary.test.ts`); NO expone eliminaciones; NO gestiona OAuth/CIMD (lo hace `auth`); NO conoce los bloques financieros; NO puede superar contraseñas de documento.
@@ -23,13 +24,16 @@ src/agents/
       errors.ts                 # AgentScopeDeniedError
       blockNotes.ts             # joinNotes (sin uso por ahora: pensado para los avisos de guardado)
       RegisterTools.ts          # caso de uso: entrega cada definición al puerto ToolRegistrar
-      ports/                    # AgentAuditWriter, ToolRegistrar
+      RegisterGuides.ts         # caso de uso: entrega cada guía al puerto GuideRegistrar
+      GetGuide.ts               # caso de uso: contenido de un tema o índice de guías
+      ports/                    # AgentAuditWriter, ToolRegistrar, GuideRegistrar, GuideReader
     infrastructure/
+      guides/                   # InMemoryGuideCatalog (GuideRegistrar y GuideReader)
       mcp/                      # createMcpEndpoint (McpAuthentication), createMcpServer, McpToolRegistry, baseErrorMapper (sin uso por ahora), McpToolResult (toMcpToolResult, toMcpTextResult), nanobookMcpInstructions
       oauth/                    # McpActorReader (readMcpActor, InvalidMcpActorClaimsError)
       audit/                    # DrizzleAgentAuditWriter
       database/                 # DrizzleAgentAuditSchema (tabla agent_operation_audit)
-    index.ts                    # AgentModule (compositor), tipo RegisterTools
+    index.ts                    # AgentModule (compositor), tipos RegisterTools y RegisterGuides
 ```
 Nota: este módulo usa `infrastructure/` (con "u"), distinto del `infraestructure/` de `profiles`; AGENTS.md admite ambas grafías.
 - **Contrato (`shared/server/agents/AgentToolDefinition.ts`):** `AgentToolDefinition`, `AgentToolActor`, `AgentAuditTarget` y `AGENT_SCOPES`; es lo único que atraviesa la frontera entre módulos y `agents`. Una herramienta puede declarar `format: "text"` y `audit(input, value)` (destino `{ nanobookId, documentId? }`).
@@ -58,9 +62,10 @@ Servidor `nanobook` (versión `0.5.1`, igual a `package.json`, pero fijada a man
 `create_document` y `update_document` guardan siempre; `author` por defecto es `actor.actorId`.
 
 ## Cómo se usa
-- Punto de entrada: `server/index.ts` exporta `AgentModule`, el tipo `RegisterTools` (lo que un módulo importa para recibir la capacidad), `McpAuthentication`, `AgentScopeDeniedError` y el tipo `AgentActor`. `Application.create()` lo compone **antes** de los módulos que registran herramientas: `AgentModule.create(authServerModule)`, luego `registerFinancialAgentTools(agentModule.registerTools, blocks)` y `NanobookModule.create(eventBus, authorization, agentModule.registerTools)`, que se lo entrega a `DocumentModule.create(...)`.
+- Punto de entrada: `server/index.ts` exporta `AgentModule`, los tipos `RegisterTools` y `RegisterGuides` (lo que un módulo importa para recibir cada capacidad), `McpAuthentication`, `AgentScopeDeniedError` y el tipo `AgentActor`. `Application.create()` lo compone **antes** de los módulos que registran herramientas: `AgentModule.create(authServerModule)`, luego `registerFinancialAgentTools(agentModule.registerTools, agentModule.registerGuides, blocks)` y `NanobookModule.create(eventBus, authorization, agentModule.registerTools, agentModule.registerGuides)`, que se lo entrega a `DocumentModule.create(...)`.
 - Endpoint `src/pages/mcp.ts` (`prerender = false`, solo `POST`): adaptador de una línea que delega en `app.agentModule.mcpEndpoint(request)`. La lógica vive en `infrastructure/mcp/createMcpEndpoint.ts`, que `AgentModule.create` configura con `authentication.auth` y `authentication.mcpResource`: `requireMcpAuth` verifica el token (desafío con los scopes `nanobooks:read` y `nanobooks:write`), `readMcpActor(claims)` obtiene el actor y `createMcpHandler` atiende con un `McpServer` nuevo por solicitud (stateless, respuesta JSON). `mcpResource` = `new URL("/mcp", BETTER_AUTH_URL)`, que `auth` expone como `authServerModule.mcpResource`.
 - Definir herramientas desde un módulo: recibir `RegisterTools` (`import type { RegisterTools } from "../../agents/server"`) en `create(...)` y llamar a `tools.register({ name, description, scope: AGENT_SCOPES.read | AGENT_SCOPES.write, input: z.object({...}), handler: ({ actor, input }) => Promise<Result>, audit? })`. El `handler` delega en un caso de uso que autoriza el recurso (`Authorizer` + `Subject.of(actor.actorId)`).
+- Definir una guía desde un módulo: recibir `RegisterGuides` (`import type { RegisterGuides } from "../../agents/server"`) y llamar a `guides.register({ topic, summary, content })`; `summary` es una línea que dice cuándo leerla (aparece en el índice de `get_guide`) y `content` es Markdown. Un tema repetido lanza al registrar.
 - Descubrimiento OAuth (delegado a Better Auth): `src/pages/.well-known/oauth-protected-resource/[...resource].ts` y `src/pages/.well-known/oauth-authorization-server/[...issuer].ts` exportan `GET = app.authServerModule.authController`. Páginas de login y consentimiento: `/login` y `/consent` (`McpOAuthConfig`).
 - OAuth/CIMD (configurado en `src/auth/server/infrastructure/better-auth/BetterAuth.ts`, no en este módulo): plugins `jwt()`, `mcp()` con scopes `nanobooks:read`, `nanobooks:write`, `offline_access` (access token 15 min, refresh 30 días, `refreshTokenReuseInterval: 0`) y `cimd()` con `metadataProfile: "mcp-2026-07-28"`. Solo se admiten como `client_id` los metadatos CIMD de Claude (`https://claude.ai/oauth/mcp-oauth-client-metadata`) y de Codex (`https://chatgpt.com/oauth/client.json`, `/oauth/<x>/client.json` o `/oauth/codex/<x>/client.json`, sin puerto, query ni fragmento), según `isAgentClientMetadataUrlAllowed`. Fuera de loopback el recurso MCP exige HTTPS.
 - Claims requeridos del token (`readMcpActor`): `sub` (string), `client_id` (string) y `scope` (string separado por espacios); si falta alguno lanza `InvalidMcpActorClaimsError`.
@@ -87,7 +92,7 @@ Límites y problemas conocidos:
 
 ## Dependencias
 - **Depende de:** `shared` (`Result`, `db`, contrato `AgentToolDefinition`), `authorization` (`AccessDeniedError` y `AccessCheckFailedError` en `baseErrorMapper`, hoy sin uso) y `@better-auth/mcp` (`requireMcpAuth`, en `createMcpEndpoint`; el verificador y el `resource` llegan por `McpAuthentication`, así que `agents` no importa `auth`). No depende de `nanobooks` ni de `documents`.
-- **Lo usan:** `application` (compone `AgentModule` y reparte `registerTools`), `nanobooks`, `documents` y `financial-content` (solo importan el tipo `RegisterTools` y el contrato `AgentToolDefinition` de `shared`) y `pages/mcp.ts` (que solo llama a `app.agentModule.mcpEndpoint`).
+- **Lo usan:** `application` (compone `AgentModule` y reparte `registerTools` y `registerGuides`), `nanobooks`, `documents` y `financial-content` (solo importan los tipos `RegisterTools` y `RegisterGuides`, y los contratos `AgentToolDefinition` y `AgentGuideDefinition` de `shared`) y `pages/mcp.ts` (que solo llama a `app.agentModule.mcpEndpoint`).
 - Acoplamientos a vigilar: `baseErrorMapper` conoce los errores de `authorization`; está aparcado hasta decidir cómo se mapean los errores por módulo.
 
 ## Seguridad y autorización
@@ -99,7 +104,7 @@ Límites y problemas conocidos:
 - Protección de origen/CSRF del canje OAuth en el monolito: ver decisión enlazada.
 
 ## Pruebas
-Junto al código: `boundary.test.ts`, `server/application/blockNotes.test.ts`, `server/application/RegisterTools.test.ts`, `server/infrastructure/mcp/{createMcpEndpoint,McpToolRegistry,McpToolResult,baseErrorMapper}.test.ts`, `agentToolsIntegration.test.ts` (las diez herramientas con `nanobooks` y `documents` reales, a través de `AgentModule.mcpEndpoint`) y `server/infrastructure/oauth/McpActorReader.test.ts`. Las herramientas de cada módulo se prueban en `nanobooks` (`registerNanobookAgentTools.test.ts`, `ReadableNanobooks.test.ts`) y `documents` (`registerDocumentAgentTools.test.ts`, `ListDocumentsForActor.test.ts`, `ReadDocumentForActor.test.ts`); relacionadas: `src/auth/server/infrastructure/better-auth/McpOAuthConfig.test.ts` y los tests de `src/pages/.well-known/**`.
+Junto al código: `boundary.test.ts`, `server/application/blockNotes.test.ts`, `server/application/{RegisterTools,RegisterGuides,GetGuide}.test.ts`, `server/infrastructure/guides/InMemoryGuideCatalog.test.ts`, `server/infrastructure/mcp/{createMcpEndpoint,McpToolRegistry,McpToolResult,baseErrorMapper}.test.ts`, `agentToolsIntegration.test.ts` (las diez herramientas con `nanobooks` y `documents` reales, a través de `AgentModule.mcpEndpoint`) y `server/infrastructure/oauth/McpActorReader.test.ts`. Las herramientas de cada módulo se prueban en `nanobooks` (`registerNanobookAgentTools.test.ts`, `ReadableNanobooks.test.ts`) y `documents` (`registerDocumentAgentTools.test.ts`, `ListDocumentsForActor.test.ts`, `ReadDocumentForActor.test.ts`); relacionadas: `src/auth/server/infrastructure/better-auth/McpOAuthConfig.test.ts` y los tests de `src/pages/.well-known/**`.
 Ejecutar: `pnpm exec vitest run src/agents`.
 
 ## Decisiones y límites conocidos
