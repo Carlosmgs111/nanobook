@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { FinancialContentModule } from "../../../../financial-content/browser";
-import { registerFinancialAgentGuides } from "../../../../financial-content/server";
-import { registerRenderingAgentTools } from "../../../../rendering/server";
-import { createBlockRegistry } from "../../../../rendering/shared";
+import { FinancialContentServerModule } from "../../../../financial-content/server";
+import { RenderingModule } from "../../../../rendering/server";
+import { InMemoryEventBus } from "../../../../shared/infrastructure/InMemoryEventBus";
 import { financialGuideExamples } from "../../../../financial-content/shared/guide/financialAuthoringGuide";
 import { Result } from "../../../../shared/domain/Result";
 import { registerDocumentAgentGuides } from "../../../../documents/server/infraestructure/agents/registerDocumentAgentGuides";
@@ -43,10 +42,9 @@ function connect(scopes: readonly string[] = actor.scopes) {
   const updateDocument = vi.fn().mockResolvedValue(Result.ok(createdDocument()));
   const audit = { write: vi.fn().mockResolvedValue(undefined) };
   const agents = AgentModule.create({ auth: {} as never, mcpResource: "http://localhost/mcp" }, audit);
-  const blocks = createBlockRegistry();
-  FinancialContentModule.create(blocks);
-  registerRenderingAgentTools(agents.registerTools, agents.registerGuides, blocks);
-  registerFinancialAgentGuides(agents.registerGuides);
+  const pageCache = { get: async () => null, set: async () => {}, invalidate: async () => Result.ok(undefined) };
+  const rendering = RenderingModule.create(new InMemoryEventBus(), agents.registerTools, agents.registerGuides, pageCache as never);
+  FinancialContentServerModule.create(rendering.blocks, agents.registerGuides);
   registerDocumentAgentGuides(agents.registerGuides);
   registerNanobookAgentGuides(agents.registerGuides);
   registerNanobookAgentTools(agents.registerTools, {

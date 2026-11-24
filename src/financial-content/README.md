@@ -8,7 +8,7 @@
 - Declara seis bloques de componente (nombre de fence, componente `.astro` y esquema de props) y los registra en el `BlockRegistry` de `rendering`.
 - Valida cada bloque con esquemas Zod estrictos (campos extra, fuentes rotas, fechas, monedas, longitudes de series) y devuelve mensajes en español.
 - Renderiza cinco fichas como componentes `.astro` solo de servidor (HTML + SVG accesible + tabla equivalente) y `price-chart` como isla de React con `lightweight-charts`.
-- Registra en `agents` sus guías de autoría (`registerFinancialAgentGuides`, que recibe `RegisterGuides`): la general `financial-blocks` y una por bloque, consultables con `get_guide`. La validación de las fences (`validate_markdown_blocks`) no es suya: la aporta `rendering`.
+- Se compone solo en el servidor con `FinancialContentServerModule.create(blocks, agentGuides)`, que registra sus bloques (`FinancialContentModule.create(blocks)`, el mismo que usa el Worker) y sus guías de autoría en `agents` (`registerFinancialAgentGuides`, que recibe `RegisterGuides`): la general `financial-blocks` y una por bloque, consultables con `get_guide`. La validación de las fences (`validate_markdown_blocks`) no es suya: la aporta `rendering`.
 - Aporta formato de fechas/valores y la hoja de estilos de las fichas (consume roles CSS de `theme`).
 - NO define transporte con Companio, ni autenticación, ni persistencia: el Markdown lo guarda `documents`; NO ejecuta el YAML ni consulta servicios externos al renderizar; NO emite recomendaciones de inversión.
 - Su `server/` solo contiene ese registro: no hay casos de uso de negocio, puertos ni endpoints propios.
@@ -85,16 +85,16 @@ series:
 Reglas comunes: `unit` ∈ `number|percent|currency|multiple`; porcentajes en puntos porcentuales; moneda de 3 letras mayúsculas y solo con `unit: currency`; fechas civiles `YYYY-MM-DD`; URL HTTPS; `id` de fuente en minúsculas ASCII/dígitos/guiones; cada bloque lleva sus propias `sources` (solo `price-chart` no). Un bloque inválido se sustituye por un recuadro `component-block-error` en línea y el resto del documento continúa.
 
 **Cómo se compone (registro).**
-- Servidor: `src/application/server/Application.ts` hace `FinancialContentModule.create(renderingModule.blocks)` y `registerFinancialAgentGuides(agentModule.registerGuides)`; la validación (`validate_markdown_blocks`) vive en `rendering` y valida contra el registro de bloques en cada llamada.
+- Servidor: `src/application/server/Application.ts` hace `FinancialContentServerModule.create(renderingModule.blocks, agentModule.registerGuides)`; la validación (`validate_markdown_blocks`) vive en `rendering` y valida contra el registro de bloques en cada llamada.
 - Vista previa: `src/documents/browser/infraestructure/renderer/WorkerMarkdownRenderer/worker-entry.ts` llama a `FinancialContentModule.create(blocks)`.
 - Estilos: `src/shared/styles/global.css` importa `financial-content/browser/ui/styles/financial-content.css`.
 - Agentes: las guías (`financial-blocks` y una por bloque, consultables con `get_guide`) salen de `registerFinancialAgentGuides`; sus plantillas se validan en pruebas con el validador de `rendering` contra los esquemas reales.
 
-**Cómo quitarla.** (1) Borrar `FinancialContentModule.create(...)` en `Application.ts` y en `worker-entry.ts`; (2) borrar la llamada a `registerFinancialAgentGuides` (se pierden las guías de estos bloques; la validación sigue en `rendering`); (3) quitar el `@import` en `global.css`; (4) borrar `src/financial-content/` y sus pruebas que importan `Application` (`FinancialNoteIntegration.test.ts`) y `application/shared/MarkdownRendererParity.test.ts` (usa el fixture financiero); (5) opcional: retirar `lightweight-charts` de `package.json`. `rendering` no depende de este módulo, así que no cambia; los documentos existentes con estas fences se publicarían como código normal.
+**Cómo quitarla.** (1) Borrar `FinancialContentServerModule.create(...)` en `Application.ts` y `FinancialContentModule.create(...)` en `worker-entry.ts` (con ello se pierden también las guías de estos bloques; la validación sigue en `rendering`); (3) quitar el `@import` en `global.css`; (4) borrar `src/financial-content/` y sus pruebas que importan `Application` (`FinancialNoteIntegration.test.ts`) y `application/shared/MarkdownRendererParity.test.ts` (usa el fixture financiero); (5) opcional: retirar `lightweight-charts` de `package.json`. `rendering` no depende de este módulo, así que no cambia; los documentos existentes con estas fences se publicarían como código normal.
 
 ## Dependencias
 - **Depende de:** `rendering/shared` (`BlockRegistry`, `ComponentBlockDefinition`) y, en estilos, de roles CSS de `theme`. Sin imports de otros módulos de negocio en código de producción.
-- **Lo usan:** `application` (composición servidor y Worker), `application` (llama a `registerFinancialAgentGuides`), `documents/browser` (el renderer de vista previa del Worker).
+- **Lo usan:** `application` (composición servidor y Worker), `application` (llama a `FinancialContentServerModule.create`), `documents/browser` (el renderer de vista previa del Worker).
 - **Acoplamiento a vigilar:** `FinancialNoteIntegration.test.ts` importa `application/server/Application` y `documents/browser/.../UnifiedMarkdownRenderer` (solo pruebas). `browser/blocks.ts` hardcodea la ruta `/src/financial-content/browser/components`; renombrar la carpeta rompe el registro sin error de compilación.
 
 ## Seguridad y autorización

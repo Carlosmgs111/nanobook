@@ -8,7 +8,7 @@
 - Define el pipeline único Markdown → HTML (`remark-parse`, `remark-gfm`, `remark-rehype`, extensiones, `rehype-slug`, Shiki `github-dark` con carga perezosa de lenguajes, `rehype-stringify`).
 - Define el contrato de extensión `MarkdownExtension` (`id`, `version`, `transform(tree)` sobre hast) y falla si dos extensiones repiten `id`.
 - Aporta la extensión `component-blocks`: convierte fences cuyo lenguaje está en el `BlockRegistry` en puntos de montaje `<div data-component data-props>`, validando el contenido (YAML/JSON) con el esquema zod del bloque.
-- Valida los bloques de un documento sin renderizarlo (`validateMarkdownBlocks`, en `shared`): comprueba cada fence con el esquema de su definición, informa línea, bloque y campo, y señala las fences con un nombre casi correcto (comparte el primer segmento con un bloque registrado o está a dos ediciones), que de otro modo se publicarían como código. Lo expone a los agentes con `registerRenderingAgentTools` (herramienta `validate_markdown_blocks` y guía `markdown-blocks`).
+- Valida los bloques de un documento sin renderizarlo (`validateMarkdownBlocks`, en `shared`): comprueba cada fence con el esquema de su definición, informa línea, bloque y campo, y señala las fences con un nombre casi correcto (comparte el primer segmento con un bloque registrado o está a dos ediciones), que de otro modo se publicarían como código. `RenderingModule.create` lo expone a los agentes al componerse (`registerRenderingAgentTools`: herramienta `validate_markdown_blocks` y guía `markdown-blocks`), con las capacidades `RegisterTools` y `RegisterGuides` que recibe.
 - Mantiene el registro de bloques (`BlockRegistry`); cada módulo registra los suyos al componerse, de modo que solo existen los de los módulos que la aplicación incluye.
 - Calcula la huella del motor (`fingerprint` = `RENDERER_VERSION` + `id@version` de cada extensión) que, junto al hash del contenido, decide la validez de la caché.
 - Renderiza páginas con caché (`PageRenderer`) y la invalida al cambiar o borrarse un documento.
@@ -54,11 +54,11 @@ rendering/
 ## Cómo se usa
 Punto de entrada: `rendering/shared` (`createMarkdownEngine`, `createBlockRegistry`, `createComponentBlocksExtension`, `RENDERER_VERSION`, tipos `MarkdownExtension`, `BlockRegistry`, `ComponentBlockDefinition`) y `rendering/server` (`RenderingModule` y tipos `PageRenderer`, `DocumentPieceResolver`, `RenderedPageCache`). Los `.astro` de `rendering/browser/ui/` se importan por su ruta. Fuera del módulo no se permite ninguna otra ruta interna.
 
-`Application` (servidor) lo compone con `RenderingModule.create(eventBus)`; expone `blocks`, `markdownEngine`, `pageRenderer` y `pieceResolver`. Cada módulo con bloques recibe `renderingModule.blocks`:
+`Application` (servidor) lo compone con `RenderingModule.create(eventBus, agentTools, agentGuides)` (la caché de páginas es un cuarto parámetro opcional); expone `blocks`, `markdownEngine`, `pageRenderer` y `pieceResolver`. Cada módulo con bloques recibe `renderingModule.blocks`:
 
 ```ts
-const renderingModule = RenderingModule.create(eventBus);
-FinancialContentModule.create(renderingModule.blocks); // blocks.register(financialBlocks)
+const renderingModule = RenderingModule.create(eventBus, agentModule.registerTools, agentModule.registerGuides);
+FinancialContentServerModule.create(renderingModule.blocks, agentModule.registerGuides); // blocks.register(financialBlocks) + sus guías
 renderingModule.blocks.register([counterDemoBlock]);
 ```
 
