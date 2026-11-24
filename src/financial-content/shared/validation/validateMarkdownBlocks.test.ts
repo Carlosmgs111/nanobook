@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { financialAuthoringGuide, financialGuideExamples } from "../guide/financialAuthoringGuide";
+import { financialGuideExamples, financialRulesGuide, renderFinancialBlockGuide } from "../guide/financialAuthoringGuide";
 import { validateMarkdownBlocks } from "./validateMarkdownBlocks";
 import { createBlockRegistry } from "../../../rendering/shared";
 import { FinancialContentModule } from "../../browser";
@@ -23,11 +23,12 @@ describe("validateMarkdownBlocks", () => {
     }
   });
 
-  it("accepts the whole guide as a document, so its prose never drifts from the schemas", () => {
-    expect(validate(financialAuthoringGuide)).toEqual([]);
-    for (const name of Object.keys(financialGuideExamples)) {
-      expect(financialAuthoringGuide).toContain(`\`${name}\``);
+  it("accepts every block guide as a document, so its prose never drifts from the schemas", () => {
+    for (const name of Object.keys(financialGuideExamples) as (keyof typeof financialGuideExamples)[]) {
+      expect(validate(renderFinancialBlockGuide(name)), name).toEqual([]);
+      expect(financialRulesGuide).toContain(`\`${name}\``);
     }
+    expect(validate(financialRulesGuide)).toEqual([]);
   });
 
   it("accepts the full demonstration note", () => {

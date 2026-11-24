@@ -8,7 +8,7 @@
 - Declara seis bloques de componente (nombre de fence, componente `.astro` y esquema de props) y los registra en el `BlockRegistry` de `rendering`.
 - Valida cada bloque con esquemas Zod estrictos (campos extra, fuentes rotas, fechas, monedas, longitudes de series) y devuelve mensajes en español.
 - Renderiza cinco fichas como componentes `.astro` solo de servidor (HTML + SVG accesible + tabla equivalente) y `price-chart` como isla de React con `lightweight-charts`.
-- Registra en `agents` las herramientas de autoría (`registerFinancialAgentTools`, que recibe `RegisterTools` y `RegisterGuides`): la guía general `financial-blocks`, una guía por bloque (`get_guide`) y `validate_markdown_blocks` (informa línea, bloque y campo). El aviso de bloques inválidos en `create_document`/`update_document` (`formatBlockIssues`) queda aparcado, sin conectar, hasta que `agents` admita decoraciones.
+- Registra en `agents` las herramientas de autoría (`registerFinancialAgentTools`, que recibe `RegisterTools` y `RegisterGuides`): la guía general `financial-blocks`, una guía por bloque (`get_guide`) y `validate_markdown_blocks` (informa línea, bloque y campo).
 - Aporta formato de fechas/valores y la hoja de estilos de las fichas (consume roles CSS de `theme`).
 - NO define transporte con Companio, ni autenticación, ni persistencia: el Markdown lo guarda `documents`; NO ejecuta el YAML ni consulta servicios externos al renderizar; NO emite recomendaciones de inversión.
 - Su `server/` solo contiene ese registro: no hay casos de uso de negocio, puertos ni endpoints propios.

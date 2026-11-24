@@ -22,14 +22,13 @@ src/agents/
     application/
       dto.ts                    # AgentActor
       errors.ts                 # AgentScopeDeniedError
-      blockNotes.ts             # joinNotes (sin uso por ahora: pensado para los avisos de guardado)
       RegisterTools.ts          # caso de uso: entrega cada definición al puerto ToolRegistrar
       RegisterGuides.ts         # caso de uso: entrega cada guía al puerto GuideRegistrar
       GetGuide.ts               # caso de uso: contenido de un tema o índice de guías
       ports/                    # AgentAuditWriter, ToolRegistrar, GuideRegistrar, GuideReader
     infrastructure/
       guides/                   # InMemoryGuideCatalog (GuideRegistrar y GuideReader)
-      mcp/                      # createMcpEndpoint (McpAuthentication), createMcpServer, McpToolRegistry, baseErrorMapper (sin uso por ahora), McpToolResult (toMcpToolResult, toMcpTextResult), nanobookMcpInstructions
+      mcp/                      # createMcpEndpoint (McpAuthentication; el handler se crea una vez y el actor viaja por `authInfo`), McpToolRegistry, McpToolResult (toMcpToolResult, toMcpTextResult), nanobookMcpInstructions
       oauth/                    # McpActorReader (readMcpActor, InvalidMcpActorClaimsError)
       audit/                    # DrizzleAgentAuditWriter
       database/                 # DrizzleAgentAuditSchema (tabla agent_operation_audit)
@@ -91,22 +90,21 @@ Límites y problemas conocidos:
 - Tras cambiar `BETTER_AUTH_SECRET`, el login falla con «Failed to decrypt private key»: borra la tabla `jwks` de la base local.
 
 ## Dependencias
-- **Depende de:** `shared` (`Result`, `db`, contrato `AgentToolDefinition`), `authorization` (`AccessDeniedError` y `AccessCheckFailedError` en `baseErrorMapper`, hoy sin uso) y `@better-auth/mcp` (`requireMcpAuth`, en `createMcpEndpoint`; el verificador y el `resource` llegan por `McpAuthentication`, así que `agents` no importa `auth`). No depende de `nanobooks` ni de `documents`.
+- **Depende de:** `shared` (`Result`, `db`, contrato `AgentToolDefinition`), `@better-auth/mcp` (`requireMcpAuth`, en `createMcpEndpoint`; el verificador y el `resource` llegan por `McpAuthentication`, así que `agents` no importa `auth`). No depende de `nanobooks` ni de `documents`.
 - **Lo usan:** `application` (compone `AgentModule` y reparte `registerTools` y `registerGuides`), `nanobooks`, `documents` y `financial-content` (solo importan los tipos `RegisterTools` y `RegisterGuides`, y los contratos `AgentToolDefinition` y `AgentGuideDefinition` de `shared`) y `pages/mcp.ts` (que solo llama a `app.agentModule.mcpEndpoint`).
-- Acoplamientos a vigilar: `baseErrorMapper` conoce los errores de `authorization`; está aparcado hasta decidir cómo se mapean los errores por módulo.
 
 ## Seguridad y autorización
 - Capa 1, scopes: `McpToolRegistry` responde 403 (`AgentScopeDeniedError`) sin ejecutar el `handler` si el token no incluye el scope de la herramienta (`nanobooks:read` o `nanobooks:write`).
 - Capa 2, recurso: `authorizer.require({ subject: Subject.of(actorId), action: "read"|"write", resource: { type: "nanobook", id } })` lo hace el caso de uso de cada módulo (`ReadableNanobooks`, `ListDocumentsForActor`, `ReadDocumentForActor`, `LifeCycle`, `CreateDocument`, `UpdateDocument`); las políticas (`NanobookAccessPolicy`, `DocumentPasswordPolicy`) las registran `nanobooks`/`documents`. `agents` no autoriza recursos: solo exige el scope.
 - `get_document` (`ReadDocumentForActor`) usa un `viewer` sin grants: un documento protegido por contraseña se trata como acceso prohibido (`challenge` -> `AccessDeniedError`).
-- Hoy un fallo del `handler` se responde como 500 genérico, sin detalle interno; los mensajes fijos de acceso de `baseErrorMapper` volverán cuando se reincorpore el mapeo de errores.
+- Hoy un fallo del `handler` se responde como 500 genérico, sin detalle interno; el mapeo de errores por módulo se reincorporará más adelante (el mapeador base anterior se eliminó y queda en el historial de git).
 - Tokens de corta vida (15 min); autenticación verificada en cada solicitud; cada escritura exitosa deja `actorId`, `oauthClientId`, `toolName`, `nanobookId`, `documentId` y `requestId` (UUID) en `agent_operation_audit`. Las lecturas no se auditan.
 - Protección de origen/CSRF del canje OAuth en el monolito: ver decisión enlazada.
 
 ## Pruebas
-Junto al código: `boundary.test.ts`, `server/application/blockNotes.test.ts`, `server/application/{RegisterTools,RegisterGuides,GetGuide}.test.ts`, `server/infrastructure/guides/InMemoryGuideCatalog.test.ts`, `server/infrastructure/mcp/{createMcpEndpoint,McpToolRegistry,McpToolResult,baseErrorMapper}.test.ts`, `agentToolsIntegration.test.ts` (las diez herramientas con `nanobooks` y `documents` reales, a través de `AgentModule.mcpEndpoint`) y `server/infrastructure/oauth/McpActorReader.test.ts`. Las herramientas de cada módulo se prueban en `nanobooks` (`registerNanobookAgentTools.test.ts`, `ReadableNanobooks.test.ts`) y `documents` (`registerDocumentAgentTools.test.ts`, `ListDocumentsForActor.test.ts`, `ReadDocumentForActor.test.ts`); relacionadas: `src/auth/server/infrastructure/better-auth/McpOAuthConfig.test.ts` y los tests de `src/pages/.well-known/**`.
+Junto al código: `boundary.test.ts`, `server/application/{RegisterTools,RegisterGuides,GetGuide}.test.ts`, `server/infrastructure/guides/InMemoryGuideCatalog.test.ts`, `server/infrastructure/mcp/{createMcpEndpoint,McpToolRegistry,McpToolResult}.test.ts`, `agentToolsIntegration.test.ts` (las diez herramientas con `nanobooks` y `documents` reales, a través de `AgentModule.mcpEndpoint`) y `server/infrastructure/oauth/McpActorReader.test.ts`. Las herramientas de cada módulo se prueban en `nanobooks` (`registerNanobookAgentTools.test.ts`, `ReadableNanobooks.test.ts`) y `documents` (`registerDocumentAgentTools.test.ts`, `ListDocumentsForActor.test.ts`, `ReadDocumentForActor.test.ts`); relacionadas: `src/auth/server/infrastructure/better-auth/McpOAuthConfig.test.ts` y los tests de `src/pages/.well-known/**`.
 Ejecutar: `pnpm exec vitest run src/agents`.
 
 ## Decisiones y límites conocidos
-- Cada módulo posee sus herramientas y `agents` es agnóstico del negocio: añadir una herramienta no toca este módulo. Las herramientas se registran al componer, antes de la primera solicitud; un nombre duplicado falla al arrancar. Pendientes, aparcados por ahora: el mapeo de errores por módulo (`baseErrorMapper`) y los avisos añadidos a las respuestas (`joinNotes`, `formatBlockIssues` en `financial-content`).
+- Cada módulo posee sus herramientas y `agents` es agnóstico del negocio: añadir una herramienta no toca este módulo. Las herramientas se registran al componer, antes de la primera solicitud; un nombre duplicado falla al arrancar. Pendientes: el mapeo de errores por módulo y los avisos añadidos a las respuestas de guardado (sus implementaciones anteriores se eliminaron y quedan en el historial de git).
 - No hay eliminaciones ni auditoría de lecturas.

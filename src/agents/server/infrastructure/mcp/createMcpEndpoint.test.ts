@@ -1,3 +1,4 @@
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Result } from "../../../../shared/domain/Result";
@@ -9,6 +10,10 @@ import { McpToolRegistry } from "./McpToolRegistry";
 // que acepta la cabecera `x-claims` (JSON) como los claims ya validados y rechaza si falta.
 const requireMcpAuth = vi.hoisted(() => vi.fn());
 vi.mock("@better-auth/mcp", () => ({ requireMcpAuth }));
+vi.mock("@modelcontextprotocol/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@modelcontextprotocol/server")>();
+  return { ...actual, createMcpHandler: vi.fn(actual.createMcpHandler) };
+});
 
 const auth = {} as never;
 const resource = "http://localhost:4322/mcp";
@@ -98,6 +103,17 @@ describe("createMcpEndpoint", () => {
     expect(seen).toEqual(["owner", "other"]);
     expect(await first.text()).toContain("owner");
     expect(await second.text()).toContain("other");
+  });
+
+  it("creates the MCP handler once and reuses it for every request", async () => {
+    fakeRequireMcpAuth();
+    vi.mocked(createMcpHandler).mockClear();
+    const endpoint = createMcpEndpoint({ auth, resource, tools: createTools().tools });
+
+    await rpc(endpoint, claims, "tools/list");
+    await rpc(endpoint, { ...claims, sub: "other" }, "tools/list");
+
+    expect(createMcpHandler).toHaveBeenCalledTimes(1);
   });
 
   it("fails when the token claims do not describe an actor", async () => {

@@ -5,7 +5,7 @@ import type { RegisterGuides, RegisterTools } from "../../../../agents/server";
 import type { AgentGuideDefinition } from "../../../../shared/server/agents/AgentGuideDefinition";
 import type { AgentToolDefinition } from "../../../../shared/server/agents/AgentToolDefinition";
 import { financialBlocks } from "../../../browser/blocks";
-import { financialAuthoringGuide, financialGuideExamples } from "../../../shared/guide/financialAuthoringGuide";
+import { financialGuideExamples } from "../../../shared/guide/financialAuthoringGuide";
 import { registerFinancialAgentTools } from "./registerFinancialAgentTools";
 
 type Tool = AgentToolDefinition<z.ZodObject<z.ZodRawShape>, unknown>;
@@ -71,11 +71,13 @@ describe("registerFinancialAgentTools", () => {
     expect(outcome.issues[0]).toMatchObject({ block: "price-chart" });
   });
 
-  it("accepts the authoring guide's own examples", async () => {
-    const { tools } = setup();
+  it("accepts the guides' own examples", async () => {
+    const { tools, guides } = setup();
 
-    const outcome = await tools.get("validate_markdown_blocks")!.handler({ actor, input: { content: financialAuthoringGuide } });
-    expect(outcome.getValue()).toEqual({ valid: true, issues: [] });
+    for (const guide of guides.values()) {
+      const outcome = await tools.get("validate_markdown_blocks")!.handler({ actor, input: { content: guide.content } });
+      expect(outcome.getValue(), guide.topic).toEqual({ valid: true, issues: [] });
+    }
   });
 
   it("validates against blocks registered after it was composed", async () => {

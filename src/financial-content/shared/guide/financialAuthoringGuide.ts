@@ -198,27 +198,11 @@ const workflow = `## Flujo recomendado
 - Poner \`version: 2\`: solo existe la versión 1 (y es opcional).
 `;
 
-const templates = blockNames
-  .map((name) => {
-    const { notes } = financialBlockNotes[name];
-    return [`### ${name}`, notes, example(name)].filter(Boolean).join("\n");
-  })
-  .join("\n\n");
-
 /** Reglas, elección de bloque, flujo y errores comunes; las plantillas están en la guía de cada bloque. */
 export const financialRulesGuide = `${rules}
 
 ## Plantillas
 
 Cada bloque tiene su guía con las notas y una plantilla válida: pídela con \`get_guide\` usando el nombre del bloque (${blockNames.map((name) => `\`${name}\``).join(", ")}).
-
-${workflow}`;
-
-/** Guía completa en un solo texto: reglas, plantillas de todos los bloques, flujo y errores. */
-export const financialAuthoringGuide = `${rules}
-
-## Plantillas válidas
-
-${templates}
 
 ${workflow}`;
