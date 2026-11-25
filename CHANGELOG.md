@@ -7,7 +7,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-- **Fixed:** el middleware acepta también el origen loopback que ve el servidor cuando un túnel de desarrollo reenvía la petición (el guardado devolvía 403 sin cuerpo). `withAuthenticatedSession` acepta también los orígenes de confianza derivados de `BETTER_AUTH_URL` al comprobar el `Origin` de las mutaciones; tras un túnel o proxy, `request.url` apunta a `localhost` y el guardado devolvía 403 «Origen no permitido».
+- **Fixed:** `withAuthenticatedSession` acepta también los orígenes de confianza derivados de `BETTER_AUTH_URL` al comprobar el `Origin` de las mutaciones; tras un túnel o proxy, `request.url` apunta a `localhost` y el guardado devolvía 403 «Origen no permitido».
 
 - **Added:** `spreadsheets` registra las guías de uso `spreadsheet` y `spreadsheet-totals` (plantilla, límites de celdas y comportamiento de los totales) en el catálogo de `get_guide`; `SpreadsheetsServerModule.create` recibe `agentModule.registerGuides`.
 

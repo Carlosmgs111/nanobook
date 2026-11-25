@@ -12,23 +12,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const trustedOrigin = configuredOrigin
     ? new URL(configuredOrigin).origin
     : context.url.origin;
-  // Un túnel de desarrollo reenvía la petición a localhost y el servidor ve ese origen:
-  // el del propio servidor también vale, pero solo si es de loopback.
-  const trustedOrigins =
-    trustedOrigin !== context.url.origin && isLoopbackOrigin(context.url)
-      ? [trustedOrigin, context.url.origin]
-      : [trustedOrigin];
   const rejection = rejectCrossOriginBrowserMutation(
     context.request,
-    trustedOrigins,
+    trustedOrigin,
   );
 
   return rejection ?? measureApplication(next);
 });
-
-function isLoopbackOrigin(url: URL): boolean {
-  return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-}
 
 async function measureApplication(next: () => Promise<Response>): Promise<Response> {
   const startedAt = performance.now();

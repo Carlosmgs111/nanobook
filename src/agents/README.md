@@ -82,22 +82,10 @@ codex mcp login nanobook-local --oauth-client-registration CIMD --scopes nanoboo
 4. Se abre el navegador: inicia sesión en Nanobook y aprueba el consentimiento. Debe terminar con «Successfully logged in…» y `/mcp` en Codex mostrará `nanobook-local` conectado, con las diez herramientas.
 
 Límites y problemas conocidos:
-- El formulario «Agregar servidor MCP personalizado» de la app de escritorio rechaza `http://localhost…`; usa el CLI (arriba), HTTPS local (siguiente apartado) o un túnel HTTPS (en ese caso `BETTER_AUTH_URL` debe ser la URL del túnel).
+- El formulario «Agregar servidor MCP personalizado» de la app de escritorio rechaza `http://localhost…`; usa el CLI (arriba) o un túnel HTTPS (en ese caso `BETTER_AUTH_URL` debe ser la URL del túnel).
 - Solo están permitidos los clientes de Codex (`chatgpt.com`) y de Claude.ai; Claude.ai necesita URL HTTPS pública. Otros clientes (Claude Code, etc.) no se aceptan hasta añadirlos en `McpOAuthConfig.ts`.
 - `403 INVALID_ORIGIN`: `BETTER_AUTH_URL` no coincide con el origen usado.
 - Tras cambiar `BETTER_AUTH_SECRET`, el login falla con «Failed to decrypt private key»: borra la tabla `jwks` de la base local.
-
-### HTTPS local (clientes que exigen HTTPS)
-`pnpm dev:https` sirve el dev server en `https://localhost:4322` con un certificado de confianza de [mkcert](https://github.com/FiloSottile/mkcert) y fuerza `BETTER_AUTH_URL=https://localhost:4322` (sin tocar tu `.env`). El recurso MCP queda en `https://localhost:4322/mcp`; `McpOAuthConfig` ya lo acepta por ser loopback.
-
-```powershell
-mkcert -install
-New-Item -ItemType Directory -Force certs
-mkcert -cert-file certs/localhost.pem -key-file certs/localhost-key.pem localhost 127.0.0.1 ::1
-pnpm dev:https
-```
-
-`certs/` está en `.gitignore`. Abre la app siempre por `https://localhost:4322` (si no, `403 INVALID_ORIGIN`) y usa esa URL en el cliente. Si el cliente no usa el almacén de certificados del sistema, apunta `NODE_EXTRA_CA_CERTS` al `rootCA.pem` de `mkcert -CAROOT`.
 
 ## Dependencias
 - **Depende de:** `shared` (`Result`, `db`, contrato `AgentToolDefinition`), `@better-auth/mcp` (`requireMcpAuth`, en `createMcpEndpoint`; el verificador y el `resource` llegan por `McpAuthentication`, así que `agents` no importa `auth`). No depende de `nanobooks` ni de `documents`.
