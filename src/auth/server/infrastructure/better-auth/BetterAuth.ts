@@ -13,7 +13,6 @@ import {
   RESEND_API_KEY,
 } from "astro:env/server";
 
-import { localDevelopmentOrigins } from "../../../../shared/server/http/localDevelopmentOrigins";
 import { db } from "../../../../shared/infrastructure/database/drizzleDatabase";
 import * as authSchema from "./DrizzleAuthSchema";
 import { createGitHubOAuthProvider } from "./GitHubOAuth";
@@ -58,7 +57,7 @@ export function createBetterAuth() {
 
   return betterAuth({
     baseURL,
-    trustedOrigins: [...getTrustedApplicationOrigins(baseURL), ...localDevelopmentOrigins()],
+    trustedOrigins: getTrustedApplicationOrigins(baseURL),
     secret: BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, {
       provider: "sqlite",

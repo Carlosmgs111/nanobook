@@ -7,8 +7,6 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-- **Added:** en desarrollo (`astro dev`, nunca en producción ni en Vercel) `http://localhost:4322` y `http://127.0.0.1:4322` son orígenes de confianza de Better Auth y del middleware (`localDevelopmentOrigins`, `shared/server/http`), para iniciar sesión y hacer mutaciones por `localhost` aunque `BETTER_AUTH_URL` apunte a un túnel que bloquea los `Origin` de mutaciones del navegador.
-
 - **Added:** `astro.config.mjs` permite en el servidor de desarrollo el host de `BETTER_AUTH_URL` (`server.allowedHosts`), para usar la aplicación detrás de un túnel público.
 - **Added:** `spreadsheets` registra las guías de uso `spreadsheet` y `spreadsheet-totals` (plantilla, límites de celdas y comportamiento de los totales) en el catálogo de `get_guide`; `SpreadsheetsServerModule.create` recibe `agentModule.registerGuides`.
 

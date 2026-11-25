@@ -1,7 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
 
 import { rejectCrossOriginBrowserMutation } from "./shared/server/http/BrowserMutationOriginGuard";
-import { localDevelopmentOrigins } from "./shared/server/http/localDevelopmentOrigins";
 import { appendServerTiming } from "./shared/server/http/ServerTiming";
 
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -15,7 +14,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     : context.url.origin;
   const rejection = rejectCrossOriginBrowserMutation(
     context.request,
-    [trustedOrigin, ...localDevelopmentOrigins()],
+    trustedOrigin,
   );
 
   return rejection ?? measureApplication(next);
