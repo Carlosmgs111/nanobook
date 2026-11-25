@@ -34,6 +34,27 @@ describe("application origin middleware", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it("accepts the local origin in development and rejects it otherwise", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://tunnel.example.test");
+    const local = "http://localhost:4322";
+    const send = () =>
+      onRequest(
+        {
+          url: new URL("/api/nanobooks", local),
+          request: new Request(local + "/api/nanobooks", { method: "POST", headers: { Origin: local } }),
+        } as Parameters<typeof onRequest>[0],
+        vi.fn(async () => new Response("ok")),
+      );
+    try {
+      vi.stubEnv("NODE_ENV", "development");
+      expect((await send()).status).toBe(200);
+      vi.stubEnv("NODE_ENV", "production");
+      expect((await send()).status).toBe(403);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("passes same-origin mutations to the controller unchanged", async () => {
     const request = new Request(`${APP_ORIGIN}/api/nanobooks`, {
       method: "POST",

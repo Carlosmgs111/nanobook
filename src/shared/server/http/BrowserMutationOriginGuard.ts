@@ -2,7 +2,7 @@ export const UNSAFE_HTTP_METHODS = ["POST", "PUT", "PATCH", "DELETE"] as const;
 
 export function rejectCrossOriginBrowserMutation(
   request: Request,
-  trustedOrigin: string,
+  trustedOrigin: string | readonly string[],
 ): Response | undefined {
   if (!UNSAFE_HTTP_METHODS.includes(request.method as (typeof UNSAFE_HTTP_METHODS)[number])) {
     return undefined;
@@ -14,7 +14,8 @@ export function rejectCrossOriginBrowserMutation(
   }
 
   const origin = request.headers.get("Origin");
-  if (origin !== null && origin !== trustedOrigin) {
+  const trusted = typeof trustedOrigin === "string" ? [trustedOrigin] : trustedOrigin;
+  if (origin !== null && !trusted.includes(origin)) {
     return new Response(null, { status: 403 });
   }
 
