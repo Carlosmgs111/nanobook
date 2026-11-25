@@ -34,6 +34,33 @@ describe("application origin middleware", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it("accepts the loopback origin the server sees when a tunnel forwards the request", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://tunnel.example.test");
+    try {
+      const next = vi.fn(async () => new Response("ok"));
+      const local = "http://localhost:4322";
+      const response = await onRequest(
+        {
+          url: new URL("/api/nanobooks", local),
+          request: new Request(local + "/api/nanobooks", { method: "POST", headers: { Origin: local } }),
+        } as Parameters<typeof onRequest>[0],
+        next,
+      );
+      expect(response.status).toBe(200);
+
+      const evil = await onRequest(
+        {
+          url: new URL("/api/nanobooks", local),
+          request: new Request(local + "/api/nanobooks", { method: "POST", headers: { Origin: "https://evil.example" } }),
+        } as Parameters<typeof onRequest>[0],
+        next,
+      );
+      expect(evil.status).toBe(403);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("passes same-origin mutations to the controller unchanged", async () => {
     const request = new Request(`${APP_ORIGIN}/api/nanobooks`, {
       method: "POST",

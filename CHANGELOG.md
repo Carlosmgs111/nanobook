@@ -7,6 +7,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+- **Fixed:** el middleware acepta también el origen loopback que ve el servidor (`localhost`, `127.0.0.1`, `[::1]`) además del de `BETTER_AUTH_URL`, para poder hacer mutaciones por `localhost` cuando `BETTER_AUTH_URL` apunta a un túnel público.
+
 - **Added:** `astro.config.mjs` permite en el servidor de desarrollo el host de `BETTER_AUTH_URL` (`server.allowedHosts`), para usar la aplicación detrás de un túnel público.
 - **Added:** `spreadsheets` registra las guías de uso `spreadsheet` y `spreadsheet-totals` (plantilla, límites de celdas y comportamiento de los totales) en el catálogo de `get_guide`; `SpreadsheetsServerModule.create` recibe `agentModule.registerGuides`.
 
