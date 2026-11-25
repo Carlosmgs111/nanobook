@@ -50,7 +50,7 @@ auth/
   ```ts
   export const POST = routeProtector.protect(async ({ locals }) => { /* locals.currentUserId */ });
   ```
-  `withAuthenticatedSession`: 401 sin sesión; en mutaciones (no GET/HEAD/OPTIONS) fuerza lectura en base de datos (`disableCookieCache`) y exige `Origin` igual al origen de la petición o a uno de los orígenes de confianza derivados de `BETTER_AUTH_URL` (403 si no), de modo que un túnel o proxy que reescribe `request.url` no rompe los guardados; puebla `locals.currentUser` y `locals.currentUserId`; respuesta `Cache-Control: private, no-store`.
+  `withAuthenticatedSession`: 401 sin sesión; en mutaciones (no GET/HEAD/OPTIONS) fuerza lectura en base de datos (`disableCookieCache`) y exige `Origin` igual al origen de la petición (403); puebla `locals.currentUser` y `locals.currentUserId`; respuesta `Cache-Control: private, no-store`.
 - Sesión en páginas SSR: `Layout.astro` y `resolveNanobookRoute` llaman `app.authServerModule.getSession(Astro.request, Astro.response.headers)`.
 - Rutas: `POST/GET /api/auth/*` (`pages/api/auth/[...all].ts`), `/.well-known/oauth-authorization-server/[...issuer]` y `/.well-known/oauth-protected-resource/[...resource]`, `POST /mcp` (`pages/mcp.ts`, que delega en el endpoint de `agents`; `AuthServerModule` aporta `auth` y `mcpResource`, derivado con `getMcpResource(BETTER_AUTH_URL)`), páginas `/login`, `/consent`, `/verify-email`.
 - Flujo OAuth del navegador: `OAuthSignedQuery.getSignedOAuthQuery` conserva solo los parámetros firmados (`sig`, `ba_param` y los que enumeran) y `HttpAuthApi` los reenvía como `oauth_query` en login/registro y en el callback social.

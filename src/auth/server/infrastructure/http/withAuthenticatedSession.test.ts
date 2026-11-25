@@ -121,25 +121,6 @@ describe("withAuthenticatedSession", () => {
     expect(response.status).toBe(204);
   });
 
-  it("accepts a trusted public origin when a proxy rewrites the request url", async () => {
-    const handler = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
-    const route = withAuthenticatedSession(
-      new BetterAuthSessionReader({
-        api: { getSession: async () => ({ user: { id: "user-1", name: "Ada", email: "ada@example.com" } }) },
-      }),
-      handler,
-      ["https://public.example.com"],
-    );
-    const send = (origin: string) =>
-      route({
-        request: new Request("http://localhost:4322/api/me/profile", { method: "PATCH", headers: { Origin: origin } }),
-        locals: {},
-      } as never);
-
-    expect((await send("https://public.example.com")).status).toBe(204);
-    expect((await send("https://other.test")).status).toBe(403);
-  });
-
   it("adds private cache headers to immutable redirect responses", async () => {
     const route = withAuthenticatedSession(
       new BetterAuthSessionReader({

@@ -4,9 +4,7 @@ import { BetterAuthSessionReader } from "../better-auth/BetterAuthSessionReader"
 
 export function withAuthenticatedSession(
   sessionReader: BetterAuthSessionReader,
-  handler: APIRoute,
-  /** Orígenes públicos de la aplicación que también valen cuando un proxy o túnel reescribe `request.url`. */
-  trustedOrigins: readonly string[] = []
+  handler: APIRoute
 ): APIRoute {
   return async (context) => {
     const isMutation = !["GET", "HEAD", "OPTIONS"].includes(context.request.method);
@@ -26,7 +24,7 @@ export function withAuthenticatedSession(
     if (isMutation) {
       const origin = context.request.headers.get("Origin");
       const expectedOrigin = new URL(context.request.url).origin;
-      if (origin === null || (origin !== expectedOrigin && !trustedOrigins.includes(origin))) {
+      if (origin !== expectedOrigin) {
         return new Response(JSON.stringify({ error: "Origen no permitido" }), {
           status: 403,
           headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
