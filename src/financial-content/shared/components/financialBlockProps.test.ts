@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { financialMetricsSchema } from "../../browser/components/FinancialMetrics/FinancialMetrics.schema";
+import { financialMetricsSchema } from "../schemas/FinancialMetrics.schema";
 import { financialBlockProps } from "./financialBlockProps";
 
 const metricsProps = financialBlockProps("financial-metrics", financialMetricsSchema);

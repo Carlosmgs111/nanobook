@@ -8,6 +8,7 @@
 - Ofrece los contratos puros que usan todos los módulos: `Result`, `DomainEvent`, `EventBus`, `InfrastructureError`, `ThemeReference`.
 - Provee implementaciones del bus de eventos (en memoria y basada en `EventTarget`).
 - Centraliza la conexión libSQL/Drizzle (`infrastructure/database`).
+- Define el contrato `AgentToolDefinition` con el que los módulos declaran herramientas de agente sin conocer el servidor MCP.
 - Define la capacidad `RouteProtector` y las utilidades HTTP del servidor (guarda de origen, `Server-Timing`).
 - Aloja estilos globales (Tailwind v4 + CSS propio) e iconos SVG compartidos por la UI.
 - NO contiene lógica de negocio ni importa módulos de negocio; no debe depender de ellos.
@@ -29,6 +30,7 @@ src/shared/
       databaseConfig.ts             # getDatabaseOptions(env): DATABASE_URL (def. file:./data/nanobook.db), DATABASE_AUTH_TOKEN; en Vercel exige libsql(s)://
       drizzleDatabase.ts            # Singleton `{ client, db }` creado al importar
   server/
+    agents/AgentToolDefinition.ts   # AgentToolDefinition, AgentToolActor, AgentAuditTarget, AGENT_SCOPES
     capabilities/RouteProtector.ts  # Interfaz protect(handler: APIRoute): APIRoute
     http/BrowserMutationOriginGuard.ts  # rejectCrossOriginBrowserMutation, UNSAFE_HTTP_METHODS
     http/ServerTiming.ts            # formatServerTiming, appendServerTiming
@@ -42,16 +44,19 @@ src/shared/
   styles/                           # global.css importa base.css, utilities.css, prose.css y components/hatch.css; components/index-card.css se importa aparte
 ```
 
-- Puertos definidos: `EventBus`/`EventHandler` (`domain/bus`) y `RouteProtector` (`server/capabilities`). Implementan `EventBus`: `InMemoryEventBus` y `EventTargetEventBus`. `RouteProtector` lo implementa `AuthServerModule` (módulo `auth`).
+- Puertos definidos: `EventBus`/`EventHandler` (`domain/bus`) y `RouteProtector` (`server/capabilities`). Implementan `EventBus`: `InMemoryEventBus` y `EventTargetEventBus`. `RouteProtector` lo implementa `AuthServerModule` (módulo `auth`). `server/agents` solo guarda el contrato de la herramienta que `agents` registra.
+- `AgentToolDefinition`: `name` único, `description`, `scope` de `AGENT_SCOPES`, `input` como `z.object`, `handler({ actor, input })` que devuelve un `Result`, y opcionalmente `format: "text"` y `audit(input, value)` con el destino `{ nanobookId, documentId? }`. Es lo que un módulo pasa a `RegisterTools.register`. Solo contiene tipos y constantes: no depende de `agents` ni de MCP.
+- `AgentToolError` (`code`, `message`): el error que una herramienta decide entregar tal cual al agente. `withToolErrors(tools, traductor)` envuelve la capacidad `register` de un módulo para que los fallos de sus handlers que el `traductor` reconozca (`AgentToolErrorTranslator`) lleguen como `AgentToolError`; el resto sigue siendo un fallo inesperado.
+- `AgentGuideDefinition`: `topic`, `summary` (una línea con cuándo leerla) y `content` (Markdown). Es lo que un módulo pasa a `RegisterGuides.register`; solo contiene el tipo.
 - Eventos: define solo la base `DomainEvent`; los eventos concretos viven en cada módulo.
 - Persistencia/servicios externos: libSQL/Turso (`DATABASE_URL`, `DATABASE_AUTH_TOKEN`), GitHub (`api.github.com` / `raw.githubusercontent.com`).
-- Librerías: `@libsql/client`, `drizzle-orm`, `astro` (tipos `APIRoute`).
+- Librerías: `@libsql/client`, `drizzle-orm`, `astro` (tipos `APIRoute`), `zod` (tipos del contrato de herramientas de agente).
 
 ## Cómo se usa
 - Resultado tipado en casos de uso: `return Result.fail(new MyError())` / `Result.ok(value)`; el consumidor comprueba `isSuccess` antes de `getValue()`/`getError()`.
 - Eventos: un evento extiende `DomainEvent`; se suscribe con `bus.subscribe(EventClass, handler)` (el evento expone `static eventName`) y se emite con `await bus.publish(event)`.
 - Base de datos: los compositores de servidor importan `db`/`client` de `shared/infrastructure/database/drizzleDatabase` (o usan `createDatabase` en pruebas).
-- Origen/tiempos: `src/middleware.ts` usa `rejectCrossOriginBrowserMutation` y `appendServerTiming`; `pages/n/.../index.astro` usa `formatServerTiming`.
+- Origen/tiempos: `src/middleware.ts` (acepta además el origen loopback del servidor si hay un túnel delante) usa `rejectCrossOriginBrowserMutation` y `appendServerTiming`; `pages/n/.../index.astro` usa `formatServerTiming`.
 - Estilos: los layouts (`layouts/Layout.astro`, `layouts/LandingLayout.astro`) importan `shared/styles/global.css`; `navigation/.../DocumentIndex.astro` importa `components/index-card.css`.
 - Iconos: se importan los `.svg` desde `shared/icons/` en componentes de `navigation`, `theme`, `layouts` y la tabla de contenidos.
 - Sin `index.ts` ni composición: cada consumidor importa el archivo que necesita; `Application` no lo compone.
@@ -65,6 +70,7 @@ src/shared/
 | `infrastructure/InMemoryEventBus` | `application/server`, `documents`, `nanobooks`, `rendering`, `navigation` |
 | `infrastructure/EventTargetEventBus` | `documents/browser` |
 | `infrastructure/database` | `nanobooks`, `documents`, `theme`, `spreadsheets`, `profiles`, `auth`, `agents` |
+| `server/agents` | `agents` (la consume), `nanobooks`, `documents` y `financial-content` (definen herramientas), `application/server` |
 | `server/capabilities` | `application/server`, `auth` (implementa), `profiles`, `theme` |
 | `server/http` | `middleware.ts`, `pages/n/.../index.astro`, `documents/browser/ui/pages` |
 | `github/api` | `documents/server/infraestructure/reference/GitHubReferenceResolver` |

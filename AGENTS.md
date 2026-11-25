@@ -61,7 +61,7 @@ src/
   rendering/        # browser/, server/, shared/
   theme/            # browser/, server/, shared/
   agents/           # server/ (MCP)
-  financial-content/# browser/, shared/ (extensión de Markdown)
+  financial-content/# browser/, server/, shared/ (extensión de Markdown)
   spreadsheets/     # browser/, server/, shared/ (extensión de Markdown)
   toast/            # browser/
   layouts/          # Composición visual compartida de Astro
@@ -79,8 +79,9 @@ Reglas:
 - `server/` contiene lógica y adaptadores de servidor; no depende de APIs del navegador.
 - Los componentes Astro de presentación residen en `browser/ui/` (las páginas, en `browser/ui/pages/`), incluso cuando su frontmatter consulta servicios de servidor: Astro ejecuta ese bloque exclusivamente en SSR. Mantener esas dependencias fuera de los bloques `<script>` cliente. Las rutas en `pages/` delegan en los módulos.
 - `application/` en la raíz de `src/` conserva los puntos de composición global por entorno (y, en `shared/`, la composición idéntica para ambos); no es un módulo de negocio sujeto a las tres capas. Los módulos no importan `application`; reciben sus dependencias por props o por composición.
-- `rendering` no conoce a otros módulos de negocio (lo verifica `rendering/boundary.test.ts`): recibe documentos por forma estructural, eventos por nombre y bloques por registro. `financial-content` y `spreadsheets` son extensiones que se registran en la composición; los demás módulos no deben depender de ellas.
+- `rendering` no conoce a otros módulos de negocio (lo verifica `rendering/boundary.test.ts`): recibe documentos por forma estructural, eventos por nombre y bloques por registro. La única excepción es la entrada pública de `agents` (`agents/server`), de la que solo toma los tipos `RegisterTools` y `RegisterGuides` para exponer su herramienta `validate_markdown_blocks` y su guía `markdown-blocks`. `financial-content` y `spreadsheets` son extensiones que se registran en la composición; los demás módulos no deben depender de ellas.
 - `authorization` es un núcleo compartido que decide todo el acceso. Los casos de uso (`application/`) solo lo consumen a través de `Authorizer` y `Subject`. Las políticas que implementan su contrato `Policy` (`NanobookAccessPolicy` en `nanobooks`, `DocumentPasswordPolicy` en `documents`) son adaptadores: viven en `infraestructure/access/` de su módulo y se registran en el compositor `index.ts` con `Authorization.register(...)`; solo los compositores reciben `Authorization`, los casos de uso reciben `Authorizer`. `authorization` no importa módulos de negocio.
+- Las herramientas de agente las define cada módulo: `nanobooks`, `documents` y `financial-content` reciben `RegisterTools` y `RegisterGuides` (tipos exportados por `agents/server`) por composición: registran sus herramientas con `register(tool)`, usando `AgentToolDefinition` de `shared`, y sus instrucciones de uso como guías de texto con `register(guide)` (`AgentGuideDefinition`), que el agente consulta a demanda con `get_guide`; `agents` implementa el registro (`ToolRegistrar`), monta el servidor MCP y recibe la autenticación por `McpAuthentication`, y no importa módulos de negocio (lo verifica `agents/boundary.test.ts`).
 - Evitar `core` como cajón de sastre; usar nombres que describan la responsabilidad.
 
 ## Documentación

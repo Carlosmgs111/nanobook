@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { AgentToolError } from "../../../../shared/server/agents/AgentToolError";
 import { Result } from "../../../../shared/domain/Result";
-import { DocumentNotFoundError, DocumentRevisionConflictError } from "../../../../documents/server/domain/errors";
-import { AccessCheckFailedError, AccessDeniedError } from "../../../../authorization/server";
-import { formatBlockIssues, joinNotes, toMcpTextResult, toMcpToolResult } from "./McpToolResult";
+import { toMcpTextResult, toMcpToolResult } from "./McpToolResult";
+
+class SomeError extends Error {}
+const mapper = (error: unknown) =>
+  error instanceof SomeError ? { code: 404, error: error.message } : { code: 500, error: "genérico" };
 
 describe("toMcpToolResult", () => {
   it("serializes successful values as MCP text content", () => {
@@ -11,29 +14,13 @@ describe("toMcpToolResult", () => {
     });
   });
 
-  it.each([
-    [new AccessDeniedError({ effect: "deny", reason: "forbidden" }), 403],
-    [new DocumentNotFoundError("doc-1"), 404],
-    [new DocumentRevisionConflictError("doc-1", 2, 3), 409],
-  ])("maps expected domain failures to a stable code", (error, code) => {
-    const response = toMcpToolResult(Result.fail(error));
+  it("serializes a failure with the response of the given mapper", () => {
+    const response = toMcpToolResult(Result.fail(new SomeError("no existe")), undefined, mapper);
     expect(response.isError).toBe(true);
-    expect(JSON.parse(response.content[0].text)).toMatchObject({ code });
+    expect(JSON.parse(response.content[0].text)).toEqual({ code: 404, error: "no existe" });
   });
 
-  it.each([
-    [new AccessDeniedError({ effect: "deny", reason: "forbidden" }), 403, "No tienes permiso sobre este recurso"],
-    [new AccessDeniedError({ effect: "deny", reason: "not-found" }), 404, "Recurso no encontrado"],
-    [new AccessDeniedError({ effect: "deny", reason: "unauthenticated" }), 401, "Autenticación requerida"],
-    [new AccessDeniedError({ effect: "challenge", kind: "password" }), 401, "Este recurso requiere contraseña"],
-    [new AccessCheckFailedError(new Error("db caída")), 500, "La operación no pudo completarse"],
-  ])("maps authorization errors to fixed messages", (error, code, message) => {
-    const response = toMcpToolResult(Result.fail(error));
-    expect(response.isError).toBe(true);
-    expect(JSON.parse(response.content[0].text)).toEqual({ code, error: message });
-  });
-
-  it("does not expose an unexpected internal error", () => {
+  it("does not expose an unexpected internal error by default", () => {
     const response = toMcpToolResult(Result.fail(new Error("connection string leaked")));
     expect(response.content[0].text).toBe('{"code":500,"error":"La operación no pudo completarse"}');
   });
@@ -45,7 +32,7 @@ describe("toMcpToolResult", () => {
       { type: "text", text: "Aviso" },
     ]);
 
-    const failed = toMcpToolResult(Result.fail(new DocumentNotFoundError("doc-1")), "Aviso");
+    const failed = toMcpToolResult(Result.fail(new SomeError("x")), "Aviso", mapper);
     expect(failed.content).toHaveLength(1);
   });
 });
@@ -58,38 +45,25 @@ describe("toMcpTextResult", () => {
     });
   });
 
-  it("falls back to the standard mapping for failures", () => {
-    const response = toMcpTextResult(Result.fail(new DocumentNotFoundError("doc-1")));
-    expect(response.isError).toBe(true);
-  });
-});
-
-describe("joinNotes", () => {
-  it("keeps only the notes that exist, separated by a blank line", () => {
-    expect(joinNotes("uno", undefined, "dos")).toBe("uno\n\ndos");
-  });
-
-  it("returns nothing when there is no note", () => {
-    expect(joinNotes()).toBeUndefined();
-    expect(joinNotes(undefined, undefined)).toBeUndefined();
-  });
-});
-
-describe("formatBlockIssues", () => {
-  it("returns nothing when every block is valid", () => {
-    expect(formatBlockIssues([])).toBeUndefined();
-  });
-
-  it("lists each problem with its line, block and field, and says how to fix it", () => {
-    const text = formatBlockIssues([
-      { block: "financial-chart", line: 12, path: "series[0].values", message: "Falta un valor." },
-      { block: "price-chart", line: 30, path: "", message: "YAML inválido." },
+  it("appends notes after the plain text", () => {
+    expect(toMcpTextResult(Result.ok("hola"), "Aviso").content).toEqual([
+      { type: "text", text: "hola" },
+      { type: "text", text: "Aviso" },
     ]);
+  });
 
-    expect(text).toContain("el documento se guardó");
-    expect(text).toContain("2 problema(s)");
-    expect(text).toContain("- línea 12 · financial-chart · series[0].values: Falta un valor.");
-    expect(text).toContain("- línea 30 · price-chart: YAML inválido.");
-    expect(text).toContain("update_document");
+  it("falls back to the mapper for failures", () => {
+    const response = toMcpTextResult(Result.fail(new SomeError("x")), undefined, mapper);
+    expect(response.isError).toBe(true);
+    expect(JSON.parse(response.content[0].text)).toMatchObject({ code: 404 });
+  });
+
+  it("delivers an AgentToolError as it is and hides any other failure behind a generic 500", () => {
+    const deliberate = toMcpToolResult(Result.fail(new AgentToolError(404, "Recurso no encontrado")));
+    expect(deliberate.isError).toBe(true);
+    expect(JSON.parse(deliberate.content[0].text)).toEqual({ code: 404, error: "Recurso no encontrado" });
+
+    const unexpected = toMcpToolResult(Result.fail(new Error("detalle interno")));
+    expect(JSON.parse(unexpected.content[0].text)).toEqual({ code: 500, error: "La operación no pudo completarse" });
   });
 });

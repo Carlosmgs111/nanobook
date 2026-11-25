@@ -7,7 +7,7 @@ const { protect, create } = vi.hoisted(() => {
   const protect = vi.fn((handler) => handler);
   return {
     protect,
-    create: vi.fn(() => ({ protect })),
+    create: vi.fn(() => ({ protect, auth: {}, mcpResource: "http://127.0.0.1:4322/mcp" })),
   };
 });
 
@@ -48,6 +48,12 @@ sources:
 };
 
 describe("Application", () => {
+  it("exposes the MCP endpoint composed from agents and the auth verifier", async () => {
+    const app = await Application.create();
+
+    expect(app.agentModule.mcpEndpoint).toBeTypeOf("function");
+  });
+
   it("composes profiles without retaining the legacy user module", async () => {
     const app = await Application.create();
 

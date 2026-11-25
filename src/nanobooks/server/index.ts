@@ -2,6 +2,10 @@ import { db } from "../../shared/infrastructure/database/drizzleDatabase";
 import { DocumentModule } from "../../documents/server";
 import type { Authorization } from "../../authorization/server";
 import type { EventBus } from "../../shared/domain/bus/EventBus";
+import type { RegisterGuides, RegisterTools } from "../../agents/server";
+import { ReadableNanobooks } from "./application/ReadableNanobooks";
+import { registerNanobookAgentGuides } from "./infraestructure/agents/registerNanobookAgentGuides";
+import { registerNanobookAgentTools } from "./infraestructure/agents/registerNanobookAgentTools";
 import { NanobookAccessPolicy } from "./infraestructure/access/NanobookAccessPolicy";
 import { CreateNanobook } from "./application/CreateNanobook";
 import { LifeCycle } from "./application/LifeCycle";
@@ -38,12 +42,14 @@ export class NanobookModule {
 
   static async create(
     eventBus: EventBus,
-    authorization: Authorization
+    authorization: Authorization,
+    agentTools: RegisterTools,
+    agentGuides: RegisterGuides
   ): Promise<NanobookModule> {
     const repository = new DrizzleNanobookRepository(db);
     authorization.register(new NanobookAccessPolicy(repository));
     const readCache = createNanobookReadCache();
-    const documentModule = await DocumentModule.create(eventBus, authorization);
+    const documentModule = await DocumentModule.create(eventBus, authorization, agentTools, agentGuides);
     const lifeCycle = new LifeCycle(repository, readCache, authorization);
     const reading = new Reading(repository, readCache);
     const createNanobook = new CreateNanobook(
@@ -51,6 +57,12 @@ export class NanobookModule {
       new DocumentModuleRootDocument(documentModule),
       readCache
     );
+    registerNanobookAgentTools(agentTools, {
+      readable: new ReadableNanobooks(reading, authorization),
+      createNanobook,
+      updateNanobook: lifeCycle.update,
+    });
+    registerNanobookAgentGuides(agentGuides);
 
     return new NanobookModule(
       createNanobook,

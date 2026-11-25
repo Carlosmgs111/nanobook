@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { priceChartProps } from "./PriceChart.schema";
+import { priceChartProps } from "../../../shared/schemas/PriceChart.schema";
 import PriceChartIsland from "./PriceChartIsland";
 
 const props = (extra: object = {}) =>

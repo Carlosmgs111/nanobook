@@ -44,7 +44,7 @@ auth/
 - **Librerías:** `better-auth`, `@better-auth/drizzle-adapter`, `@better-auth/mcp`, `@better-auth/cimd`, `@better-auth/oauth-provider`, `drizzle-orm`.
 
 ## Cómo se usa
-- **Servidor** (`auth/server/index.ts`): `AuthServerModule.create()`; expone `auth`, `authController`, `protect(handler)` y `getSession(request, responseHeaders?)`. `Application.create()` (server) lo crea una sola vez, lo guarda como `authServerModule` y lo pasa como `RouteProtector` a `ProfileModule` y `ThemeModule`.
+- **Servidor** (`auth/server/index.ts`): `AuthServerModule.create()`; expone `auth`, `authController`, `mcpResource`, `protect(handler)` y `getSession(request, responseHeaders?)`. `Application.create()` (server) lo crea una sola vez, lo guarda como `authServerModule` y lo pasa como `RouteProtector` a `ProfileModule` y `ThemeModule`.
 - **Navegador** (`auth/browser/index.ts`): `AuthModule.create()` con `getAuthenticatedSession.execute()` y `signOut.execute()`; lo compone `application/browser/Application.ts` como `authModule`.
 - Proteger una ruta:
   ```ts
@@ -52,13 +52,13 @@ auth/
   ```
   `withAuthenticatedSession`: 401 sin sesión; en mutaciones (no GET/HEAD/OPTIONS) fuerza lectura en base de datos (`disableCookieCache`) y exige `Origin` igual al origen de la petición (403); puebla `locals.currentUser` y `locals.currentUserId`; respuesta `Cache-Control: private, no-store`.
 - Sesión en páginas SSR: `Layout.astro` y `resolveNanobookRoute` llaman `app.authServerModule.getSession(Astro.request, Astro.response.headers)`.
-- Rutas: `POST/GET /api/auth/*` (`pages/api/auth/[...all].ts`), `/.well-known/oauth-authorization-server/[...issuer]` y `/.well-known/oauth-protected-resource/[...resource]`, `POST /mcp` (`pages/mcp.ts`, `requireMcpAuth` con `getMcpOAuthConfig(...).resource` y `readMcpActor(claims)` de `agents`), páginas `/login`, `/consent`, `/verify-email`.
+- Rutas: `POST/GET /api/auth/*` (`pages/api/auth/[...all].ts`), `/.well-known/oauth-authorization-server/[...issuer]` y `/.well-known/oauth-protected-resource/[...resource]`, `POST /mcp` (`pages/mcp.ts`, que delega en el endpoint de `agents`; `AuthServerModule` aporta `auth` y `mcpResource`, derivado con `getMcpResource(BETTER_AUTH_URL)`), páginas `/login`, `/consent`, `/verify-email`.
 - Flujo OAuth del navegador: `OAuthSignedQuery.getSignedOAuthQuery` conserva solo los parámetros firmados (`sig`, `ba_param` y los que enumeran) y `HttpAuthApi` los reenvía como `oauth_query` en login/registro y en el callback social.
 
 ## Dependencias
-- **Depende de:** `shared` (`RouteProtector`, base de datos Drizzle). Para MCP la ruta `pages/mcp.ts` conecta con `agents`, no el módulo en sí.
+- **Depende de:** `shared` (`RouteProtector`, base de datos Drizzle). Para MCP, `application` conecta `auth` con `agents` (`auth` expone `auth` y `mcpResource`).
 - **Lo usan:** `application` (composición en ambos entornos), `profiles` y `theme` (vía `RouteProtector`), `layouts` (sesión y `AuthStatusController`), `pages/*`, y `documents`, `nanobooks`, `profiles`, `theme`, `navigation`/`nanobooks` UI (tipo `AuthenticatedUser` desde `auth/shared`).
-- Acoplamientos a vigilar: `documents`, `nanobooks` y `profiles` importan `user` de `auth/server/infrastructure/better-auth/DrizzleAuthSchema` para las claves foráneas (esquema de otro módulo); `pages/mcp.ts` importa `McpOAuthConfig` desde infraestructura de `auth`. Los scripts del navegador no deben importar `auth/server`.
+- Acoplamientos a vigilar: `documents`, `nanobooks` y `profiles` importan `user` de `auth/server/infrastructure/better-auth/DrizzleAuthSchema` para las claves foráneas (esquema de otro módulo). Los scripts del navegador no deben importar `auth/server`.
 
 ## Seguridad y autorización
 Auth responde "quién eres"; "qué puedes hacer" lo decide `authorization`. Defensas propias: verificación de correo obligatoria, `trustedOrigins`, sesiones cortas, rate limit, comprobación de `Origin` en mutaciones protegidas, y el `middleware.ts` global rechaza mutaciones de navegador de origen cruzado salvo en `/api/auth/*` (donde Better Auth gestiona su propio origen). Los clientes MCP solo se aceptan si su CIMD es `https://claude.ai/oauth/mcp-oauth-client-metadata` o una URL `https://chatgpt.com/oauth/...client.json` válida; el recurso MCP exige HTTPS fuera de loopback.

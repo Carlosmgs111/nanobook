@@ -17,6 +17,7 @@ import { db } from "../../../../shared/infrastructure/database/drizzleDatabase";
 import * as authSchema from "./DrizzleAuthSchema";
 import { createGitHubOAuthProvider } from "./GitHubOAuth";
 import {
+  DEFAULT_APPLICATION_URL,
   getMcpOAuthConfig,
   getTrustedApplicationOrigins,
   isAgentClientMetadataUrlAllowed,
@@ -24,7 +25,7 @@ import {
 import { ResendEmailSender } from "./ResendEmailSender";
 
 export function createBetterAuth() {
-  const baseURL = BETTER_AUTH_URL ?? "http://127.0.0.1:4322";
+  const baseURL = BETTER_AUTH_URL ?? DEFAULT_APPLICATION_URL;
   const mcpOAuth = getMcpOAuthConfig(baseURL);
 
   if (process.env.VERCEL === "1") {

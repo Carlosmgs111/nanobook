@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { PriceChartProps } from "./PriceChart.schema";
+import type { PriceChartProps } from "../../../shared/schemas/PriceChart.schema";
 import { describePriceChart } from "./priceChartSummary";
 
 /**

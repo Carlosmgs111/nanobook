@@ -1,7 +1,7 @@
 import { AuthServerModule } from "../../auth/server";
 import { counterDemoBlock } from "../browser/components/CounterDemo/counterDemoBlock";
 import { createAuthorizer, type Authorizer } from "../../authorization/server";
-import { FinancialContentModule } from "../../financial-content/browser";
+import { FinancialContentServerModule } from "../../financial-content/server";
 import { SpreadsheetsModule } from "../../spreadsheets/browser";
 import { SpreadsheetsServerModule } from "../../spreadsheets/server";
 import { RenderingModule } from "../../rendering/server";
@@ -35,21 +35,33 @@ export class Application {
     // Cada módulo registra su política en el autorizador al crearse.
     const authorization = createAuthorizer();
     const authorizer: Authorizer = authorization;
-    const nanobookModule = await NanobookModule.create(eventBus, authorization);
+    // `agents` va primero porque cada módulo registra solo sus herramientas y guías al componerse.
+    // Rendering y contenido financiero no dependen de nanobooks; la validación de bloques valida
+    // contra el registro vivo, así que no importa el orden en que se registren los bloques.
+    const agentModule = AgentModule.create(authServerModule);
+    const renderingModule = RenderingModule.create(eventBus, agentModule.registerTools, agentModule.registerGuides);
+    FinancialContentServerModule.create(renderingModule.blocks, agentModule.registerGuides);
+    SpreadsheetsModule.create(renderingModule.blocks);
+    renderingModule.blocks.register([counterDemoBlock]);
+    const nanobookModule = await NanobookModule.create(
+      eventBus,
+      authorization,
+      agentModule.registerTools,
+      agentModule.registerGuides,
+    );
     const navigationModule = await NavigationModule.create(
       nanobookModule.documentModule,
       eventBus,
     );
-    const renderingModule = RenderingModule.create(eventBus);
-    const financialContentModule = FinancialContentModule.create(renderingModule.blocks);
-    SpreadsheetsModule.create(renderingModule.blocks);
-    renderingModule.blocks.register([counterDemoBlock]);
-    const spreadsheetsServerModule = SpreadsheetsServerModule.create(nanobookModule.documentModule, authorizer);
+    const spreadsheetsServerModule = SpreadsheetsServerModule.create(
+      nanobookModule.documentModule,
+      authorizer,
+      agentModule.registerGuides,
+    );
     const themeModule = ThemeModule.create(
       routeProtector,
       nanobookModule.setNanobookTheme,
     );
-    const agentModule = AgentModule.create(nanobookModule, financialContentModule.markdownBlockAdvisor, authorizer);
     return new Application(
       authServerModule,
       routeProtector,

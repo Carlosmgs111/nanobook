@@ -3,6 +3,9 @@ import { z } from "zod";
 import { InMemoryEventBus } from "../../shared/infrastructure/InMemoryEventBus";
 import { RenderingModule } from "./index";
 
+const agents = { tools: { register: () => {} }, guides: { register: () => {} } };
+const create = () => RenderingModule.create(new InMemoryEventBus(), agents.tools, agents.guides);
+
 const counter = {
   name: "counter-demo",
   component: "/src/demo/Counter.astro",
@@ -11,7 +14,7 @@ const counter = {
 
 describe("RenderingModule", () => {
   it("renders and resolves blocks that modules register after it was created", async () => {
-    const rendering = RenderingModule.create(new InMemoryEventBus());
+    const rendering = create();
     const fence = "Antes\n\n```counter-demo\nstart: 2\n```\n\nDespués";
 
     expect(await rendering.markdownEngine.render(fence)).not.toContain("data-component");
@@ -28,7 +31,7 @@ describe("RenderingModule", () => {
   }, 15_000);
 
   it("rejects an invalid or duplicated registration without registering any of it", () => {
-    const { blocks } = RenderingModule.create(new InMemoryEventBus());
+    const { blocks } = create();
 
     expect(() => blocks.register([counter, counter])).toThrow(/duplicado/i);
     expect(blocks.blocks).toEqual([]);

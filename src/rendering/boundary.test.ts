@@ -27,7 +27,7 @@ describe("rendering boundaries", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("does not depend on any other module", () => {
+  it("does not depend on any other module, except the public API of agents to register its tool and guide", () => {
     const offenders = sources
       .filter((path) => posix(path).startsWith("rendering/"))
       .flatMap((path) =>
@@ -35,8 +35,13 @@ describe("rendering boundaries", () => {
           .filter((spec) => spec.startsWith("."))
           .filter((spec) => {
             const target = join(path, "..", spec);
-            // `src/shared` es infraestructura transversal, no un módulo de negocio.
-            return !target.startsWith(join("src", "rendering")) && !target.startsWith(join("src", "shared"));
+            // `src/shared` es infraestructura transversal, no un módulo de negocio. De `agents` solo se
+            // usa su entrada pública, para recibir las capacidades de registro de herramientas y guías.
+            return (
+              !target.startsWith(join("src", "rendering")) &&
+              !target.startsWith(join("src", "shared")) &&
+              target !== join("src", "agents", "server")
+            );
           })
           .map((spec) => `${posix(path)} → ${spec}`),
       );

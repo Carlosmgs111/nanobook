@@ -29,6 +29,7 @@ spreadsheets/
     domain/
       errors.ts, ports/SpreadsheetDocuments.ts, replaceSheetCells.ts
     application/SaveSpreadsheet.ts
+    infraestructure/agents/registerSpreadsheetAgentGuides.ts  # guías `spreadsheet` y `spreadsheet-totals` para get_guide
     infraestructure/documents/DocumentModuleSpreadsheetDocuments.ts
     infraestructure/rest/SaveSpreadsheetController.ts
 ```
@@ -63,7 +64,7 @@ rows:
 ````
 - `spreadsheet`: `title?`, `columns?` (sin ellas, etiquetas A, B, …), `rows`, `readOnly` (por defecto `true`); esquema `strict`.
 - `spreadsheet-totals`: `title?`, `columns` (obligatorias), `rows`, `functions` (1 a 5, por defecto `[sum]`); una columna sin números no tiene resultado (`count` da 0).
-- **Composición.** `src/application/server/Application.ts`: `SpreadsheetsModule.create(renderingModule.blocks)` y `SpreadsheetsServerModule.create(nanobookModule.documentModule, authorizer)`, expuesto como `app.spreadsheetsServerModule`. El Worker de vista previa (`worker-entry.ts`) llama `SpreadsheetsModule.create(blocks)`. Estilos: `global.css` importa `spreadsheets/browser/ui/styles/spreadsheets.css`.
+- **Composición.** `src/application/server/Application.ts`: `SpreadsheetsModule.create(renderingModule.blocks)` y `SpreadsheetsServerModule.create(nanobookModule.documentModule, authorizer, agentModule.registerGuides)`, que registra sus guías de uso para agentes (`spreadsheet` y `spreadsheet-totals`, consultables con `get_guide`); expuesto como `app.spreadsheetsServerModule`. El Worker de vista previa (`worker-entry.ts`) llama `SpreadsheetsModule.create(blocks)`. Estilos: `global.css` importa `spreadsheets/browser/ui/styles/spreadsheets.css`.
 - **Endpoint:** `PATCH /api/nanobooks/[nanobookId]/spreadsheets` (`src/pages/api/nanobooks/[nanobookId]/spreadsheets.ts`, `prerender = false`, protegido con `app.routeProtector.protect`). Cuerpo: `{ documentPath, original, next }` (filas validadas con `sheetRows`). Respuestas: 200 `{ok:true}`, 400, 401, 403 (acceso), 404, 409 (hoja ya no coincide o conflicto de revisión), 422, 500.
 - **Flujo del botón guardar.** `DocumentPage.astro` pasa a `RenderedDocument` un `context` `{ nanobookId, documentPath, ownerId? }` cuando `canEdit` o el nanobook es público sin sesión conocida (y la entrada no tiene `ref`); `rendering` lo reenvía opaco (`BlockHost`) a la isla. Sin `ownerId` la barra se muestra directamente; con `ownerId`, `canSaveSpreadsheet` consulta `/api/auth/get-session` y solo la muestra si el id coincide. `saveSpreadsheet` envía las filas originales y las nuevas y devuelve `"saved" | "stale" | "error"`. Sin `context`, lo editado queda solo en la pantalla del lector.
 

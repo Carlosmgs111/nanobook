@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAuthorizer, Subject, type Policy } from "../../authorization/server";
 import { InMemoryEventBus } from "../../shared/infrastructure/InMemoryEventBus";
+import type { RegisterGuides, RegisterTools } from "../../agents/server";
 import { DocumentPasswordPolicy } from "./infraestructure/access/DocumentPasswordPolicy";
 import { DocumentModule } from ".";
 
@@ -16,8 +17,14 @@ const publicReaders: Policy = {
 async function compose() {
   const authorization = createAuthorizer();
   const register = vi.spyOn(authorization, "register");
-  await DocumentModule.create(new InMemoryEventBus(), authorization);
-  return { authorization, registered: register.mock.calls.map(([policy]) => policy) };
+  const names: string[] = [];
+  const topics: string[] = [];
+  const registry: RegisterTools = {
+    register: (tool) => void names.push(tool.name),
+  };
+  const guides: RegisterGuides = { register: (guide) => void topics.push(guide.topic) };
+  await DocumentModule.create(new InMemoryEventBus(), authorization, registry, guides);
+  return { authorization, names, topics, registered: register.mock.calls.map(([policy]) => policy) };
 }
 
 describe("DocumentModule.create", () => {
@@ -27,6 +34,16 @@ describe("DocumentModule.create", () => {
     const policy = registered.find((candidate) => candidate instanceof DocumentPasswordPolicy);
     expect(policy).toBeDefined();
     expect(policy?.appliesTo).toContain("document");
+  });
+
+  it("registra las herramientas de agente de documentos", async () => {
+    const { names } = await compose();
+    expect(names).toEqual(["list_documents", "get_document", "create_document", "update_document"]);
+  });
+
+  it("registra la guía de uso de documentos para el agente", async () => {
+    const { topics } = await compose();
+    expect(topics).toEqual(["documents"]);
   });
 
   it("un documento protegido de un nanobook público exige desafío sin grant", async () => {

@@ -51,6 +51,7 @@ export default defineConfig({
   },
   server: ({ command }) => ({
     port: command === "dev" ? 4322 : 4320,
+    allowedHosts: allowedDomains.map((domain) => domain.hostname),
   }),
   env: {
     schema: {
