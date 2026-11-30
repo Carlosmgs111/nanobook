@@ -20,6 +20,5 @@ export function toDocumentInput(
     tags: request.tags,
     draft: request.draft,
     position: request.position,
-    ref: request.ref,
   };
 }

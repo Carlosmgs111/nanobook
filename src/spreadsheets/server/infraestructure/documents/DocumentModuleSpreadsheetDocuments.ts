@@ -32,8 +32,7 @@ export class DocumentModuleSpreadsheetDocuments
     nanobookId: string,
     documentPath: string
   ): Promise<SheetDocument | null> {
-    // El documento almacenado, no el resuelto con proxies: lo que se guarda no puede contener contenido ajeno.
-    const document = await this.documents.getDocument.executeRaw(
+    const document = await this.documents.getDocument.execute(
       nanobookId,
       documentPath
     );
@@ -52,8 +51,6 @@ export class DocumentModuleSpreadsheetDocuments
       tags: metadata.tags,
       draft: metadata.draft,
       position: document.getPosition(),
-      // Tal cual: aplanar un ref github/url a string lo convertiría en un ref local al guardar.
-      ref: metadata.ref,
     };
   }
 

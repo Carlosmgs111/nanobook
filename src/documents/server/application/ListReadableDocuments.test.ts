@@ -7,7 +7,6 @@ import type { ContentRepository } from "../domain/ports/ContentRepository";
 import { DocumentPasswordPolicy } from "../infraestructure/access/DocumentPasswordPolicy";
 import { GetAllDocuments } from "./GetAllDocuments";
 import { ListReadableDocuments } from "./ListReadableDocuments";
-import type { ProxyParser } from "./ProxyParser";
 
 function doc(id: string, secured: boolean, content: string) {
   const date = new Date("2026-01-01");
@@ -23,16 +22,15 @@ const nanobookPolicy: Policy = {
   },
 };
 
-function setup(raw: Document[], resolved: Document[] = raw, extraPolicies: Policy[] = [nanobookPolicy]) {
-  const repository = { list: vi.fn().mockResolvedValue(Result.ok(raw)) } as unknown as ContentRepository;
-  const proxyParser = { parseProxies: vi.fn().mockResolvedValue(resolved) } as unknown as ProxyParser;
+function setup(documents: Document[], extraPolicies: Policy[] = [nanobookPolicy]) {
+  const repository = { list: vi.fn().mockResolvedValue(Result.ok(documents)) } as unknown as ContentRepository;
   const accessRepository = {
     get: async (documentId: string) => Result.ok({ documentId, passwordHash: "hash", passwordVersion: 1 }),
   } as unknown as DocumentAccessRepository;
   const codec = { verify: () => false } as unknown as AccessGrantCodec;
   const authorizer = createAuthorizer([new DocumentPasswordPolicy(accessRepository, codec), ...extraPolicies]);
   const authorize = vi.spyOn(authorizer, "authorize");
-  return { list: new ListReadableDocuments(new GetAllDocuments(repository, proxyParser), authorizer), authorize };
+  return { list: new ListReadableDocuments(new GetAllDocuments(repository), authorizer), authorize };
 }
 
 describe("ListReadableDocuments", () => {
@@ -71,26 +69,15 @@ describe("ListReadableDocuments", () => {
     const privateNanobook: Policy = { appliesTo: ["document"], evaluate: async () => ({ effect: "deny", reason: "not-found" }) };
     const docs = [open(), secret()];
 
-    const result = await setup(docs, docs, [nanobookPolicy, privateNanobook]).list.execute("book", { userId: "owner" });
+    const result = await setup(docs, [nanobookPolicy, privateNanobook]).list.execute("book", { userId: "owner" });
 
     expect(result).toEqual([docs[0]]);
-  });
-
-  it("redacts when either link of a proxy is protected", async () => {
-    const protectedTarget = await setup([doc("p", false, "")], [doc("p", true, "# secreto")]).list.execute("book", { userId: "user" });
-    const protectedSource = await setup([doc("p", true, "")], [doc("p", false, "# destino")]).list.execute("book", { userId: "user" });
-
-    expect(protectedTarget[0].getContent()).toBe("");
-    expect(protectedSource[0].getContent()).toBe("");
   });
 
   it("returns an empty list when the repository fails", async () => {
     const repository = { list: vi.fn().mockResolvedValue(Result.fail(new Error("db"))) } as unknown as ContentRepository;
     const authorizer = createAuthorizer([nanobookPolicy]);
-    const list = new ListReadableDocuments(
-      new GetAllDocuments(repository, { parseProxies: vi.fn() } as unknown as ProxyParser),
-      authorizer,
-    );
+    const list = new ListReadableDocuments(new GetAllDocuments(repository), authorizer);
 
     expect(await list.execute("book", { userId: "user" })).toEqual([]);
   });

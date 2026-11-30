@@ -6,7 +6,7 @@ import { DocumentPasswordPolicy } from "./infraestructure/access/DocumentPasswor
 import { DocumentModule } from ".";
 
 vi.mock("../../shared/infrastructure/database/drizzleDatabase", () => ({ db: {} }));
-vi.mock("astro:env/server", () => ({ GITHUB_TOKEN: undefined, BETTER_AUTH_SECRET: undefined }));
+vi.mock("astro:env/server", () => ({ BETTER_AUTH_SECRET: undefined }));
 
 /** Hace de política del módulo dueño de un nanobook público: concede la lectura. */
 const publicReaders: Policy = {
@@ -53,7 +53,7 @@ describe("DocumentModule.create", () => {
     const decision = await authorization.authorize({
       subject: Subject.anonymous(),
       action: "read",
-      resource: { type: "document", id: "d1", nanobookId: "nb-1", attributes: { securedIds: ["d1"] } },
+      resource: { type: "document", id: "d1", nanobookId: "nb-1", attributes: { secured: true } },
     });
 
     expect(decision).toEqual({ effect: "challenge", kind: "password" });

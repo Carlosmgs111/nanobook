@@ -8,11 +8,6 @@
     const documentId = body?.dataset.documentId;
     if (!body || !documentId) return;
 
-    // Los proxies ya llegan resueltos desde el servidor. Una preview de
-    // sessionStorage puede pertenecer a una versión anterior del documento
-    // referenciado y ocultar temporalmente el contenido SSR correcto.
-    if (body.dataset.documentRef) return;
-
     // El servidor pinta los bloques de componentes con Astro (islas o solo servidor).
     // El HTML que guarda el editor lo genera el Worker, que no los produce (deja la
     // fence en texto), y puede venir incluso de otra versión del código: sustituir el
@@ -25,14 +20,6 @@
       true
     );
     if (!renderedResult.isSuccess) return;
-
-    const currentRef = body.dataset.documentRef ?? "";
-    const cachedRef = renderedResult.getValue().source.metadata.ref;
-    const normalizedCachedRef =
-      typeof cachedRef === "string"
-        ? cachedRef
-        : JSON.stringify(cachedRef ?? "");
-    if (normalizedCachedRef !== currentRef) return;
 
     body.innerHTML = renderedResult.getValue().rendered.Content;
     body.dataset.renderedFromEdition = "true";

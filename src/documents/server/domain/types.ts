@@ -1,4 +1,3 @@
-import type { Ref } from "./DocumentReference";
 import type { Heading } from "./Heading";
 
 export interface DocumentMetadata {
@@ -22,13 +21,6 @@ export interface DocumentMetadata {
   /** Declares an index document as the root of an independently navigable Nanobook. */
   nanobook?: boolean;
   position?: number;
-  ref?: Ref | string;
-}
-
-/** Contenido resuelto de un `ref`: sus metadatos y cuerpo. */
-export interface ContentEntry {
-  data: DocumentMetadata;
-  body?: string;
 }
 
 export interface Entry {
@@ -51,7 +43,6 @@ export interface Entry {
   rawFrontmatter: string;
   content: string;
   slug: string;
-  ref?: string;
   headings: Heading[];
   metadata: DocumentMetadata;
 }

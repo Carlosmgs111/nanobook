@@ -69,7 +69,6 @@ export class CreateDocument {
         draft: input.draft,
         tags: input.tags,
         cover: input.cover,
-        ref: input.ref,
       },
       input.content,
       undefined,

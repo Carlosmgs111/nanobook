@@ -14,34 +14,16 @@ function document(id: string, secured = true) {
 }
 
 describe("documentResource", () => {
-  it("construye el recurso con el id del documento almacenado y su nanobook", () => {
+  it("construye el recurso con el id del documento, su nanobook y su marca de protección", () => {
     expect(documentResource("nb-1", document("doc-1"))).toEqual({
       type: "document",
       id: "doc-1",
       nanobookId: "nb-1",
-      attributes: { securedIds: ["doc-1"] },
+      attributes: { secured: true },
     });
   });
 
-  it("incluye el destino protegido de un proxy abierto", () => {
-    const resource = documentResource("nb-1", document("proxy-1", false), document("target-1"));
-
-    expect(resource.id).toBe("proxy-1");
-    expect(resource.attributes?.securedIds).toEqual(["target-1"]);
-  });
-
-  it("incluye ambos eslabones protegidos sin repetir", () => {
-    expect(documentResource("nb-1", document("doc-1"), document("target-1")).attributes?.securedIds).toEqual([
-      "doc-1",
-      "target-1",
-    ]);
-    expect(documentResource("nb-1", document("doc-1"), document("doc-1")).attributes?.securedIds).toEqual(["doc-1"]);
-  });
-
-  it("devuelve una lista vacía si ningún eslabón está protegido", () => {
-    expect(documentResource("nb-1", document("doc-1", false)).attributes?.securedIds).toEqual([]);
-    expect(documentResource("nb-1", document("doc-1", false), document("doc-2", false)).attributes?.securedIds).toEqual(
-      [],
-    );
+  it("marca como no protegido un documento abierto", () => {
+    expect(documentResource("nb-1", document("doc-1", false)).attributes).toEqual({ secured: false });
   });
 });

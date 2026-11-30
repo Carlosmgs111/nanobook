@@ -35,23 +35,22 @@ export type ReadDocumentResult =
  */
 export class ReadDocument {
   constructor(
-    private readonly getDocument: Pick<GetDocument, "executeChain">,
+    private readonly getDocument: Pick<GetDocument, "execute">,
     private readonly authorizer: Authorizer,
   ) {}
 
   async execute({ nanobookId, path, viewer }: ReadDocumentInput): Promise<ReadDocumentResult> {
-    const chain = await this.getDocument.executeChain(nanobookId, path);
-    if (!chain) return { kind: "not-found" };
+    const document = await this.getDocument.execute(nanobookId, path);
+    if (!document) return { kind: "not-found" };
 
     const access = await authorizeDocumentRead(
       this.authorizer,
       Subject.of(viewer.userId, viewer.grantFor),
       nanobookId,
-      chain.raw,
-      chain.resolved,
+      document,
     );
-    if (access === "open" || access === "protected") return { kind: "allowed", document: chain.resolved, via: access };
-    if (access === "challenge") return { kind: "challenge", method: "password", document: chain.raw.redacted() };
+    if (access === "open" || access === "protected") return { kind: "allowed", document, via: access };
+    if (access === "challenge") return { kind: "challenge", method: "password", document: document.redacted() };
     return { kind: "not-found" };
   }
 }

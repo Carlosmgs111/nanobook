@@ -1,5 +1,3 @@
-import type { Ref } from "../../domain/DocumentReference";
-
 export interface CreateDocumentRequest {
   id: string;
   path: string;
@@ -11,5 +9,4 @@ export interface CreateDocumentRequest {
   tags?: string[];
   draft?: boolean;
   position?: number;
-  ref?: Ref | string;
 }

@@ -63,7 +63,6 @@ export interface NavigationGraphSnapshot {
 export type DependencyKind =
   | "parent-child"
   | "sibling-order"
-  | "proxy-target"
   | "internal-link";
 
 export interface DependencyEdge {

@@ -9,17 +9,13 @@ export class HandleEditorChange {
 
   async execute(
     base: SerializedEntry,
-    fullContent: string,
-    preserveSourceBody = false
+    fullContent: string
   ): Promise<Result<EditionRenderError, SerializedEntry>> {
     const buildResult = this.contentParser.parse(base, fullContent);
     if (!buildResult.isSuccess) {
       return Result.fail(buildResult.getError());
     }
-    const parsed = buildResult.getValue();
-    const staged = preserveSourceBody
-      ? { ...parsed, content: base.content }
-      : parsed;
+    const staged = buildResult.getValue();
     const documentId = staged.documentId;
     const saveResult = this.storage.saveStagedDocument(documentId, staged);
     if (!saveResult.isSuccess) return Result.fail(saveResult.getError());

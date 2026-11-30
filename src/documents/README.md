@@ -7,7 +7,7 @@
 ## Qué hace
 - **Servidor.** Es dueño del agregado `Document` (identidad estable, ruta mutable, revisión, frontmatter) y de su persistencia SQL con concurrencia optimista (`DrizzleContentRepository`).
 - Casos de uso de escritura (`CreateDocument`, `UpdateDocument`, `DeleteDocument`): cada uno exige permiso `write` vía `Authorizer`, fija en el servidor identidad, dueño y auditoría, y publica eventos `document.*`.
-- Casos de uso de lectura (`GetDocument`, `GetAllDocuments`, `ReadDocument`, `ListReadableDocuments`): resuelven documentos proxy (`ref`) y aplican la protección por contraseña en un único punto (`ReadDocument`).
+- Casos de uso de lectura (`GetDocument`, `GetAllDocuments`, `ReadDocument`, `ListReadableDocuments`): leen los documentos almacenados y aplican la protección por contraseña en un único punto (`ReadDocument`).
 - Casos de uso de agente (`ListDocumentsForActor`, `ReadDocumentForActor`): autorizan `read` sobre el nanobook y leen con la identidad de un actor delegado (sin grants de contraseña); un documento protegido se trata como acceso prohibido. `registerDocumentAgentTools` registra con ellos y con `CreateDocument`/`UpdateDocument` las herramientas `list_documents`, `get_document`, `create_document` y `update_document` mediante el `RegisterTools` recibido.
 - Protección por contraseña de documentos: `DocumentPasswordAdmin` (`set`/`clear`), `UnlockDocument` (scrypt, grants firmados con HMAC en cookie, límite de intentos) más la política `DocumentPasswordPolicy`.
 - Caché de fuentes de documento por nanobook, invalidada por eventos (en memoria o Runtime Cache de Vercel).
@@ -26,12 +26,11 @@ documents/
       types.ts, errors.ts, hash.ts, Heading.ts
       events/                   # DocumentCreated / Updated / Deleted
       ports/                    # ContentRepository, DocumentParser
-      reference/types.ts        # ReferenceResolver (puerto de los `ref`)
       access/                   # AccessGrantPolicy, puertos de acceso (ports.ts)
     application/
       Create/Update/DeleteDocument, GetDocument, GetAllDocuments, ReadDocument, ListReadableDocuments
       agents/                   # ListDocumentsForActor, ReadDocumentForActor (lecturas autorizadas de un actor delegado)
-      ProxyParser.ts, DocumentSourceCache.ts (puerto), publishAll.ts
+      DocumentSourceCache.ts (puerto), publishAll.ts
       access/                   # documentAccess (guardas de lectura y escritura), DocumentPasswordAdmin, UnlockDocument
       dto/                      # DocumentInput, Create/UpdateDocumentRequest, SerializedEntry
       event-handlers/           # InvalidateDocumentSourceCache
@@ -42,7 +41,6 @@ documents/
       agents/registerDocumentAgentTools.ts  # define las herramientas de agente y traduce sus errores (documentToolErrors.ts)
       cache/                    # InMemory/Vercel DocumentSourceCache + createDocumentSourceCache
       parse/                    # UnifiedDocumentParser (headings h2-h3), FrontmatterParser
-      reference/                # Internal / LocalFile / GitHub ReferenceResolver
       rest/                     # controladores HTTP, GrantCookie, utils, mappers/toDocumentInput
   browser/
     index.ts                    # EditionModule (compositor) + export de DocumentChanged
@@ -59,7 +57,7 @@ documents/
 
 **Capas del servidor**
 - **domain:** `Document` valida `path`/`id`, exige que `nanobook: true` solo vaya en un índice, y genera el frontmatter inicial. `DocumentPath` distingue ruta interna (`a/index`) de pública (`a`) y resuelve enlaces relativos. `DocumentId` es un UUID por defecto. `DocumentSnapshot` serializa/deserializa para la caché. Errores tipados en `errors.ts` (`DocumentAlreadyExistsError`, `DocumentRevisionConflictError`, `ParentNotFoundError`, etc.).
-- **application:** un caso de uso por clase con `execute(...)` que devuelve `Result`. `UpdateDocument` arrastra a los descendientes cuando se renombra un índice y solo el documento editado lleva `expectedRevision`. `DeleteDocument` borra el subárbol solo si el documento es un índice. `ProxyParser` sustituye el contenido de los documentos con `ref` por el del destino, conservando posición, dueño, `nanobook` y `ref` del origen y heredando `secured` del destino (no soporta `ref` encadenados).
+- **application:** un caso de uso por clase con `execute(...)` que devuelve `Result`. `UpdateDocument` arrastra a los descendientes cuando se renombra un índice y solo el documento editado lleva `expectedRevision`. `DeleteDocument` borra el subárbol solo si el documento es un índice.
 - **infraestructure:** persistencia Drizzle/libSQL con borrado lógico (`deletedAt`), índices únicos sobre rutas vivas y transacciones para `updateMany`/`deleteMany`.
 
 **Puertos y adaptadores (servidor)**
@@ -67,7 +65,6 @@ documents/
 |---|---|
 | `ContentRepository` | `DrizzleContentRepository` |
 | `DocumentParser` | `UnifiedDocumentParser` (remark; headings h2-h3) |
-| `ReferenceResolver` | `InternalReferenceResolver`, `LocalFileReferenceResolver`, `GitHubReferenceResolver` (solo si hay `GITHUB_TOKEN`) |
 | `DocumentSourceCache` | `InMemoryDocumentSourceCache`, `VercelDocumentSourceCache` (según `VERCEL === "1"`) |
 | `DocumentAccessRepository` | `DrizzleDocumentAccessRepository` |
 | `PasswordHasher` | `ScryptPasswordHasher` (`scrypt$N$r$p$salt$hash`) |
@@ -139,7 +136,7 @@ Flujo del editor en el navegador: `InitializeEditor` → `HandleEditorChange` (p
 - **Escritura:** `CreateDocument`, `UpdateDocument`, `DeleteDocument` y `DocumentPasswordAdmin` llaman a `requireDocumentWrite` (`application/access/documentAccess.ts`, que pide `write` sobre `{ type: "document", nanobookId }`) antes de tocar nada. El controlador solo valida ruta y sesión (401); el permiso lo decide el caso de uso.
 - **Campos controlados por el servidor:** `id`, `author`, `ownerId`, `createdAt`, `updatedAt`, `secured` nunca se aceptan del cliente (`toDocumentInput`, `UpdateDocument`, `PROTECTED_FRONTMATTER_FIELDS` en el editor).
 - **Concurrencia:** `expectedRevision` → `DocumentRevisionConflictError` → HTTP 409 con `expectedRevision`/`actualRevision`.
-- **Lectura protegida:** `ReadDocument`/`ListReadableDocuments` deciden con `authorizeDocumentRead` (`documentAccess.ts`), que calcula la cadena de documentos `secured` (original y proxy resuelto) con `documentResource` y consulta `authorizer.authorize` solo si hay alguno (`open` / `protected` / `challenge` / `denied`). `ListReadableDocuments` lista a través de `GetAllDocuments.executeChain`. `DocumentPasswordPolicy` **solo restringe** (`abstain`/`challenge`/`deny`, nunca `allow`): el escritor del nanobook queda exento y cada eslabón exige su propio grant. Sin desafío posible, el documento sale redactado (`Document.redacted()`: sin cuerpo ni descripción); los agentes (`ReadDocumentForActor`) lo reciben como acceso prohibido.
+- **Lectura protegida:** `ReadDocument`/`ListReadableDocuments` deciden con `authorizeDocumentRead` (`documentAccess.ts`), que consulta `authorizer.authorize` solo si el documento es `secured`, con el recurso que construye `documentResource` (`attributes.secured`) (`open` / `protected` / `challenge` / `denied`). `DocumentPasswordPolicy` **solo restringe** (`abstain`/`challenge`/`deny`, nunca `allow`): el escritor del nanobook queda exento y el lector necesita un grant válido para ese documento. Sin desafío posible, el documento sale redactado (`Document.redacted()`: sin cuerpo ni descripción); los agentes (`ReadDocumentForActor`) lo reciben como acceso prohibido.
 - **Contraseñas y grants:** scrypt con sal; contraseña de 8 a 128 caracteres; `passwordVersion` se incrementa al fijar o quitar y revoca grants previos; grant HMAC con TTL de 12 h; cookie `HttpOnly; SameSite=Lax` (`Secure` en Vercel); límite de 5 fallos por documento y cliente en 15 min (429 + `Retry-After`), con `clientKey` derivado por hash de la IP.
 - Detalle y limitaciones: ver `arquitectura/proteccion-lectura-escritura-documentos`.
 
@@ -148,4 +145,4 @@ Flujo del editor en el navegador: `InitializeEditor` → `HandleEditorChange` (p
 - Ejecutar: `npx vitest run src/documents` (suite completa: `npm test`, que incluye la config Astro).
 
 ## Decisiones y límites conocidos
-- **Pendientes conocidos:** `UnifiedMarkdownRenderer` tiene un `TODO` para extraer headings del preview (TOC); los `ref` encadenados no se resuelven; `GetAllDocuments` devuelve `[]` ante un fallo del repositorio (error silenciado); la cookie del grant tiene `Path=/n`, por lo que solo viaja a rutas bajo `/n`.
+- **Pendientes conocidos:** `UnifiedMarkdownRenderer` tiene un `TODO` para extraer headings del preview (TOC); `GetAllDocuments` devuelve `[]` ante un fallo del repositorio (error silenciado); la cookie del grant tiene `Path=/n`, por lo que solo viaja a rutas bajo `/n`.

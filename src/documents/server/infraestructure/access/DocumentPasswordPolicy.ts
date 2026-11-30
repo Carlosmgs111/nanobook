@@ -17,20 +17,17 @@ export class DocumentPasswordPolicy implements Policy {
   async evaluate(request: AccessRequest, authorize: Authorize): Promise<Decision> {
     if (request.action !== "read") return { effect: "abstain" };
 
-    const securedIds = request.resource.attributes?.securedIds;
-    if (!Array.isArray(securedIds) || !securedIds.every((id): id is string => typeof id === "string")) {
-      return { effect: "deny", reason: "forbidden" };
-    }
-    if (securedIds.length === 0) return { effect: "abstain" };
+    // Un recurso sin la marca calculada por el servidor nunca se lee.
+    const secured = request.resource.attributes?.secured;
+    if (typeof secured !== "boolean") return { effect: "deny", reason: "forbidden" };
+    if (!secured) return { effect: "abstain" };
 
     // El escritor del nanobook no necesita contraseña.
     if ((await authorize({ ...request, action: "write" })).effect === "allow") return { effect: "abstain" };
 
-    // Cada eslabón protegido de la cadena exige su propio grant válido.
-    for (const documentId of securedIds) {
-      if (!(await this.hasValidGrant(documentId, request.subject.grantFor(documentId)))) {
-        return { effect: "challenge", kind: "password" };
-      }
+    const documentId = request.resource.id;
+    if (!(await this.hasValidGrant(documentId, request.subject.grantFor(documentId)))) {
+      return { effect: "challenge", kind: "password" };
     }
     return { effect: "abstain" };
   }

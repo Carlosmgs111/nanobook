@@ -1,5 +1,3 @@
-import type { Ref } from "../../domain/DocumentReference";
-
 export interface DocumentInput {
   id?: string;
   expectedRevision?: number;
@@ -12,5 +10,4 @@ export interface DocumentInput {
   tags?: string[];
   draft?: boolean;
   position?: number;
-  ref?: Ref | string;
 }

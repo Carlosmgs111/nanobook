@@ -34,7 +34,7 @@ function setup(options: { hashes?: Record<string, string | null>; doc?: Document
   } satisfies UnlockAttemptLimiter;
   const doc = options.doc === undefined ? document("doc-1") : options.doc;
   const unlock = new UnlockDocument(
-    { executeChain: vi.fn().mockResolvedValue(doc ? { raw: doc, resolved: doc } : null) } as never,
+    { execute: vi.fn().mockResolvedValue(doc) } as never,
     { get: async (id) => Result.ok(records.get(id) ?? null), setPasswordHash: vi.fn() },
     { hash: async (password) => `hash:${password}`, verify: async (password, stored) => stored === `hash:${password}` },
     limiter,

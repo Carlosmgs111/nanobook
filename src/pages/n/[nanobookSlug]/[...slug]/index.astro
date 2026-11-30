@@ -19,13 +19,11 @@ if (access instanceof Response) return access;
 const { nanobook, user } = access;
 const nanobookId = nanobook.getId();
 const slug = Astro.params.slug || "index";
-const documentModule = app.nanobookModule.documentModule;
-
-const read = await documentModule.readDocument.execute({
+const read = await app.nanobookModule.documentModule.readDocument.execute({
   nanobookId,
   path: slug,
   viewer: {
-    // Public nanobooks skip the session read; it is resolved only when a link is protected.
+    // Public nanobooks skip the session read; it is resolved only when the document is protected.
     userId: async () =>
       user?.id ?? (await app.authServerModule.getSession(Astro.request, Astro.response.headers))?.id,
     grantFor: grantsFromCookieHeader(Astro.request.headers.get("cookie")),

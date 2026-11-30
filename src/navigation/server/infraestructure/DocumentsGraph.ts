@@ -189,19 +189,6 @@ export class DocumentsGraph {
         }
       }
 
-      // proxy-target
-      const reference = document.getReference();
-      const proxyTarget = reference
-        ? this.pathMap.get(reference.getValue())
-        : undefined;
-      if (proxyTarget) {
-        this.addEdge(
-          document.getDocumentId().getValue(),
-          proxyTarget.id,
-          "proxy-target"
-        );
-      }
-
       // internal-link
       const linkTargets = document
         .getDocumentPath()

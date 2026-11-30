@@ -50,13 +50,4 @@ describe("flujo del editor", () => {
 
     expect(initialize.execute(serverVersion).getValue()).toEqual(serverVersion);
   });
-
-  it("en documentos proxy solo se edita el frontmatter y se conserva el cuerpo origen", async () => {
-    const { change } = setup();
-    const base = buildSerializedEntry({ content: "cuerpo origen", metadata: { ref: "/README.md" } as never });
-
-    const result = await change.execute(base, '---\ntitle: "Proxy"\n---\n', true);
-
-    expect(result.getValue()).toMatchObject({ title: "Proxy", content: "cuerpo origen" });
-  });
 });

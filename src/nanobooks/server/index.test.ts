@@ -6,7 +6,7 @@ import { NanobookAccessPolicy } from "./infraestructure/access/NanobookAccessPol
 import { NanobookModule } from ".";
 
 vi.mock("../../shared/infrastructure/database/drizzleDatabase", () => ({ db: {} }));
-vi.mock("astro:env/server", () => ({ GITHUB_TOKEN: undefined, BETTER_AUTH_SECRET: undefined }));
+vi.mock("astro:env/server", () => ({ BETTER_AUTH_SECRET: undefined }));
 
 const fakeRegistry = () => {
   const names: string[] = [];

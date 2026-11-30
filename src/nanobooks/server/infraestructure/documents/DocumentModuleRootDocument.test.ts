@@ -16,23 +16,23 @@ function createNanobook(): Nanobook {
 }
 
 function setup(options: { rootExists?: boolean } = {}) {
-  const executeRaw = vi.fn(async () => (options.rootExists ? {} : null));
+  const findRoot = vi.fn(async () => (options.rootExists ? {} : null));
   const execute = vi.fn(async () => Result.ok({}));
   const documentModule = {
-    getDocument: { executeRaw },
+    getDocument: { execute: findRoot },
     createDocument: { execute },
   } as any;
-  return { executeRaw, execute, adapter: new DocumentModuleRootDocument(documentModule) };
+  return { findRoot, execute, adapter: new DocumentModuleRootDocument(documentModule) };
 }
 
 describe("DocumentModuleRootDocument", () => {
   it("creates the root document when it does not exist", async () => {
-    const { adapter, executeRaw, execute } = setup();
+    const { adapter, findRoot, execute } = setup();
 
     const result = await adapter.ensure(createNanobook());
 
     expect(result.isSuccess).toBe(true);
-    expect(executeRaw).toHaveBeenCalledWith("nb-1", "index");
+    expect(findRoot).toHaveBeenCalledWith("nb-1", "index");
     expect(execute).toHaveBeenCalledWith(
       "nb-1",
       {
@@ -67,9 +67,9 @@ describe("DocumentModuleRootDocument", () => {
     expect(result.getError()).toBe(failure);
   });
 
-  it("turns an executeRaw exception into a failure", async () => {
-    const { adapter, executeRaw, execute } = setup();
-    executeRaw.mockRejectedValueOnce(new Error("boom"));
+  it("turns a root lookup exception into a failure", async () => {
+    const { adapter, findRoot, execute } = setup();
+    findRoot.mockRejectedValueOnce(new Error("boom"));
 
     const result = await adapter.ensure(createNanobook());
 

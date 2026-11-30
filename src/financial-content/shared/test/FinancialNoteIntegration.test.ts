@@ -4,7 +4,6 @@ import { Application } from "../../../application/server/Application";
 import { UnifiedMarkdownRenderer as PreviewRenderer } from "../../../documents/browser/infraestructure/renderer/UnifiedMarkdownRenderer";
 
 vi.mock("astro:env/server", () => ({
-  GITHUB_TOKEN: undefined,
   GITHUB_OAUTH_CLIENT_ID: undefined,
   GITHUB_OAUTH_CLIENT_SECRET: undefined,
   BETTER_AUTH_URL: undefined,

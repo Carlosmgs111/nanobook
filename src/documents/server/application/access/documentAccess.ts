@@ -29,61 +29,40 @@ export function requireDocumentWrite(
   });
 }
 
-/** Los eslabones protegidos de una cadena, sin repetir. */
-export function securedDocuments(documents: Array<Document | null | undefined>): Document[] {
-  const seen = new Set<string>();
-  const secured: Document[] = [];
-  for (const document of documents) {
-    if (!document || document.getMetadata().secured !== true) continue;
-    const id = document.getDocumentId().getValue();
-    if (seen.has(id)) continue;
-    seen.add(id);
-    secured.push(document);
-  }
-  return secured;
-}
-
-/**
- * Única forma de construir el recurso de lectura de un documento. Calcula en el servidor la
- * cadena de enlaces protegidos (el documento almacenado y, si difiere, el resuelto), de modo que
- * ningún llamador puede olvidar el destino de un proxy.
- */
-export function documentResource(nanobookId: string, raw: Document, resolved: Document = raw): Resource {
+/** Única forma de construir el recurso de lectura de un documento; `secured` se calcula en el servidor. */
+export function documentResource(nanobookId: string, document: Document): Resource {
   return {
     type: "document",
-    id: raw.getDocumentId().getValue(),
+    id: document.getDocumentId().getValue(),
     nanobookId,
-    attributes: {
-      securedIds: securedDocuments([raw, resolved]).map((document) => document.getDocumentId().getValue()),
-    },
+    attributes: { secured: document.getMetadata().secured === true },
   };
 }
 
 /**
- * - `open`: ningún eslabón protegido; no se consulta al `Authorizer`.
- * - `protected`: hay eslabones protegidos y el lector los supera.
- * - `challenge`: el lector puede superarlos presentando una contraseña.
+ * - `open`: el documento no está protegido; no se consulta al `Authorizer`.
+ * - `protected`: está protegido y el lector supera la protección.
+ * - `challenge`: el lector puede superarla presentando una contraseña.
  * - `denied`: no puede leerlo.
  */
 export type DocumentReadAccess = "open" | "protected" | "challenge" | "denied";
 
 /**
- * Decide la lectura de un documento (almacenado y resuelto). No autoriza el acceso al nanobook
- * para los documentos abiertos: eso lo hace el llamador. Puede lanzar `AccessCheckFailedError`.
+ * Decide la lectura de un documento. No autoriza el acceso al nanobook para los documentos
+ * abiertos: eso lo hace el llamador. Puede lanzar `AccessCheckFailedError`.
  */
 export async function authorizeDocumentRead(
   authorizer: Authorizer,
   subject: Subject,
   nanobookId: string,
-  raw: Document,
-  resolved: Document,
+  document: Document,
 ): Promise<DocumentReadAccess> {
-  if (securedDocuments([raw, resolved]).length === 0) return "open";
+  if (document.getMetadata().secured !== true) return "open";
 
   const decision = await authorizer.authorize({
     subject,
     action: "read",
-    resource: documentResource(nanobookId, raw, resolved),
+    resource: documentResource(nanobookId, document),
   });
   if (decision.effect === "allow") return "protected";
   return decision.effect === "challenge" ? "challenge" : "denied";

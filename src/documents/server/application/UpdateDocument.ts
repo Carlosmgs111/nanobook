@@ -57,7 +57,6 @@ export class UpdateDocument {
         tags: input.tags,
         draft: input.draft,
         position: input.position,
-        ref: input.ref,
         // Identidad, auditoría y protección son del servidor: el cliente no las cambia.
         id: documentId,
         author: existingMetadata.author,

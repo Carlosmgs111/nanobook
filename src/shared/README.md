@@ -34,7 +34,6 @@ src/shared/
     capabilities/RouteProtector.ts  # Interfaz protect(handler: APIRoute): APIRoute
     http/BrowserMutationOriginGuard.ts  # rejectCrossOriginBrowserMutation, UNSAFE_HTTP_METHODS
     http/ServerTiming.ts            # formatServerTiming, appendServerTiming
-  github/api.ts                     # fetchFileContent({ owner, repo, branch, path, token? }): API con token, raw.githubusercontent.com sin token
   theme/ThemeReference.ts           # ThemeReference (official | custom) + guarda isThemeReference
   utils/
     debounce.ts                     # debounce(callback, delay)
@@ -73,7 +72,6 @@ src/shared/
 | `server/agents` | `agents` (la consume), `nanobooks`, `documents` y `financial-content` (definen herramientas), `application/server` |
 | `server/capabilities` | `application/server`, `auth` (implementa), `profiles`, `theme` |
 | `server/http` | `middleware.ts`, `pages/n/.../index.astro`, `documents/browser/ui/pages` |
-| `github/api` | `documents/server/infraestructure/reference/GitHubReferenceResolver` |
 | `theme/ThemeReference` | `theme`, `nanobooks` |
 | `utils/debounce`, `utils/scroll-spy` | `documents/browser/ui/components` (editor, `TableOfContents`) |
 | `utils/documentPath` | Sin importadores en `src/` (solo mencionados en documentación) |
@@ -88,12 +86,11 @@ src/shared/
 - `RouteProtector` es el único contrato de autenticación de rutas; el módulo `shared` no decide acceso ni importa `authorization`.
 - `BrowserMutationOriginGuard` mitiga CSRF: rechaza con 403 mutaciones `POST/PUT/PATCH/DELETE` con `Sec-Fetch-Site` no `same-origin` u `Origin` distinto del confiable.
 - `createDatabase` no expone credenciales; `getDatabaseOptions` impide un `DATABASE_URL` local en Vercel.
-- `github/api.ts` usa `Authorization: Bearer` solo si hay token.
 
 ## Pruebas
 - Junto al código: `infrastructure/database/createDatabase.test.ts`, `infrastructure/database/databaseConfig.test.ts`, `server/http/BrowserMutationOriginGuard.test.ts`, `server/http/ServerTiming.test.ts`.
 - Ejecutar: `npx vitest run src/shared`. `Result`, buses, `github`, `utils` y `ThemeReference` no tienen pruebas propias en esta carpeta.
 
 ## Decisiones y límites conocidos
-- Persistencia: el contenido vive en SQL (libSQL); GitHub solo lo usa `GitHubReferenceResolver` para documentos con `ref`. `utils/documentPath.ts` no tiene importadores en `src/` (posible código muerto).
+- Persistencia: el contenido vive en SQL (libSQL). `utils/documentPath.ts` no tiene importadores en `src/` (posible código muerto).
 - Diferencia de comportamiento: `InMemoryEventBus` agrega todos los fallos en un único `EventBusError`; `EventTargetEventBus` devuelve solo el primer resultado fallido.

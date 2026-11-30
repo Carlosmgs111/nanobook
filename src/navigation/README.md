@@ -8,7 +8,7 @@
 - Construye un `DocumentsGraph` por `nanobookId` a partir de `documents.getAllDocuments` (árbol padre/hijo ordenado por `position` y título, más aristas de dependencia).
 - Cachea el grafo por nanobook (memoria local o Runtime Cache de Vercel) y lo refresca al recibir `DocumentCreated`, `DocumentUpdated` o `DocumentDeleted`.
 - Entrega un `NavigationService` por petición con `getHref`, `getBreadcrumbs`, `getSidebarEntries`, `getParentEntry`, `getImmediateChildren`, `getDocumentIdByPath` y `getInvalidatedIds`.
-- Calcula la invalidación en cascada por el grafo (tipos de arista `parent-child`, `sibling-order`, `proxy-target`, `internal-link`).
+- Calcula la invalidación en cascada por el grafo (tipos de arista `parent-child`, `sibling-order`, `internal-link`).
 - Oculta datos descriptivos de documentos protegidos para quien no puede escribir (`restrictSecuredNavigation`).
 - Aporta la UI: `SidebarNav`, `Breadcrumb` e `IndexList`/`DocumentIndex`, y el contrato `NavigationContext`.
 - NO hace: persistir documentos, decidir acceso (no usa `authorization`), renderizar Markdown ni la tabla de contenidos (el TOC vive en `documents/browser/ui/components/TableOfContents/`).

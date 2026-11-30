@@ -8,7 +8,7 @@ export class DocumentModuleRootDocument implements NanobookRootDocument {
 
   async ensure(nanobook: Nanobook): Promise<Result<Error, void>> {
     try {
-      const root = await this.documentModule.getDocument.executeRaw(
+      const root = await this.documentModule.getDocument.execute(
         nanobook.getId(),
         "index",
       );

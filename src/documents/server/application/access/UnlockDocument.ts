@@ -13,7 +13,6 @@ import {
   type DocumentRepositoryError,
 } from "../../domain/errors";
 import type { GetDocument } from "../GetDocument";
-import { securedDocuments } from "./documentAccess";
 
 export interface UnlockDocumentInput {
   nanobookId: string;
@@ -37,7 +36,7 @@ export type UnlockDocumentError =
 
 export class UnlockDocument {
   constructor(
-    private readonly getDocument: Pick<GetDocument, "executeChain">,
+    private readonly getDocument: Pick<GetDocument, "execute">,
     private readonly accessRepository: DocumentAccessRepository,
     private readonly hasher: PasswordHasher,
     private readonly limiter: UnlockAttemptLimiter,
@@ -47,13 +46,14 @@ export class UnlockDocument {
   ) {}
 
   async execute(input: UnlockDocumentInput): Promise<Result<UnlockDocumentError, UnlockGrant>> {
-    const found = await this.getDocument.executeChain(input.nanobookId, input.documentPath);
-    const chain = securedDocuments(found ? [found.raw, found.resolved] : []);
-    if (!found || chain.length === 0) return Result.fail(new DocumentNotFoundError(input.documentPath));
+    const document = await this.getDocument.execute(input.nanobookId, input.documentPath);
+    if (!document || document.getMetadata().secured !== true) {
+      return Result.fail(new DocumentNotFoundError(input.documentPath));
+    }
 
     const now = this.clock();
-    // Los intentos se cuentan contra el documento pedido, no contra el eslabón.
-    const limiterId = found.raw.getDocumentId().getValue();
+    const documentId = document.getDocumentId().getValue();
+    const limiterId = documentId;
 
     const status = await this.limiter.check(limiterId, input.clientKey, now);
     if (!status.isSuccess) return Result.fail(status.getError());
@@ -61,27 +61,23 @@ export class UnlockDocument {
       return Result.fail(new DocumentUnlockRateLimitedError(status.getValue().retryAfterSeconds));
     }
 
-    for (const document of chain) {
-      const documentId = document.getDocumentId().getValue();
-      const stored = await this.accessRepository.get(documentId);
-      if (!stored.isSuccess) return Result.fail(stored.getError());
-      const record = stored.getValue();
-      if (!record || record.passwordHash === null) continue;
+    const stored = await this.accessRepository.get(documentId);
+    if (!stored.isSuccess) return Result.fail(stored.getError());
+    const record = stored.getValue();
 
-      if (await this.hasher.verify(input.password, record.passwordHash)) {
-        await this.limiter.reset(limiterId, input.clientKey);
-        const token = this.codec.issue({
-          documentId,
-          passwordVersion: record.passwordVersion,
-          now,
-          ttlSeconds: this.policy.ttlSeconds,
-        });
-        return Result.ok({
-          documentId,
-          token,
-          maxAgeSeconds: this.policy.ttlSeconds,
-        });
-      }
+    if (record && record.passwordHash !== null && (await this.hasher.verify(input.password, record.passwordHash))) {
+      await this.limiter.reset(limiterId, input.clientKey);
+      const token = this.codec.issue({
+        documentId,
+        passwordVersion: record.passwordVersion,
+        now,
+        ttlSeconds: this.policy.ttlSeconds,
+      });
+      return Result.ok({
+        documentId,
+        token,
+        maxAgeSeconds: this.policy.ttlSeconds,
+      });
     }
 
     const recorded = await this.limiter.recordFailure(limiterId, input.clientKey, now);

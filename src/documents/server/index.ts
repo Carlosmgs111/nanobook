@@ -1,4 +1,4 @@
-import { BETTER_AUTH_SECRET, GITHUB_TOKEN } from "astro:env/server";
+import { BETTER_AUTH_SECRET } from "astro:env/server";
 import type { EventBus } from "../../shared/domain/bus/EventBus";
 import { db } from "../../shared/infrastructure/database/drizzleDatabase";
 import type { Authorization } from "../../authorization/server";
@@ -16,23 +16,18 @@ import { DeleteDocument } from "./application/DeleteDocument";
 import { GetAllDocuments } from "./application/GetAllDocuments";
 import { GetDocument } from "./application/GetDocument";
 import { ListReadableDocuments } from "./application/ListReadableDocuments";
-import { ProxyParser } from "./application/ProxyParser";
 import { ReadDocument } from "./application/ReadDocument";
 import { UpdateDocument } from "./application/UpdateDocument";
 import { DEFAULT_ACCESS_GRANT_POLICY } from "./domain/access/AccessGrantPolicy";
 import { DocumentCreated } from "./domain/events/DocumentCreated";
 import { DocumentDeleted } from "./domain/events/DocumentDeleted";
 import { DocumentUpdated } from "./domain/events/DocumentUpdated";
-import type { ReferenceResolver } from "./domain/reference/types";
 import { DrizzleDocumentAccessRepository } from "./infraestructure/access/DrizzleDocumentAccessRepository";
 import { DrizzleUnlockAttemptLimiter } from "./infraestructure/access/DrizzleUnlockAttemptLimiter";
 import { HmacAccessGrantCodec } from "./infraestructure/access/HmacAccessGrantCodec";
 import { ScryptPasswordHasher } from "./infraestructure/access/ScryptPasswordHasher";
 import { createDocumentSourceCache } from "./infraestructure/cache/createDocumentSourceCache";
 import { UnifiedDocumentParser } from "./infraestructure/parse/DocumentParser";
-import { GitHubReferenceResolver } from "./infraestructure/reference/GitHubReferenceResolver";
-import { InternalReferenceResolver } from "./infraestructure/reference/InternalReferenceResolver";
-import { LocalFileReferenceResolver } from "./infraestructure/reference/LocalFileReferenceResolver";
 import { DrizzleContentRepository } from "./infraestructure/repository/DrizzleContentRepository";
 import { CreateDocumentController } from "./infraestructure/rest/CreateDocumentController";
 import { DeleteDocumentController } from "./infraestructure/rest/DeleteDocumentController";
@@ -82,11 +77,7 @@ export class DocumentModule {
     agentTools: RegisterTools,
     agentGuides: RegisterGuides,
   ) {
-    // Persistencia y resolución de referencias entre documentos.
     const contentRepository = new DrizzleContentRepository(db, new UnifiedDocumentParser());
-    const referenceResolvers: ReferenceResolver[] = [new InternalReferenceResolver(contentRepository), new LocalFileReferenceResolver()];
-    if (GITHUB_TOKEN) referenceResolvers.push(new GitHubReferenceResolver());
-    const proxyParser = new ProxyParser(referenceResolvers);
 
     // Escritura: cada caso de uso exige permiso de escritura sobre el nanobook.
     const createDocument = new CreateDocument(contentRepository, eventBus, authorization);
@@ -95,8 +86,8 @@ export class DocumentModule {
 
     // Lectura sin protección, con la caché de fuentes invalidada por los eventos de documento.
     const sourceCache = createDocumentSourceCache();
-    const getAllDocuments = new GetAllDocuments(contentRepository, proxyParser);
-    const getDocument = new GetDocument(contentRepository, proxyParser, sourceCache);
+    const getAllDocuments = new GetAllDocuments(contentRepository);
+    const getDocument = new GetDocument(contentRepository, sourceCache);
     const invalidateSourceCache = new InvalidateDocumentSourceCache(sourceCache);
     for (const event of [DocumentCreated, DocumentUpdated, DocumentDeleted]) {
       eventBus.subscribe(event, invalidateSourceCache);

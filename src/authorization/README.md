@@ -56,7 +56,7 @@ authorization/server/
 | Política | Módulo / ruta | `appliesTo` | Rol |
 | --- | --- | --- | --- |
 | `NanobookAccessPolicy` | `nanobooks/server/infraestructure/access/` | `nanobook`, `document` | Dueño y visibilidad, leídos siempre del repositorio (nunca de `attributes`). Única que concede (`allow`). Anónimo que escribe: `deny(unauthenticated)` antes de comprobar existencia; ajeno sobre privado/inexistente: `deny(not-found)`; sobre público: `deny(forbidden)`. |
-| `DocumentPasswordPolicy` | `documents/server/infraestructure/access/` | `document` | Solo restringe lecturas: nunca devuelve `allow`; `abstain` o `challenge(password)` si algún eslabón protegido (`attributes.securedIds`) no tiene grant válido. El escritor del nanobook no necesita contraseña (consulta `authorize` con `write`). |
+| `DocumentPasswordPolicy` | `documents/server/infraestructure/access/` | `document` | Solo restringe lecturas: nunca devuelve `allow`; `abstain` o `challenge(password)` si el documento está protegido (`attributes.secured`) y el lector no tiene grant válido; `deny` si falta la marca. El escritor del nanobook no necesita contraseña (consulta `authorize` con `write`). |
 
 ## Dependencias
 - **Depende de:** `shared/domain/Result` (tipo `Result` para `require`). Nada más.

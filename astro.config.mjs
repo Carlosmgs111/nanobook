@@ -65,11 +65,6 @@ export default defineConfig({
         access: "secret",
         optional: true,
       }),
-      GITHUB_TOKEN: envField.string({
-        context: "server",
-        access: "secret",
-        optional: true,
-      }),
       GITHUB_OAUTH_CLIENT_ID: envField.string({
         context: "server",
         access: "secret",

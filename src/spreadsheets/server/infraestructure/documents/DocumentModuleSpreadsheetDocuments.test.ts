@@ -6,9 +6,7 @@ import { SheetRevisionConflictError, SheetWriteError } from "../../domain/errors
 import { DocumentModuleSpreadsheetDocuments } from "./DocumentModuleSpreadsheetDocuments";
 
 vi.mock("../../../../shared/infrastructure/database/drizzleDatabase", () => ({ db: {} }));
-vi.mock("astro:env/server", () => ({ GITHUB_TOKEN: undefined, BETTER_AUTH_SECRET: undefined }));
-
-const githubRef = { source: "github", owner: "acme", repo: "datos", path: "ventas.md", branch: "dev" };
+vi.mock("astro:env/server", () => ({ BETTER_AUTH_SECRET: undefined }));
 
 const stored = {
   getDocumentId: () => ({ getValue: () => "doc-1" }),
@@ -18,13 +16,12 @@ const stored = {
   getContent: () => "cuerpo",
   getRevision: () => 4,
   getPosition: () => 2,
-  getReference: () => ({ getValue: () => "https://github.com/acme/datos/blob/dev/ventas.md" }),
-  getMetadata: () => ({ author: "Autora", cover: "c.png", tags: ["a"], draft: false, ref: githubRef }),
+  getMetadata: () => ({ author: "Autora", cover: "c.png", tags: ["a"], draft: false }),
 };
 
 function setup(update: unknown = Result.ok(stored)) {
   const documents = {
-    getDocument: { executeRaw: vi.fn().mockResolvedValue(stored) },
+    getDocument: { execute: vi.fn().mockResolvedValue(stored) },
     updateDocument: { execute: vi.fn().mockResolvedValue(update) },
   };
   return { documents, adapter: new DocumentModuleSpreadsheetDocuments(documents as never) };
@@ -36,7 +33,7 @@ describe("DocumentModuleSpreadsheetDocuments", () => {
 
     const document = await adapter.read("book-a", "ventas");
 
-    expect(documents.getDocument.executeRaw).toHaveBeenCalledWith("book-a", "ventas");
+    expect(documents.getDocument.execute).toHaveBeenCalledWith("book-a", "ventas");
     expect(document).toEqual({
       id: "doc-1",
       path: "ventas",
@@ -49,13 +46,12 @@ describe("DocumentModuleSpreadsheetDocuments", () => {
       tags: ["a"],
       draft: false,
       position: 2,
-      ref: githubRef,
     });
   });
 
   it("returns null when the document does not exist", async () => {
     const { documents, adapter } = setup();
-    documents.getDocument.executeRaw.mockResolvedValue(null);
+    documents.getDocument.execute.mockResolvedValue(null);
 
     expect(await adapter.read("book-a", "nada")).toBeNull();
   });
@@ -69,7 +65,7 @@ describe("DocumentModuleSpreadsheetDocuments", () => {
     expect(result.isSuccess).toBe(true);
     expect(documents.updateDocument.execute).toHaveBeenCalledWith(
       "book-a",
-      expect.objectContaining({ id: "doc-1", path: "ventas", content: "nuevo", expectedRevision: 4, ref: githubRef }),
+      expect.objectContaining({ id: "doc-1", path: "ventas", content: "nuevo", expectedRevision: 4 }),
       "writer",
     );
     expect(documents.updateDocument.execute.mock.calls[0][1]).not.toHaveProperty("revision");

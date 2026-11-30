@@ -18,9 +18,9 @@ function getAllowedKinds(change: DocumentChange): DependencyKind[] | "all" {
 
   switch (change.scope) {
     case "content":
-      return ["proxy-target"];
+      return [];
     case "metadata":
-      return ["parent-child", "sibling-order", "proxy-target"];
+      return ["parent-child", "sibling-order"];
     case "all":
     default:
       return "all";

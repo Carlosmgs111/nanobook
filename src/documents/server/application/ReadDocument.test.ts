@@ -25,7 +25,7 @@ const nanobookPolicy: Policy = {
 };
 
 function setup(
-  chain: { raw: Document; resolved: Document } | null,
+  stored: Document | null,
   extraPolicies: Policy[] = [nanobookPolicy],
   authorizerOverride?: Authorizer,
 ) {
@@ -38,7 +38,7 @@ function setup(
     authorizerOverride ??
     createAuthorizer([new DocumentPasswordPolicy(accessRepository, codec as unknown as AccessGrantCodec), ...extraPolicies]);
   const authorize = vi.spyOn(authorizer, "authorize");
-  const getDocument = { executeChain: vi.fn().mockResolvedValue(chain) };
+  const getDocument = { execute: vi.fn().mockResolvedValue(stored) };
   return { read: new ReadDocument(getDocument, authorizer), authorize };
 }
 
@@ -59,7 +59,7 @@ describe("ReadDocument", () => {
   it("allows an open document without consulting the authorizer or resolving the viewer", async () => {
     const open = document("open", false);
     const v = viewer("user");
-    const { read, authorize } = setup({ raw: open, resolved: open });
+    const { read, authorize } = setup(open);
 
     const result = await read.execute({ ...input, viewer: v.value });
 
@@ -70,56 +70,40 @@ describe("ReadDocument", () => {
 
   it("allows writers and readers with a valid grant on a protected document", async () => {
     const secured = document("doc-1", true);
-    const chain = { raw: secured, resolved: secured };
 
-    expect(await setup(chain).read.execute({ ...input, viewer: viewer("owner").value })).toMatchObject({
+    expect(await setup(secured).read.execute({ ...input, viewer: viewer("owner").value })).toMatchObject({
       kind: "allowed",
       via: "protected",
     });
     expect(
-      await setup(chain).read.execute({ ...input, viewer: viewer("user", { "doc-1": "doc-1:1" }).value }),
+      await setup(secured).read.execute({ ...input, viewer: viewer("user", { "doc-1": "doc-1:1" }).value }),
     ).toMatchObject({ kind: "allowed", via: "protected" });
   });
 
-  it("asks the authorizer to read a document resource carrying the protected chain", async () => {
+  it("asks the authorizer to read a document resource carrying its protection flag", async () => {
     const secured = document("doc-1", true);
-    const { read, authorize } = setup({ raw: secured, resolved: secured });
+    const { read, authorize } = setup(secured);
 
     await read.execute({ ...input, viewer: viewer("owner").value });
 
     expect(authorize).toHaveBeenCalledWith(
       expect.objectContaining({
         action: "read",
-        resource: { type: "document", id: "doc-1", nanobookId: "book", attributes: { securedIds: ["doc-1"] } },
+        resource: { type: "document", id: "doc-1", nanobookId: "book", attributes: { secured: true } },
       }),
     );
   });
 
   it("challenges a reader without a grant with a redacted document", async () => {
     const secured = document("doc-1", true, "# No debe salir");
-    const chain = { raw: secured, resolved: secured };
 
     for (const userId of [undefined, "user"]) {
-      const { read } = setup(chain);
+      const { read } = setup(secured);
       const result = await read.execute({ ...input, viewer: viewer(userId).value });
       expect(result.kind).toBe("challenge");
       if (result.kind !== "challenge") throw new Error("unreachable");
       expect(result.document.getContent()).toBe("");
       expect(result.document.getDescription()).toBe("");
-    }
-  });
-
-  it("challenges when only one link of a proxy chain is protected, never returning the target", async () => {
-    const open = document("open", false, "# Público");
-    const secret = document("secret", true, "# Destino protegido");
-
-    const protectedTarget = await setup({ raw: open, resolved: secret }).read.execute({ ...input, viewer: viewer("user").value });
-    const protectedSource = await setup({ raw: secret, resolved: open }).read.execute({ ...input, viewer: viewer("user").value });
-
-    for (const result of [protectedTarget, protectedSource]) {
-      expect(result.kind).toBe("challenge");
-      if (result.kind !== "challenge") throw new Error("unreachable");
-      expect(result.document.getContent()).toBe("");
     }
   });
 
@@ -130,7 +114,7 @@ describe("ReadDocument", () => {
       evaluate: async () => ({ effect: "deny", reason: "not-found" }),
     };
 
-    const { read } = setup({ raw: secured, resolved: secured }, [nanobookPolicy, privateNanobook]);
+    const { read } = setup(secured, [nanobookPolicy, privateNanobook]);
 
     expect(await read.execute({ ...input, viewer: viewer("owner").value })).toEqual({ kind: "not-found" });
   });
@@ -144,7 +128,7 @@ describe("ReadDocument", () => {
       },
     };
 
-    const { read } = setup({ raw: secured, resolved: secured }, [nanobookPolicy, broken]);
+    const { read } = setup(secured, [nanobookPolicy, broken]);
 
     await expect(read.execute({ ...input, viewer: viewer("owner").value })).rejects.toBeInstanceOf(AccessCheckFailedError);
   });

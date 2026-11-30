@@ -17,7 +17,7 @@ const app = await getApp();
 interface Props {
   nanobook: Nanobook;
   user: AuthenticatedUser | null;
-  /** The proxy-resolved document, or the stored one redacted when challenged. */
+  /** The document, or the stored one redacted when challenged. */
   document: Document;
   /** The viewer must pass the password challenge before seeing any content. */
   challenged: boolean;
@@ -76,12 +76,6 @@ const newHref = entry.isIndex
     ? `${baseHref}/index/new`
     : `${baseHref}/${entry.slug}/new`
   : undefined;
-const canonicalHref =
-  !challenged && entry.ref
-    ? entry.ref === "index"
-      ? `${baseHref || "/"}`
-      : `${baseHref}/${entry.ref}/`
-    : undefined;
 
 Astro.response.headers.set("Cache-Control", "no-store");
 ---
@@ -93,7 +87,6 @@ Astro.response.headers.set("Cache-Control", "no-store");
   description={challenged ? undefined : entry.description}
   headings={challenged ? [] : headings}
   hideToc={challenged}
-  canonicalHref={canonicalHref}
   navigationService={navigationService}
   theme={theme}
   navigationContext={navigationContext}
@@ -150,10 +143,9 @@ Astro.response.headers.set("Cache-Control", "no-store");
         <RenderedDocument
           id="document-body"
           data-document-id={entry.documentId}
-          data-document-ref={entry.ref ?? ""}
           html={renderedBody}
           pieceResolver={app.renderingModule.pieceResolver}
-          context={(canEdit || deferOwnerActions) && !entry.ref ? { nanobookId, documentPath: slug, ...(deferOwnerActions ? { ownerId: nanobook.getOwnerId() } : {}) } : undefined}
+          context={canEdit || deferOwnerActions ? { nanobookId, documentPath: slug, ...(deferOwnerActions ? { ownerId: nanobook.getOwnerId() } : {}) } : undefined}
         />
       </Fragment>
     )

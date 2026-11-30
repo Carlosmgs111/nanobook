@@ -51,8 +51,8 @@ const writers: Policy = {
     action === "write" && (await subject.userId()) === "owner" ? { effect: "allow" } : { effect: "abstain" },
 };
 
-function resource(securedIds: unknown): Resource {
-  return { type: "document", id: "doc-1", nanobookId: "nb-1", attributes: { securedIds } };
+function resource(secured: unknown): Resource {
+  return { type: "document", id: "doc-1", nanobookId: "nb-1", attributes: { secured } };
 }
 
 describe("DocumentPasswordPolicy", () => {
@@ -64,25 +64,25 @@ describe("DocumentPasswordPolicy", () => {
 
   const read = (
     authorizer: ReturnType<typeof authorizerWith>,
-    securedIds: unknown,
+    secured: unknown,
     userId: string | undefined = undefined,
     tokens: Record<string, string> = {},
   ) =>
     authorizer.authorize({
       subject: Subject.of(userId, grants(tokens)),
       action: "read",
-      resource: resource(securedIds),
+      resource: resource(secured),
     });
 
   it("no se pronuncia en write: sin otra política que conceda, el resultado es forbidden", async () => {
     const authorizer = authorizerWith({ "doc-1": 1 }, []);
 
-    for (const securedIds of [["doc-1"], "malformado", undefined]) {
+    for (const secured of [true, "malformado", undefined]) {
       expect(
         await authorizer.authorize({
           subject: Subject.of("owner"),
           action: "write",
-          resource: resource(securedIds),
+          resource: resource(secured),
         }),
       ).toEqual({ effect: "deny", reason: "forbidden" });
     }
@@ -97,53 +97,53 @@ describe("DocumentPasswordPolicy", () => {
       },
     };
 
-    await expect(read(authorizerWith({ "doc-1": 1 }, [readers, failing]), ["doc-1"])).rejects.toBeInstanceOf(
+    await expect(read(authorizerWith({ "doc-1": 1 }, [readers, failing]), true)).rejects.toBeInstanceOf(
       AccessCheckFailedError,
     );
   });
 
-  it("deniega con forbidden si securedIds falta, no es array o tiene elementos no string", async () => {
+  it("deniega con forbidden si la marca secured falta o no es booleana", async () => {
     const authorizer = authorizerWith();
 
-    for (const securedIds of [undefined, "doc-1", { 0: "doc-1" }, [1], ["doc-1", null]]) {
-      expect(await read(authorizer, securedIds, "owner")).toEqual({ effect: "deny", reason: "forbidden" });
+    for (const secured of [undefined, null, "true", 1, ["doc-1"]]) {
+      expect(await read(authorizer, secured, "owner")).toEqual({ effect: "deny", reason: "forbidden" });
     }
   });
 
-  it("con securedIds vacío no desafía y concede la política de lectura", async () => {
-    expect(await read(authorizerWith(), [])).toEqual({ effect: "allow" });
+  it("con un documento no protegido no desafía y concede la política de lectura", async () => {
+    expect(await read(authorizerWith(), false)).toEqual({ effect: "allow" });
   });
 
   it("deja pasar al escritor sin grant", async () => {
-    expect(await read(authorizerWith(), ["doc-1"], "owner")).toEqual({ effect: "allow" });
+    expect(await read(authorizerWith(), true, "owner")).toEqual({ effect: "allow" });
   });
 
   it("acepta un lector con grant válido", async () => {
-    expect(await read(authorizerWith(), ["doc-1"], "reader", { "doc-1": "doc-1:1" })).toEqual({ effect: "allow" });
+    expect(await read(authorizerWith(), true, "reader", { "doc-1": "doc-1:1" })).toEqual({ effect: "allow" });
   });
 
   it("desafía si no hay grant", async () => {
-    expect(await read(authorizerWith(), ["doc-1"], "reader")).toEqual({ effect: "challenge", kind: "password" });
+    expect(await read(authorizerWith(), true, "reader")).toEqual({ effect: "challenge", kind: "password" });
   });
 
   it("desafía con un grant de otra versión de la contraseña, expirado o manipulado", async () => {
     const challenge = { effect: "challenge", kind: "password" };
 
-    expect(await read(authorizerWith({ "doc-1": 2 }), ["doc-1"], "reader", { "doc-1": "doc-1:1" })).toEqual(challenge);
-    expect(await read(authorizerWith(), ["doc-1"], "reader", { "doc-1": "manipulado" })).toEqual(challenge);
+    expect(await read(authorizerWith({ "doc-1": 2 }), true, "reader", { "doc-1": "doc-1:1" })).toEqual(challenge);
+    expect(await read(authorizerWith(), true, "reader", { "doc-1": "manipulado" })).toEqual(challenge);
 
     const expired = createAuthorizer([
       new DocumentPasswordPolicy(repository({ "doc-1": 1 }), { issue: () => "", verify: () => false }, () => now),
       readers,
       writers,
     ]);
-    expect(await read(expired, ["doc-1"], "reader", { "doc-1": "doc-1:1" })).toEqual(challenge);
+    expect(await read(expired, true, "reader", { "doc-1": "doc-1:1" })).toEqual(challenge);
   });
 
   it("desafía si el hash falta o el registro no existe", async () => {
     const cases: Array<Record<string, number | null>> = [{ "doc-1": null }, {}];
     for (const versions of cases) {
-      expect(await read(authorizerWith(versions), ["doc-1"], "reader", { "doc-1": "doc-1:0" })).toEqual({
+      expect(await read(authorizerWith(versions), true, "reader", { "doc-1": "doc-1:0" })).toEqual({
         effect: "challenge",
         kind: "password",
       });
@@ -159,20 +159,7 @@ describe("DocumentPasswordPolicy", () => {
     };
 
     expect(
-      await read(authorizerWith({}, [readers, writers], failing), ["doc-1"], "reader", { "doc-1": "doc-1:1" }),
+      await read(authorizerWith({}, [readers, writers], failing), true, "reader", { "doc-1": "doc-1:1" }),
     ).toEqual({ effect: "challenge", kind: "password" });
-  });
-
-  it("exige grant para cada eslabón protegido de la cadena", async () => {
-    const authorizer = authorizerWith({ "doc-1": 1, "target-1": 1 });
-    const chain = ["doc-1", "target-1"];
-
-    expect(await read(authorizer, chain, "reader", { "doc-1": "doc-1:1" })).toEqual({
-      effect: "challenge",
-      kind: "password",
-    });
-    expect(await read(authorizer, chain, "reader", { "doc-1": "doc-1:1", "target-1": "target-1:1" })).toEqual({
-      effect: "allow",
-    });
   });
 });

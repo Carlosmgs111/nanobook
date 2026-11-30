@@ -1,6 +1,5 @@
 import { Result } from "../../../shared/domain/Result";
 import { DocumentId } from "./DocumentId";
-import { DocumentReference } from "./DocumentReference";
 import type { DocumentMetadata, Entry } from "./types";
 import { hashString } from "./hash";
 import type { DocumentParser } from "./ports/DocumentParser";
@@ -21,7 +20,6 @@ updatedAt: <%= updatedAt %>
 tags: []
 draft: false
 <%= nanobookLine %>position: 0
-ref: <%= ref %>
 ---
 `;
 
@@ -70,7 +68,6 @@ export class Document {
         secured: overrides.secured,
         nanobook: overrides.nanobook ?? false,
         position: overrides.position ?? 0,
-        ref: overrides.ref,
       }
     );
     this.rawFrontmatter =
@@ -86,7 +83,6 @@ export class Document {
           : "",
         nanobookLine: this.metadata.nanobook ? "nanobook: true\n" : "",
         author: this.metadata.author || "",
-        ref: overrides.ref ? JSON.stringify(overrides.ref) : "null",
       });
   }
 
@@ -248,9 +244,6 @@ export class Document {
   getSlug(): string {
     return this.path.getPublicValue();
   }
-  getReference(): DocumentReference | null {
-    return this.metadata.ref ? new DocumentReference(this.metadata.ref) : null;
-  }
   getHeadings(): Heading[] {
     if (!this.parser) return [];
     return this.parser.parseDocument(this).headings;
@@ -271,7 +264,6 @@ export class Document {
       rawFrontmatter: this.rawFrontmatter,
       content: this.content,
       slug: this.getSlug(),
-      ref: this.getReference()?.getValue(),
       headings: this.getHeadings(),
     };
   }
@@ -332,7 +324,6 @@ export class Document {
       secured: data.secured === true ? true : undefined,
       nanobook: (data.nanobook as boolean) ?? false,
       position: (data.position as number) ?? 0,
-      ref: data.ref as DocumentMetadata["ref"],
     };
   }
 }
