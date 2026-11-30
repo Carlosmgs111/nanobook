@@ -7,6 +7,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+- **Removed:** la instrumentación de tiempos por fase que se añadió para buscar el cuello de botella del renderizado: `DocumentTimingObserver` (`GetDocument.execute`/`executeChain`, `ReadDocumentInput.observeTiming`), `NanobookRouteTimingObserver` (el quinto parámetro de `resolveNanobookRoute`, que pasa a ser `(app, request, slug, permission, responseHeaders?)`) y las mediciones de `pages/n/[nanobookSlug]/[...slug]/index.astro` y `DocumentPage.astro`. `Server-Timing` conserva solo `app-total`, que añade el middleware.
+
 - **Changed:** `documents` concentra sus guardas de acceso en `application/access/documentAccess.ts`: `requireDocumentWrite` (y el tipo `DocumentWriteAccessError`) sustituye la petición `write` repetida en `CreateDocument`, `UpdateDocument`, `DeleteDocument` y la administración de contraseñas, y `authorizeDocumentRead` sustituye la decisión de lectura duplicada en `ReadDocument` y `ListReadableDocuments`. `SetDocumentPassword`, `ClearDocumentPassword` y `loadWritableDocument` se unen en `DocumentPasswordAdmin` (`set`/`clear`), y `DocumentAccessAdminController` recibe solo ese caso de uso. `ListReadableDocuments` lista a través de `GetAllDocuments.executeChain`. Sin cambios de comportamiento.
 
 - **Fixed:** el middleware acepta también el origen loopback que ve el servidor (`localhost`, `127.0.0.1`, `[::1]`) además del de `BETTER_AUTH_URL`, para poder hacer mutaciones por `localhost` cuando `BETTER_AUTH_URL` apunta a un túnel público.

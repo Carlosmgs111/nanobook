@@ -4,11 +4,6 @@ import type { ProxyParser } from "./ProxyParser";
 import { DocumentPath } from "../domain/DocumentPath";
 import type { DocumentSourceCache } from "./DocumentSourceCache";
 
-export type DocumentTimingObserver = (
-  name: "document-lookup" | "document-proxy",
-  duration: number,
-) => void;
-
 export class GetDocument {
   constructor(
     private contentRepository: ContentRepository,
@@ -16,27 +11,18 @@ export class GetDocument {
     private readonly sourceCache: DocumentSourceCache,
   ) {}
 
-  async execute(
-    nanobookId: string,
-    documentPathValue: string,
-    observeTiming?: DocumentTimingObserver,
-  ): Promise<Document | null> {
-    return (await this.executeChain(nanobookId, documentPathValue, observeTiming))?.resolved ?? null;
+  async execute(nanobookId: string, documentPathValue: string): Promise<Document | null> {
+    return (await this.executeChain(nanobookId, documentPathValue))?.resolved ?? null;
   }
 
   /** El documento almacenado y su versión con proxies resueltos, en una sola lectura. */
   async executeChain(
     nanobookId: string,
     documentPathValue: string,
-    observeTiming?: DocumentTimingObserver,
   ): Promise<{ raw: Document; resolved: Document } | null> {
-    const raw = await measure("document-lookup", observeTiming, () =>
-      this.executeRaw(nanobookId, documentPathValue),
-    );
+    const raw = await this.executeRaw(nanobookId, documentPathValue);
     if (!raw) return null;
-    const [resolved] = await measure("document-proxy", observeTiming, () =>
-      this.parseProxy.parseProxies(nanobookId, [raw]),
-    );
+    const [resolved] = await this.parseProxy.parseProxies(nanobookId, [raw]);
     return { raw, resolved };
   }
 
@@ -51,18 +37,5 @@ export class GetDocument {
       () => this.contentRepository.getByPublicPath(nanobookId, publicPath),
     );
     return documentResult.isSuccess ? documentResult.getValue() : null;
-  }
-}
-
-async function measure<T>(
-  name: "document-lookup" | "document-proxy",
-  observeTiming: DocumentTimingObserver | undefined,
-  operation: () => Promise<T>,
-): Promise<T> {
-  const startedAt = performance.now();
-  try {
-    return await operation();
-  } finally {
-    observeTiming?.(name, performance.now() - startedAt);
   }
 }

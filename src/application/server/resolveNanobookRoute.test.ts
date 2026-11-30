@@ -97,37 +97,6 @@ describe("resolveNanobookRoute", () => {
     await expect(pending).resolves.toEqual({ nanobook, user });
   });
 
-  it("reports nanobook and session durations independently", async () => {
-    const nanobook = Nanobook.create({
-      id: "book-1",
-      ownerId: "owner-1",
-      slug: "manual",
-      name: "Manual",
-    }).getValue();
-    const timings: Record<string, number> = {};
-    const app = {
-      nanobookModule: {
-        getNanobookBySlug: async () => Result.ok(nanobook),
-      },
-      authServerModule: {
-        getSession: async () => ({ id: "owner-1" }),
-      },
-      authorizer: authorizerFor(nanobook),
-    } as never;
-
-    await resolveNanobookRoute(
-      app,
-      new Request("https://nanobook.test/n/manual"),
-      "manual",
-      "read",
-      (name, duration) => {
-        timings[name] = duration;
-      },
-    );
-
-    expect(timings["route-nanobook"]).toEqual(expect.any(Number));
-    expect(timings["route-session"]).toEqual(expect.any(Number));
-  });
 
   it("allows an anonymous read of a public nanobook", async () => {
     const nanobook = Nanobook.create({

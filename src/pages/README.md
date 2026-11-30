@@ -53,7 +53,6 @@ src/
 | `/n/:nanobookSlug/:slug*/new` | `new.astro` | idem, `NewPage` | Sesión + `write` |
 | `/n/:nanobookSlug/:slug*/preview` | `preview.astro` | idem, `PreviewPage` | Sesión + `write` |
 
-`index.astro` de documentos emite `Server-Timing` propio (`route-app`, `route-access`, `route-nanobook`, `route-session`, `document`) con `formatServerTiming`.
 
 ### Endpoints HTTP
 
@@ -97,7 +96,7 @@ Servidor MCP remoto en `POST /mcp`: delega en `app.agentModule.mcpEndpoint(reque
     app.nanobookModule.documentModule.updateDocumentController.handle,
   );
   ```
-- Añadir una página protegida: usar `resolveNanobookRoute(app, Astro.request, Astro.params.nanobookSlug, "read" | "write", observeTiming?, Astro.response.headers)`; si devuelve `Response`, retornarla.
+- Añadir una página protegida: usar `resolveNanobookRoute(app, Astro.request, Astro.params.nanobookSlug, "read" | "write", Astro.response.headers)`; si devuelve `Response`, retornarla.
 
 ## Dependencias
 - **Depende de:** `application/server` (`getApp`, `resolveNanobookRoute`), `auth`, `authorization` (`Subject` en `unlock.ts`), `nanobooks`, `documents`, `theme`, `profiles`, `spreadsheets`, `agents` (MCP), `shared/server/http` y `shared/server/capabilities`.

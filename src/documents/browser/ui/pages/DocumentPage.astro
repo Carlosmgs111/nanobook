@@ -11,23 +11,8 @@ import DocumentActionLink from "../components/DocumentActionLink.astro";
 import DocumentPageController from "./DocumentPageController.astro";
 import DocumentUnlockForm from "../components/DocumentUnlockForm.astro";
 import { restrictSecuredNavigation } from "../../../../navigation/server";
-import { appendServerTiming } from "../../../../shared/server/http/ServerTiming";
 
-const timings: Record<string, number> = {};
-
-async function measure<T>(
-  name: string,
-  operation: () => Promise<T>
-): Promise<T> {
-  const startedAt = performance.now();
-  try {
-    return await operation();
-  } finally {
-    timings[name] = performance.now() - startedAt;
-  }
-}
-
-const app = await measure("app", getApp);
+const app = await getApp();
 
 interface Props {
   nanobook: Nanobook;
@@ -52,15 +37,14 @@ const navigationContext = {
   section: "read" as const,
   book: { name: nanobook.getName(), href: `/n/${nanobook.getSlug()}` },
 };
-const theme = await measure("theme", () =>
-  themeModule.resolveTheme.execute(nanobook.getSettings().theme, Astro.request)
+const theme = await themeModule.resolveTheme.execute(
+  nanobook.getSettings().theme,
+  Astro.request
 );
-const sharedNavigation = await measure("navigation", () =>
-  navigationModule.getNavigation(nanobookId, {
-    rootPath: "index",
-    basePath: `/n/${nanobook.getSlug()}`,
-  })
-);
+const sharedNavigation = await navigationModule.getNavigation(nanobookId, {
+  rootPath: "index",
+  basePath: `/n/${nanobook.getSlug()}`,
+});
 // Writers see the whole book; everyone else sees protected documents redacted.
 const navigationService = canEdit
   ? sharedNavigation
@@ -77,9 +61,7 @@ const { document, challenged } = Astro.props;
 
 const renderedPage = challenged
   ? null
-  : await measure("publish", () =>
-      renderingModule.pageRenderer.renderDocument(document)
-    );
+  : await renderingModule.pageRenderer.renderDocument(document);
 if (!challenged && !renderedPage) throw new Error("Page not found");
 const headings = renderedPage?.headings ?? [];
 // When challenged, only the title is used; no content reaches the response.
@@ -102,10 +84,6 @@ const canonicalHref =
     : undefined;
 
 Astro.response.headers.set("Cache-Control", "no-store");
-Astro.response.headers.set(
-  "Server-Timing",
-  appendServerTiming(Astro.response.headers.get("Server-Timing"), timings)
-);
 ---
 
 <Layout

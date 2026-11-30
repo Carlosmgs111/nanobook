@@ -36,14 +36,12 @@ describe("GetDocument", () => {
     const raw = doc("atajo", "proxy", "Origen");
     const resolved = doc("atajo", "proxy", "Destino");
     const { getDocument, getByPublicPath, parseProxies } = setup(raw, resolved);
-    const timings: string[] = [];
 
-    const chain = await getDocument.executeChain("book", "atajo", (name) => timings.push(name));
+    const chain = await getDocument.executeChain("book", "atajo");
 
     expect(chain).toEqual({ raw, resolved });
     expect(getByPublicPath).toHaveBeenCalledTimes(1);
     expect(parseProxies).toHaveBeenCalledWith("book", [raw]);
-    expect(timings).toEqual(["document-lookup", "document-proxy"]);
   });
 
   it("executeRaw skips proxy resolution", async () => {

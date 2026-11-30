@@ -3,33 +3,16 @@ import DocumentPage from "../../../../documents/browser/ui/pages/DocumentPage.as
 import { getApp } from "../../../../application/server/Application";
 import { resolveNanobookRoute } from "../../../../application/server/resolveNanobookRoute";
 import { grantsFromCookieHeader } from "../../../../documents/server";
-import { formatServerTiming } from "../../../../shared/server/http/ServerTiming";
 
 export const prerender = false;
 
-const timings: Record<string, number> = {};
-
-async function measure<T>(name: string, operation: () => Promise<T>): Promise<T> {
-  const startedAt = performance.now();
-  try {
-    return await operation();
-  } finally {
-    timings[name] = performance.now() - startedAt;
-  }
-}
-
-const app = await measure("route-app", getApp);
-const access = await measure("route-access", () =>
-  resolveNanobookRoute(
-    app,
-    Astro.request,
-    Astro.params.nanobookSlug,
-    "read",
-    (name, duration) => {
-      timings[name] = duration;
-    },
-    Astro.response.headers,
-  )
+const app = await getApp();
+const access = await resolveNanobookRoute(
+  app,
+  Astro.request,
+  Astro.params.nanobookSlug,
+  "read",
+  Astro.response.headers,
 );
 if (access instanceof Response) return access;
 
@@ -38,21 +21,16 @@ const nanobookId = nanobook.getId();
 const slug = Astro.params.slug || "index";
 const documentModule = app.nanobookModule.documentModule;
 
-const read = await measure("document", () =>
-  documentModule.readDocument.execute({
-    nanobookId,
-    path: slug,
-    observeTiming: (name, duration) => {
-      timings[name] = duration;
-    },
-    viewer: {
-      // Public nanobooks skip the session read; it is resolved only when a link is protected.
-      userId: async () =>
-        user?.id ?? (await app.authServerModule.getSession(Astro.request, Astro.response.headers))?.id,
-      grantFor: grantsFromCookieHeader(Astro.request.headers.get("cookie")),
-    },
-  })
-);
+const read = await documentModule.readDocument.execute({
+  nanobookId,
+  path: slug,
+  viewer: {
+    // Public nanobooks skip the session read; it is resolved only when a link is protected.
+    userId: async () =>
+      user?.id ?? (await app.authServerModule.getSession(Astro.request, Astro.response.headers))?.id,
+    grantFor: grantsFromCookieHeader(Astro.request.headers.get("cookie")),
+  },
+});
 if (read.kind === "not-found") return new Response("Document not found", { status: 404 });
 
 const challenged = read.kind === "challenge";
@@ -64,7 +42,6 @@ if (challenged) {
 if (challenged || (read.kind === "allowed" && read.via !== "open")) {
   Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
 }
-Astro.response.headers.set("Server-Timing", formatServerTiming(timings));
 ---
 
 <DocumentPage nanobook={nanobook} user={user} document={read.document} challenged={challenged} />

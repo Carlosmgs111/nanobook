@@ -48,7 +48,7 @@ const app = getApp();      // navegador
 app.editionModule;         // los controladores de documents/browser/ui lo consumen
 ```
 
-`resolveNanobookRoute(app, request, slug, "read" | "write", observeTiming?, responseHeaders?)`: en `write` exige sesión antes de consultar el slug (no revela su existencia); en `read`, un nanobook `public` se sirve sin sesión; si no, autoriza con `Subject.of(user?.id)` sobre `{ type: "nanobook", id }`. Las denegaciones de lectura devuelven 404; las de escritura mapean `unauthenticated`/`forbidden`/`not-found` a 401/403/404.
+`resolveNanobookRoute(app, request, slug, "read" | "write", responseHeaders?)`: en `write` exige sesión antes de consultar el slug (no revela su existencia); en `read`, un nanobook `public` se sirve sin sesión; si no, autoriza con `Subject.of(user?.id)` sobre `{ type: "nanobook", id }`. Las denegaciones de lectura devuelven 404; las de escritura mapean `unauthenticated`/`forbidden`/`not-found` a 401/403/404.
 
 Para añadir una extensión o bloque: crear un módulo con `create(blocks: BlockRegistry)` que haga `blocks.register([...])` (como `FinancialContentModule` y `SpreadsheetsModule`) y llamarlo tanto aquí como en `worker-entry.ts` para mantener la paridad.
 

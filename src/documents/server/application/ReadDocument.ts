@@ -1,7 +1,7 @@
 import { Subject, type Authorizer } from "../../../authorization/server";
 import type { Document } from "../domain/Document";
 import { authorizeDocumentRead } from "./access/documentAccess";
-import type { DocumentTimingObserver, GetDocument } from "./GetDocument";
+import type { GetDocument } from "./GetDocument";
 
 /** Quién lee: su identidad (si la hay) y la prueba de acceso que presenta. */
 export interface DocumentViewer {
@@ -15,7 +15,6 @@ export interface ReadDocumentInput {
   nanobookId: string;
   path: string;
   viewer: DocumentViewer;
-  observeTiming?: DocumentTimingObserver;
 }
 
 export type ReadDocumentResult =
@@ -40,8 +39,8 @@ export class ReadDocument {
     private readonly authorizer: Authorizer,
   ) {}
 
-  async execute({ nanobookId, path, viewer, observeTiming }: ReadDocumentInput): Promise<ReadDocumentResult> {
-    const chain = await this.getDocument.executeChain(nanobookId, path, observeTiming);
+  async execute({ nanobookId, path, viewer }: ReadDocumentInput): Promise<ReadDocumentResult> {
+    const chain = await this.getDocument.executeChain(nanobookId, path);
     if (!chain) return { kind: "not-found" };
 
     const access = await authorizeDocumentRead(

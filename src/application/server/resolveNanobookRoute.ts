@@ -8,11 +8,6 @@ export interface ResolvedNanobookRoute {
   user: AuthenticatedUser | null;
 }
 
-export type NanobookRouteTimingObserver = (
-  name: "route-nanobook" | "route-session",
-  duration: number,
-) => void;
-
 const BODIES = {
   401: "Autenticación requerida",
   403: "No tienes permiso de edición sobre el nanobook",
@@ -24,15 +19,11 @@ export async function resolveNanobookRoute(
   request: Request,
   slug: string | undefined,
   permission: "read" | "write",
-  observeTiming?: NanobookRouteTimingObserver,
   responseHeaders?: Headers,
 ): Promise<ResolvedNanobookRoute | Response> {
   if (!slug) return new Response("Nanobook not found", { status: 404 });
 
-  const resolveSession = () =>
-    measure("route-session", observeTiming, () =>
-      app.authServerModule.getSession(request, responseHeaders),
-    );
+  const resolveSession = () => app.authServerModule.getSession(request, responseHeaders);
 
   // En escritura se exige sesión antes de consultar el slug, para no revelar su existencia.
   let user: AuthenticatedUser | null = null;
@@ -41,9 +32,7 @@ export async function resolveNanobookRoute(
     if (!user) return new Response(BODIES[401], { status: 401 });
   }
 
-  const result = await measure("route-nanobook", observeTiming, () =>
-    app.nanobookModule.getNanobookBySlug(slug),
-  );
+  const result = await app.nanobookModule.getNanobookBySlug(slug);
   if (!result.isSuccess) throw result.getError();
   const nanobook = result.getValue();
   if (!nanobook) return new Response(BODIES[404], { status: 404 });
@@ -65,17 +54,4 @@ export async function resolveNanobookRoute(
       ? 404
       : ({ unauthenticated: 401, forbidden: 403, "not-found": 404 } as const)[decision.reason];
   return new Response(BODIES[status], { status });
-}
-
-async function measure<T>(
-  name: "route-nanobook" | "route-session",
-  observeTiming: NanobookRouteTimingObserver | undefined,
-  operation: () => Promise<T>,
-): Promise<T> {
-  const startedAt = performance.now();
-  try {
-    return await operation();
-  } finally {
-    observeTiming?.(name, performance.now() - startedAt);
-  }
 }

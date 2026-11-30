@@ -11,7 +11,6 @@ const access = await resolveNanobookRoute(
   Astro.request,
   Astro.params.nanobookSlug,
   "write",
-  undefined,
   Astro.response.headers,
 );
 if (access instanceof Response) return access;

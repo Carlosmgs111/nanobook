@@ -56,7 +56,7 @@ src/shared/
 - Resultado tipado en casos de uso: `return Result.fail(new MyError())` / `Result.ok(value)`; el consumidor comprueba `isSuccess` antes de `getValue()`/`getError()`.
 - Eventos: un evento extiende `DomainEvent`; se suscribe con `bus.subscribe(EventClass, handler)` (el evento expone `static eventName`) y se emite con `await bus.publish(event)`.
 - Base de datos: los compositores de servidor importan `db`/`client` de `shared/infrastructure/database/drizzleDatabase` (o usan `createDatabase` en pruebas).
-- Origen/tiempos: `src/middleware.ts` (acepta además el origen loopback del servidor si hay un túnel delante) usa `rejectCrossOriginBrowserMutation` y `appendServerTiming`; `pages/n/.../index.astro` usa `formatServerTiming`.
+- Origen/tiempos: `src/middleware.ts` (acepta además el origen loopback del servidor si hay un túnel delante) usa `rejectCrossOriginBrowserMutation` y `appendServerTiming`.
 - Estilos: los layouts (`layouts/Layout.astro`, `layouts/LandingLayout.astro`) importan `shared/styles/global.css`; `navigation/.../DocumentIndex.astro` importa `components/index-card.css`.
 - Iconos: se importan los `.svg` desde `shared/icons/` en componentes de `navigation`, `theme`, `layouts` y la tabla de contenidos.
 - Sin `index.ts` ni composición: cada consumidor importa el archivo que necesita; `Application` no lo compone.
