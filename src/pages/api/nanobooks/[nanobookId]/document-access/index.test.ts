@@ -2,8 +2,7 @@ import type { APIRoute } from "astro";
 import { describe, expect, it, vi } from "vitest";
 
 import { createAuthorizer } from "../../../../../authorization/server";
-import { ClearDocumentPassword } from "../../../../../documents/server/application/access/ClearDocumentPassword";
-import { SetDocumentPassword } from "../../../../../documents/server/application/access/SetDocumentPassword";
+import { DocumentPasswordAdmin } from "../../../../../documents/server/application/access/DocumentPasswordAdmin";
 import { DocumentAccessAdminController } from "../../../../../documents/server/infraestructure/rest/DocumentAccessAdminController";
 import { NanobookAccessPolicy } from "../../../../../nanobooks/server/infraestructure/access/NanobookAccessPolicy";
 import { Nanobook } from "../../../../../nanobooks/server/domain/Nanobook";
@@ -31,8 +30,7 @@ vi.mock("../../../../../application/server/Application", () => ({
     nanobookModule: {
       documentModule: {
         documentAccessAdminController: new DocumentAccessAdminController(
-          new SetDocumentPassword(repository as never, {} as never, {} as never, eventBus, authorizer),
-          new ClearDocumentPassword(repository as never, {} as never, eventBus, authorizer),
+          new DocumentPasswordAdmin(repository as never, {} as never, {} as never, eventBus, authorizer),
         ),
       },
     },

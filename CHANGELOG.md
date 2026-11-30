@@ -7,6 +7,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+- **Changed:** `documents` concentra sus guardas de acceso en `application/access/documentAccess.ts`: `requireDocumentWrite` (y el tipo `DocumentWriteAccessError`) sustituye la petición `write` repetida en `CreateDocument`, `UpdateDocument`, `DeleteDocument` y la administración de contraseñas, y `authorizeDocumentRead` sustituye la decisión de lectura duplicada en `ReadDocument` y `ListReadableDocuments`. `SetDocumentPassword`, `ClearDocumentPassword` y `loadWritableDocument` se unen en `DocumentPasswordAdmin` (`set`/`clear`), y `DocumentAccessAdminController` recibe solo ese caso de uso. `ListReadableDocuments` lista a través de `GetAllDocuments.executeChain`. Sin cambios de comportamiento.
+
 - **Fixed:** el middleware acepta también el origen loopback que ve el servidor (`localhost`, `127.0.0.1`, `[::1]`) además del de `BETTER_AUTH_URL`, para poder hacer mutaciones por `localhost` cuando `BETTER_AUTH_URL` apunta a un túnel público.
 
 - **Added:** `astro.config.mjs` permite en el servidor de desarrollo el host de `BETTER_AUTH_URL` (`server.allowedHosts`), para usar la aplicación detrás de un túnel público.

@@ -1,9 +1,4 @@
-import {
-  Subject,
-  type AccessCheckFailedError,
-  type AccessDeniedError,
-  type Authorizer,
-} from "../../../authorization/server";
+import type { Authorizer } from "../../../authorization/server";
 import type { EventBus } from "../../../shared/domain/bus/EventBus";
 import type { EventBusError } from "../../../shared/domain/bus/errors";
 import { Result } from "../../../shared/domain/Result";
@@ -22,10 +17,10 @@ import { DocumentId } from "../domain/DocumentId";
 import { DocumentPath } from "../domain/DocumentPath";
 import type { DocumentInput } from "./dto/DocumentInput";
 import { publishAll } from "./publishAll";
+import { requireDocumentWrite, type DocumentWriteAccessError } from "./access/documentAccess";
 
 export type CreateDocumentError =
-  | AccessDeniedError
-  | AccessCheckFailedError
+  | DocumentWriteAccessError
   | DocumentServiceError
   | DocumentRepositoryError
   | DocumentParseError
@@ -43,11 +38,7 @@ export class CreateDocument {
     input: DocumentInput,
     actorId: string,
   ): Promise<Result<CreateDocumentError, Document>> {
-    const writable = await this.authorizer.require({
-      subject: Subject.of(actorId),
-      action: "write",
-      resource: { type: "document", id: input.path, nanobookId },
-    });
+    const writable = await requireDocumentWrite(this.authorizer, nanobookId, actorId, input.path);
     if (!writable.isSuccess) return Result.fail(writable.getError());
 
     const pathResult = DocumentPath.create(input.path);

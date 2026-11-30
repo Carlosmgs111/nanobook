@@ -70,7 +70,7 @@ src/
 | `/api/nanobooks/:nanobookId/theme` | POST | `.../theme.ts` | `themeModule.assignNanobookThemeRoute` | Ya protegido por `routeProtector` dentro de `theme/server/index.ts` (sesión); propiedad/escritura en el módulo |
 | `/api/nanobooks/:nanobookId/spreadsheets` | PATCH | `.../spreadsheets.ts` | `spreadsheetsServerModule.saveSpreadsheetController` | `routeProtector` + `Authorizer` `write` (`SaveSpreadsheet`) |
 | `/api/nanobooks/:nanobookId/documents/:id` | POST, PATCH, DELETE | `.../documents/[id].ts` | `nanobookModule.documentModule.create/update/deleteDocumentController` | `routeProtector` + `Authorizer` `write` |
-| `/api/nanobooks/:nanobookId/document-access` | PUT, DELETE | `.../document-access/index.ts` | `documentModule.documentAccessAdminController` (`put`, `delete`) | `routeProtector` + `write` (`loadWritableDocument`) |
+| `/api/nanobooks/:nanobookId/document-access` | PUT, DELETE | `.../document-access/index.ts` | `documentModule.documentAccessAdminController` (`put`, `delete`) | `routeProtector` + `write` (`DocumentPasswordAdmin`) |
 | `/api/nanobooks/:nanobookId/document-access/unlock` | POST | `.../document-access/unlock.ts` | `documentModule.unlockDocumentController` | Público: solo si `Authorizer` permite `read` anónimo del nanobook (público); si no, 404 (no se puede sondear una contraseña) |
 | `/api/themes` | GET, POST | `api/themes/index.ts` | `themeModule.collectionRoutes` | `routeProtector` aplicado en `theme/server/index.ts` (sesión); propiedad en el módulo `theme` |
 | `/api/themes/:themeId` | GET, PATCH | `api/themes/[themeId].ts` | `themeModule.itemRoutes` | `routeProtector` aplicado en `theme/server/index.ts`; propiedad en el módulo `theme` |

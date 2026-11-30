@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { Document } from "../../domain/Document";
-import { documentResource } from "./documentResource";
+import { documentResource } from "./documentAccess";
 
 const now = new Date("2026-11-04T12:00:00.000Z");
 

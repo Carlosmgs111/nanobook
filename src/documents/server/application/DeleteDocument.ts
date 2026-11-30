@@ -1,9 +1,4 @@
-import {
-  Subject,
-  type AccessCheckFailedError,
-  type AccessDeniedError,
-  type Authorizer,
-} from "../../../authorization/server";
+import type { Authorizer } from "../../../authorization/server";
 import { Result } from "../../../shared/domain/Result";
 import type { EventBus } from "../../../shared/domain/bus/EventBus";
 import type { EventBusError } from "../../../shared/domain/bus/errors";
@@ -16,10 +11,10 @@ import {
   type DocumentParseError,
 } from "../domain/errors";
 import { publishAll } from "./publishAll";
+import { requireDocumentWrite, type DocumentWriteAccessError } from "./access/documentAccess";
 
 export type DeleteDocumentError =
-  | AccessDeniedError
-  | AccessCheckFailedError
+  | DocumentWriteAccessError
   | DocumentServiceError
   | DocumentRepositoryError
   | DocumentParseError
@@ -37,11 +32,7 @@ export class DeleteDocument {
     documentId: string,
     actorId: string,
   ): Promise<Result<DeleteDocumentError, void>> {
-    const writable = await this.authorizer.require({
-      subject: Subject.of(actorId),
-      action: "write",
-      resource: { type: "document", id: documentId, nanobookId },
-    });
+    const writable = await requireDocumentWrite(this.authorizer, nanobookId, actorId, documentId);
     if (!writable.isSuccess) return Result.fail(writable.getError());
 
     const found = await this.repository.getById(nanobookId, documentId);

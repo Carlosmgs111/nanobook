@@ -2,8 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AccessCheckFailedError, AccessDeniedError } from "../../../../authorization/server";
 import { Result } from "../../../../shared/domain/Result";
-import type { ClearDocumentPassword } from "../../application/access/ClearDocumentPassword";
-import type { SetDocumentPassword } from "../../application/access/SetDocumentPassword";
+import type { DocumentPasswordAdmin } from "../../application/access/DocumentPasswordAdmin";
 import type { UnlockDocument } from "../../application/access/UnlockDocument";
 import {
   DocumentNotFoundError,
@@ -23,9 +22,7 @@ function request(method: string, body: unknown, headers: Record<string, string> 
 
 describe("DocumentAccessAdminController", () => {
   const controller = (set = vi.fn(), clear = vi.fn()) =>
-    new DocumentAccessAdminController({ execute: set } as unknown as SetDocumentPassword, {
-      execute: clear,
-    } as unknown as ClearDocumentPassword);
+    new DocumentAccessAdminController({ set, clear } as unknown as DocumentPasswordAdmin);
   const put = (c: DocumentAccessAdminController, locals: object) =>
     c.put({
       params: { nanobookId: "book-a" },

@@ -5,8 +5,7 @@ import {
   AccessDeniedError,
   accessErrorResponse,
 } from "../../../../authorization/server";
-import type { ClearDocumentPassword } from "../../application/access/ClearDocumentPassword";
-import type { DocumentAccessAdminError, SetDocumentPassword } from "../../application/access/SetDocumentPassword";
+import type { DocumentAccessAdminError, DocumentPasswordAdmin } from "../../application/access/DocumentPasswordAdmin";
 import {
   DocumentNotFoundError,
   DocumentRevisionConflictError,
@@ -36,8 +35,7 @@ async function readBody(request: Request): Promise<Record<string, unknown> | nul
 
 export class DocumentAccessAdminController {
   constructor(
-    private readonly setPassword: SetDocumentPassword,
-    private readonly clearPassword: ClearDocumentPassword,
+    private readonly passwords: DocumentPasswordAdmin,
   ) {}
 
   put: APIRoute = async ({ params, request, locals }) => {
@@ -50,7 +48,7 @@ export class DocumentAccessAdminController {
       return jsonResponse({ error: "path y password son obligatorios" }, 400);
     }
 
-    const result = await this.setPassword.execute(nanobookId, body.path, body.password, locals.currentUserId);
+    const result = await this.passwords.set(nanobookId, body.path, body.password, locals.currentUserId);
     return result.isSuccess ? jsonResponse({ secured: true }, 200) : toResponse(result.getError());
   };
 
@@ -64,7 +62,7 @@ export class DocumentAccessAdminController {
       return jsonResponse({ error: "path es obligatorio" }, 400);
     }
 
-    const result = await this.clearPassword.execute(nanobookId, body.path, locals.currentUserId);
+    const result = await this.passwords.clear(nanobookId, body.path, locals.currentUserId);
     return result.isSuccess ? jsonResponse({ secured: false }, 200) : toResponse(result.getError());
   };
 }

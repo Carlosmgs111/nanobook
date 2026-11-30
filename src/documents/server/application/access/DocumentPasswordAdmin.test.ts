@@ -7,8 +7,7 @@ import type { DocumentAccessRecord, DocumentAccessRepository } from "../../domai
 import { AccessCheckFailedError, AccessDeniedError, createAuthorizer, type Authorizer } from "../../../../authorization/server";
 import { InvalidDocumentPasswordError } from "../../domain/errors";
 import type { ContentRepository } from "../../domain/ports/ContentRepository";
-import { ClearDocumentPassword } from "./ClearDocumentPassword";
-import { SetDocumentPassword } from "./SetDocumentPassword";
+import { DocumentPasswordAdmin } from "./DocumentPasswordAdmin";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
 
@@ -53,16 +52,15 @@ function setup(secured: boolean, existingHash: string | null = null, access: Aut
     records,
     contentRepository,
     eventBus,
-    set: new SetDocumentPassword(contentRepository, accessRepository, hasher, eventBus, access),
-    clear: new ClearDocumentPassword(contentRepository, accessRepository, eventBus, access),
+    admin: new DocumentPasswordAdmin(contentRepository, accessRepository, hasher, eventBus, access),
   };
 }
 
-describe("SetDocumentPassword", () => {
+describe("DocumentPasswordAdmin.set", () => {
   it("el autor guarda el hash, protege el documento y publica el evento", async () => {
-    const { set, records, contentRepository, eventBus } = setup(false);
+    const { admin, records, contentRepository, eventBus } = setup(false);
 
-    const result = await set.execute("book-a", "guia", "una-clave-segura", "owner-1");
+    const result = await admin.set("book-a", "guia", "una-clave-segura", "owner-1");
 
     expect(result.isSuccess).toBe(true);
     expect(records.get("doc-1")).toMatchObject({ passwordHash: "hash:una-clave-segura", passwordVersion: 1 });
@@ -73,9 +71,9 @@ describe("SetDocumentPassword", () => {
   });
 
   it("un ajeno no guarda nada", async () => {
-    const { set, records, contentRepository } = setup(false);
+    const { admin, records, contentRepository } = setup(false);
 
-    const result = await set.execute("book-a", "guia", "una-clave-segura", "intruso");
+    const result = await admin.set("book-a", "guia", "una-clave-segura", "intruso");
 
     expect(result.getError()).toBeInstanceOf(AccessDeniedError);
     expect(records.size).toBe(0);
@@ -83,9 +81,9 @@ describe("SetDocumentPassword", () => {
   });
 
   it("un ajeno con contraseña inválida recibe acceso denegado, no un error de validación", async () => {
-    const { set, records } = setup(false);
+    const { admin, records } = setup(false);
 
-    const result = await set.execute("book-a", "guia", "corta", "intruso");
+    const result = await admin.set("book-a", "guia", "corta", "intruso");
 
     expect(result.getError()).toBeInstanceOf(AccessDeniedError);
     expect(records.size).toBe(0);
@@ -98,19 +96,19 @@ describe("SetDocumentPassword", () => {
       },
       require: async () => Result.fail(new AccessCheckFailedError(new Error("db caída"))),
     };
-    const { set, clear, records, contentRepository } = setup(true, "hash:vieja", failing);
+    const { admin, records, contentRepository } = setup(true, "hash:vieja", failing);
 
-    expect((await set.execute("book-a", "guia", "una-clave-segura", "owner-1")).getError()).toBeInstanceOf(AccessCheckFailedError);
-    expect((await clear.execute("book-a", "guia", "owner-1")).getError()).toBeInstanceOf(AccessCheckFailedError);
+    expect((await admin.set("book-a", "guia", "una-clave-segura", "owner-1")).getError()).toBeInstanceOf(AccessCheckFailedError);
+    expect((await admin.clear("book-a", "guia", "owner-1")).getError()).toBeInstanceOf(AccessCheckFailedError);
     expect(records.get("doc-1")).toMatchObject({ passwordHash: "hash:vieja", passwordVersion: 1 });
     expect(contentRepository.updateMany).not.toHaveBeenCalled();
   });
 
   it("autoriza write sobre el documento del nanobook con el actor como sujeto", async () => {
     const spied: Authorizer = { ...authorizer, require: vi.fn(authorizer.require) };
-    const { set } = setup(false, null, spied);
+    const { admin } = setup(false, null, spied);
 
-    await set.execute("book-a", "guia", "una-clave-segura", "owner-1");
+    await admin.set("book-a", "guia", "una-clave-segura", "owner-1");
 
     const [request] = vi.mocked(spied.require).mock.calls[0];
     expect(request).toMatchObject({ action: "write", resource: { type: "document", id: "guia", nanobookId: "book-a" } });
@@ -118,28 +116,28 @@ describe("SetDocumentPassword", () => {
   });
 
   it.each(["corta", "x".repeat(129), "        "])("rechaza una contraseña inválida (%j)", async (password) => {
-    const { set, records } = setup(false);
+    const { admin, records } = setup(false);
 
-    const result = await set.execute("book-a", "guia", password, "owner-1");
+    const result = await admin.set("book-a", "guia", password, "owner-1");
 
     expect(result.getError()).toBeInstanceOf(InvalidDocumentPasswordError);
     expect(records.size).toBe(0);
   });
 
   it("cambiar la contraseña incrementa la versión", async () => {
-    const { set, records } = setup(true, "hash:vieja");
+    const { admin, records } = setup(true, "hash:vieja");
 
-    await set.execute("book-a", "guia", "otra-clave-nueva", "owner-1");
+    await admin.set("book-a", "guia", "otra-clave-nueva", "owner-1");
 
     expect(records.get("doc-1")?.passwordVersion).toBe(2);
   });
 });
 
-describe("ClearDocumentPassword", () => {
+describe("DocumentPasswordAdmin.clear", () => {
   it("el autor retira el hash, sube la versión y desprotege el documento", async () => {
-    const { clear, records, contentRepository } = setup(true, "hash:vieja");
+    const { admin, records, contentRepository } = setup(true, "hash:vieja");
 
-    const result = await clear.execute("book-a", "guia", "owner-1");
+    const result = await admin.clear("book-a", "guia", "owner-1");
 
     expect(result.isSuccess).toBe(true);
     expect(records.get("doc-1")).toMatchObject({ passwordHash: null, passwordVersion: 2 });
@@ -148,9 +146,9 @@ describe("ClearDocumentPassword", () => {
   });
 
   it("un ajeno no retira la protección", async () => {
-    const { clear, records, contentRepository } = setup(true, "hash:vieja");
+    const { admin, records, contentRepository } = setup(true, "hash:vieja");
 
-    const result = await clear.execute("book-a", "guia", "intruso");
+    const result = await admin.clear("book-a", "guia", "intruso");
 
     expect(result.getError()).toBeInstanceOf(AccessDeniedError);
     expect(records.get("doc-1")).toMatchObject({ passwordHash: "hash:vieja", passwordVersion: 1 });

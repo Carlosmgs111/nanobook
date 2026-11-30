@@ -8,8 +8,7 @@ import { ReadDocumentForActor } from "./application/agents/ReadDocumentForActor"
 import { registerDocumentAgentGuides } from "./infraestructure/agents/registerDocumentAgentGuides";
 import { registerDocumentAgentTools } from "./infraestructure/agents/registerDocumentAgentTools";
 import { DocumentPasswordPolicy } from "./infraestructure/access/DocumentPasswordPolicy";
-import { ClearDocumentPassword } from "./application/access/ClearDocumentPassword";
-import { SetDocumentPassword } from "./application/access/SetDocumentPassword";
+import { DocumentPasswordAdmin } from "./application/access/DocumentPasswordAdmin";
 import { UnlockDocument } from "./application/access/UnlockDocument";
 import { InvalidateDocumentSourceCache } from "./application/event-handlers/InvalidateDocumentSourceCache";
 import { CreateDocument } from "./application/CreateDocument";
@@ -118,7 +117,7 @@ export class DocumentModule {
       DEFAULT_ACCESS_GRANT_POLICY,
     );
     const readDocument = new ReadDocument(getDocument, authorization);
-    const listReadableDocuments = new ListReadableDocuments(contentRepository, proxyParser, authorization);
+    const listReadableDocuments = new ListReadableDocuments(getAllDocuments, authorization);
 
     // Herramientas de agente: lecturas que se autorizan solas y escrituras que ya autorizan por dentro.
     registerDocumentAgentTools(agentTools, {
@@ -140,8 +139,7 @@ export class DocumentModule {
       new UpdateDocumentController(updateDocument),
       new DeleteDocumentController(deleteDocument),
       new DocumentAccessAdminController(
-        new SetDocumentPassword(contentRepository, accessRepository, hasher, eventBus, authorization),
-        new ClearDocumentPassword(contentRepository, accessRepository, eventBus, authorization),
+        new DocumentPasswordAdmin(contentRepository, accessRepository, hasher, eventBus, authorization),
       ),
       new UnlockDocumentController(unlockDocument),
     );

@@ -1,8 +1,7 @@
 import { Subject, type Authorizer } from "../../../authorization/server";
 import type { Document } from "../domain/Document";
-import type { ContentRepository } from "../domain/ports/ContentRepository";
-import { documentResource, securedDocuments } from "./access/documentResource";
-import type { ProxyParser } from "./ProxyParser";
+import { authorizeDocumentRead } from "./access/documentAccess";
+import type { GetAllDocuments } from "./GetAllDocuments";
 
 /**
  * Lista los documentos para un lector sin desafío posible (un agente): los protegidos salen redactados salvo para escritores.
@@ -14,29 +13,19 @@ import type { ProxyParser } from "./ProxyParser";
  */
 export class ListReadableDocuments {
   constructor(
-    private readonly repository: ContentRepository,
-    private readonly proxyParser: ProxyParser,
+    private readonly getAllDocuments: Pick<GetAllDocuments, "executeChain">,
     private readonly authorizer: Authorizer,
   ) {}
 
   async execute(nanobookId: string, { userId }: { userId: string | undefined }): Promise<Document[]> {
-    const listed = await this.repository.list(nanobookId);
-    if (!listed.isSuccess) return [];
-
-    const raw = listed.getValue();
-    const resolved = await this.proxyParser.parseProxies(nanobookId, raw);
     const subject = Subject.of(userId);
+    const chains = await this.getAllDocuments.executeChain(nanobookId);
 
     const readable = await Promise.all(
-      resolved.map(async (document, index): Promise<Document | null> => {
-        if (securedDocuments([raw[index], document]).length === 0) return document;
-        const decision = await this.authorizer.authorize({
-          subject,
-          action: "read",
-          resource: documentResource(nanobookId, raw[index], document),
-        });
-        if (decision.effect === "allow") return document;
-        return decision.effect === "challenge" ? raw[index].redacted() : null;
+      chains.map(async ({ raw, resolved }): Promise<Document | null> => {
+        const access = await authorizeDocumentRead(this.authorizer, subject, nanobookId, raw, resolved);
+        if (access === "open" || access === "protected") return resolved;
+        return access === "challenge" ? raw.redacted() : null;
       }),
     );
     return readable.filter((document): document is Document => document !== null);

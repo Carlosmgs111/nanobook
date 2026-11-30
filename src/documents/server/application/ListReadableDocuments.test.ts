@@ -5,6 +5,7 @@ import { Document } from "../domain/Document";
 import type { AccessGrantCodec, DocumentAccessRepository } from "../domain/access/ports";
 import type { ContentRepository } from "../domain/ports/ContentRepository";
 import { DocumentPasswordPolicy } from "../infraestructure/access/DocumentPasswordPolicy";
+import { GetAllDocuments } from "./GetAllDocuments";
 import { ListReadableDocuments } from "./ListReadableDocuments";
 import type { ProxyParser } from "./ProxyParser";
 
@@ -31,7 +32,7 @@ function setup(raw: Document[], resolved: Document[] = raw, extraPolicies: Polic
   const codec = { verify: () => false } as unknown as AccessGrantCodec;
   const authorizer = createAuthorizer([new DocumentPasswordPolicy(accessRepository, codec), ...extraPolicies]);
   const authorize = vi.spyOn(authorizer, "authorize");
-  return { list: new ListReadableDocuments(repository, proxyParser, authorizer), authorize };
+  return { list: new ListReadableDocuments(new GetAllDocuments(repository, proxyParser), authorizer), authorize };
 }
 
 describe("ListReadableDocuments", () => {
@@ -86,7 +87,10 @@ describe("ListReadableDocuments", () => {
   it("returns an empty list when the repository fails", async () => {
     const repository = { list: vi.fn().mockResolvedValue(Result.fail(new Error("db"))) } as unknown as ContentRepository;
     const authorizer = createAuthorizer([nanobookPolicy]);
-    const list = new ListReadableDocuments(repository, { parseProxies: vi.fn() } as unknown as ProxyParser, authorizer);
+    const list = new ListReadableDocuments(
+      new GetAllDocuments(repository, { parseProxies: vi.fn() } as unknown as ProxyParser),
+      authorizer,
+    );
 
     expect(await list.execute("book", { userId: "user" })).toEqual([]);
   });

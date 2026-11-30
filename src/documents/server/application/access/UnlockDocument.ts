@@ -13,7 +13,7 @@ import {
   type DocumentRepositoryError,
 } from "../../domain/errors";
 import type { GetDocument } from "../GetDocument";
-import { securedDocuments } from "./documentResource";
+import { securedDocuments } from "./documentAccess";
 
 export interface UnlockDocumentInput {
   nanobookId: string;

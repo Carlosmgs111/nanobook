@@ -9,7 +9,7 @@
 - Casos de uso de escritura (`CreateDocument`, `UpdateDocument`, `DeleteDocument`): cada uno exige permiso `write` vía `Authorizer`, fija en el servidor identidad, dueño y auditoría, y publica eventos `document.*`.
 - Casos de uso de lectura (`GetDocument`, `GetAllDocuments`, `ReadDocument`, `ListReadableDocuments`): resuelven documentos proxy (`ref`) y aplican la protección por contraseña en un único punto (`ReadDocument`).
 - Casos de uso de agente (`ListDocumentsForActor`, `ReadDocumentForActor`): autorizan `read` sobre el nanobook y leen con la identidad de un actor delegado (sin grants de contraseña); un documento protegido se trata como acceso prohibido. `registerDocumentAgentTools` registra con ellos y con `CreateDocument`/`UpdateDocument` las herramientas `list_documents`, `get_document`, `create_document` y `update_document` mediante el `RegisterTools` recibido.
-- Protección por contraseña de documentos: `SetDocumentPassword`, `ClearDocumentPassword`, `UnlockDocument` (scrypt, grants firmados con HMAC en cookie, límite de intentos) más la política `DocumentPasswordPolicy`.
+- Protección por contraseña de documentos: `DocumentPasswordAdmin` (`set`/`clear`), `UnlockDocument` (scrypt, grants firmados con HMAC en cookie, límite de intentos) más la política `DocumentPasswordPolicy`.
 - Caché de fuentes de documento por nanobook, invalidada por eventos (en memoria o Runtime Cache de Vercel).
 - **Navegador.** Editor con borrador (staged), render de preview en un Web Worker, guardado/renombrado/borrado/creación contra la API HTTP, y las páginas Astro de lectura, edición, creación y preview (`browser/ui/pages/`).
 
@@ -32,7 +32,7 @@ documents/
       Create/Update/DeleteDocument, GetDocument, GetAllDocuments, ReadDocument, ListReadableDocuments
       agents/                   # ListDocumentsForActor, ReadDocumentForActor (lecturas autorizadas de un actor delegado)
       ProxyParser.ts, DocumentSourceCache.ts (puerto), publishAll.ts
-      access/                   # Set/Clear/UnlockDocument, documentResource, loadWritableDocument
+      access/                   # documentAccess (guardas de lectura y escritura), DocumentPasswordAdmin, UnlockDocument
       dto/                      # DocumentInput, Create/UpdateDocumentRequest, SerializedEntry
       event-handlers/           # InvalidateDocumentSourceCache
     infraestructure/
@@ -136,10 +136,10 @@ Flujo del editor en el navegador: `InitializeEditor` → `HandleEditorChange` (p
   - `DocumentModule` es creado por `NanobookModule`, no por `Application`: la composición global pasa por `nanobooks`.
 
 ## Seguridad y autorización
-- **Escritura:** `CreateDocument`, `UpdateDocument`, `DeleteDocument` y `loadWritableDocument` (usado por set/clear password) llaman a `authorizer.require({ action: "write", resource: { type: "document", nanobookId } })` antes de tocar nada. El controlador solo valida ruta y sesión (401); el permiso lo decide el caso de uso.
+- **Escritura:** `CreateDocument`, `UpdateDocument`, `DeleteDocument` y `DocumentPasswordAdmin` llaman a `requireDocumentWrite` (`application/access/documentAccess.ts`, que pide `write` sobre `{ type: "document", nanobookId }`) antes de tocar nada. El controlador solo valida ruta y sesión (401); el permiso lo decide el caso de uso.
 - **Campos controlados por el servidor:** `id`, `author`, `ownerId`, `createdAt`, `updatedAt`, `secured` nunca se aceptan del cliente (`toDocumentInput`, `UpdateDocument`, `PROTECTED_FRONTMATTER_FIELDS` en el editor).
 - **Concurrencia:** `expectedRevision` → `DocumentRevisionConflictError` → HTTP 409 con `expectedRevision`/`actualRevision`.
-- **Lectura protegida:** `ReadDocument`/`ListReadableDocuments` calculan la cadena de documentos `secured` (original y proxy resuelto) con `documentResource` y consultan `authorizer.authorize` solo si hay alguno. `DocumentPasswordPolicy` **solo restringe** (`abstain`/`challenge`/`deny`, nunca `allow`): el escritor del nanobook queda exento y cada eslabón exige su propio grant. Sin desafío posible, el documento sale redactado (`Document.redacted()`: sin cuerpo ni descripción); los agentes (`ReadDocumentForActor`) lo reciben como acceso prohibido.
+- **Lectura protegida:** `ReadDocument`/`ListReadableDocuments` deciden con `authorizeDocumentRead` (`documentAccess.ts`), que calcula la cadena de documentos `secured` (original y proxy resuelto) con `documentResource` y consulta `authorizer.authorize` solo si hay alguno (`open` / `protected` / `challenge` / `denied`). `ListReadableDocuments` lista a través de `GetAllDocuments.executeChain`. `DocumentPasswordPolicy` **solo restringe** (`abstain`/`challenge`/`deny`, nunca `allow`): el escritor del nanobook queda exento y cada eslabón exige su propio grant. Sin desafío posible, el documento sale redactado (`Document.redacted()`: sin cuerpo ni descripción); los agentes (`ReadDocumentForActor`) lo reciben como acceso prohibido.
 - **Contraseñas y grants:** scrypt con sal; contraseña de 8 a 128 caracteres; `passwordVersion` se incrementa al fijar o quitar y revoca grants previos; grant HMAC con TTL de 12 h; cookie `HttpOnly; SameSite=Lax` (`Secure` en Vercel); límite de 5 fallos por documento y cliente en 15 min (429 + `Retry-After`), con `clientKey` derivado por hash de la IP.
 - Detalle y limitaciones: ver `arquitectura/proteccion-lectura-escritura-documentos`.
 

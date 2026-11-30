@@ -1,6 +1,6 @@
 import { Subject, type Authorizer } from "../../../authorization/server";
 import type { Document } from "../domain/Document";
-import { documentResource, securedDocuments } from "./access/documentResource";
+import { authorizeDocumentRead } from "./access/documentAccess";
 import type { DocumentTimingObserver, GetDocument } from "./GetDocument";
 
 /** Quién lee: su identidad (si la hay) y la prueba de acceso que presenta. */
@@ -44,20 +44,15 @@ export class ReadDocument {
     const chain = await this.getDocument.executeChain(nanobookId, path, observeTiming);
     if (!chain) return { kind: "not-found" };
 
-    // Sin enlaces protegidos no hay nada que decidir aquí: quien llama ya autorizó el acceso al nanobook.
-    if (securedDocuments([chain.raw, chain.resolved]).length === 0) {
-      return { kind: "allowed", document: chain.resolved, via: "open" };
-    }
-
-    const decision = await this.authorizer.authorize({
-      subject: Subject.of(viewer.userId, viewer.grantFor),
-      action: "read",
-      resource: documentResource(nanobookId, chain.raw, chain.resolved),
-    });
-    if (decision.effect === "allow") return { kind: "allowed", document: chain.resolved, via: "protected" };
-    if (decision.effect === "challenge") {
-      return { kind: "challenge", method: decision.kind, document: chain.raw.redacted() };
-    }
+    const access = await authorizeDocumentRead(
+      this.authorizer,
+      Subject.of(viewer.userId, viewer.grantFor),
+      nanobookId,
+      chain.raw,
+      chain.resolved,
+    );
+    if (access === "open" || access === "protected") return { kind: "allowed", document: chain.resolved, via: access };
+    if (access === "challenge") return { kind: "challenge", method: "password", document: chain.raw.redacted() };
     return { kind: "not-found" };
   }
 }
