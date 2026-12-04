@@ -1,11 +1,11 @@
-import { Subject, type Authorizer } from "../../../authorization/server";
+import { Subject, type Authorizer, type DenyReason } from "../../../authorization/server";
 import type { Document } from "../domain/Document";
 import { authorizeDocumentRead } from "./access/documentAccess";
 import type { GetDocument } from "./GetDocument";
 
 /** Quién lee: su identidad (si la hay) y la prueba de acceso que presenta. */
 export interface DocumentViewer {
-  /** Solo se invoca si la cadena tiene un enlace protegido, para no leer la sesión en lecturas públicas. */
+  /** Solo se invoca si alguna política la necesita (nanobook privado, documento protegido). */
   userId(): Promise<string | undefined>;
   /** Token presentado para un documento; cómo viaja (cookie) es asunto del llamador. */
   grantFor(documentId: string): string | undefined;
@@ -19,19 +19,17 @@ export interface ReadDocumentInput {
 
 export type ReadDocumentResult =
   | { kind: "not-found" }
+  /** El lector no puede leer el nanobook. */
+  | { kind: "denied"; reason: DenyReason }
   /** `via` indica si el documento estaba abierto o protegido (y el lector superó la protección). */
   | { kind: "allowed"; document: Document; via: "open" | "protected" }
   /** `document` va redactado: sin cuerpo ni descripción. */
   | { kind: "challenge"; method: "password"; document: Document };
 
 /**
- * Único punto de lectura que aplica la protección por contraseña: no se obtiene contenido protegido
- * sin superar el desafío.
- *
- * Contrato de seguridad: este caso de uso **no** autoriza el acceso al nanobook para los documentos
- * abiertos. Quien lo llama debe haber autorizado antes la lectura del nanobook (`nanobookModule.resolveRoute`
- * en las páginas, `authorizer.require` en `ReadDocumentForActor`). Solo los documentos con enlaces
- * protegidos pasan por el `Authorizer`. Puede lanzar `AccessCheckFailedError`.
+ * Único punto de lectura de un documento: autoriza en una sola pregunta la lectura del nanobook y la
+ * protección por contraseña. No se obtiene contenido sin poder leer el nanobook ni contenido protegido
+ * sin superar el desafío. Puede lanzar `AccessCheckFailedError`.
  */
 export class ReadDocument {
   constructor(
@@ -49,8 +47,10 @@ export class ReadDocument {
       nanobookId,
       document,
     );
-    if (access === "open" || access === "protected") return { kind: "allowed", document, via: access };
-    if (access === "challenge") return { kind: "challenge", method: "password", document: document.redacted() };
-    return { kind: "not-found" };
+    if (access.kind === "open" || access.kind === "protected") {
+      return { kind: "allowed", document, via: access.kind };
+    }
+    if (access.kind === "challenge") return { kind: "challenge", method: "password", document: document.redacted() };
+    return { kind: "denied", reason: access.reason };
   }
 }

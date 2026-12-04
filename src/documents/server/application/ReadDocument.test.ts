@@ -17,7 +17,7 @@ function document(id: string, secured: boolean, content = "# Secreto") {
 
 /** Hace de política del módulo dueño del nanobook: permite `read` y deja `write` solo al usuario `owner`. */
 const nanobookPolicy: Policy = {
-  appliesTo: ["document"],
+  appliesTo: ["nanobook", "document"],
   evaluate: async ({ action, subject }) => {
     if (action === "read") return { effect: "allow" };
     return (await subject.userId()) === "owner" ? { effect: "allow" } : { effect: "abstain" };
@@ -56,7 +56,7 @@ describe("ReadDocument", () => {
     expect(await read.execute({ ...input, viewer: viewer().value })).toEqual({ kind: "not-found" });
   });
 
-  it("allows an open document without consulting the authorizer or resolving the viewer", async () => {
+  it("allows an open document with a single read question, without resolving the viewer", async () => {
     const open = document("open", false);
     const v = viewer("user");
     const { read, authorize } = setup(open);
@@ -64,8 +64,26 @@ describe("ReadDocument", () => {
     const result = await read.execute({ ...input, viewer: v.value });
 
     expect(result).toEqual({ kind: "allowed", document: open, via: "open" });
-    expect(authorize).not.toHaveBeenCalled();
+    expect(authorize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        action: "read",
+        resource: { type: "document", id: "open", nanobookId: "book", attributes: { secured: false } },
+      }),
+    );
     expect(v.resolveUser).not.toHaveBeenCalled();
+  });
+
+  it("denies an open document when the reader cannot read the nanobook", async () => {
+    const privateNanobook: Policy = {
+      appliesTo: ["document"],
+      evaluate: async () => ({ effect: "deny", reason: "not-found" }),
+    };
+    const { read } = setup(document("open", false), [nanobookPolicy, privateNanobook]);
+
+    expect(await read.execute({ ...input, viewer: viewer("user").value })).toEqual({
+      kind: "denied",
+      reason: "not-found",
+    });
   });
 
   it("allows writers and readers with a valid grant on a protected document", async () => {
@@ -107,7 +125,7 @@ describe("ReadDocument", () => {
     }
   });
 
-  it("reports not-found when the authorizer denies (for example a private nanobook of someone else)", async () => {
+  it("reports the denial when the authorizer denies a protected document", async () => {
     const secured = document("doc-1", true);
     const privateNanobook: Policy = {
       appliesTo: ["document"],
@@ -116,7 +134,10 @@ describe("ReadDocument", () => {
 
     const { read } = setup(secured, [nanobookPolicy, privateNanobook]);
 
-    expect(await read.execute({ ...input, viewer: viewer("owner").value })).toEqual({ kind: "not-found" });
+    expect(await read.execute({ ...input, viewer: viewer("owner").value })).toEqual({
+      kind: "denied",
+      reason: "not-found",
+    });
   });
 
   it("propagates an AccessCheckFailedError instead of conceding or challenging", async () => {

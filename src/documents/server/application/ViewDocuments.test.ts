@@ -76,6 +76,20 @@ describe("ViewDocuments", () => {
     }
   });
 
+  it("gives an empty denied view to whoever cannot read the nanobook", async () => {
+    const privateNanobook: Policy = {
+      appliesTo: ["nanobook"],
+      evaluate: async () => ({ effect: "deny", reason: "not-found" }),
+    };
+    const { view, execute } = setup([doc("abierto")], [privateNanobook]);
+
+    const result = await view.execute("book", Subject.anonymous());
+
+    expect(result.visibility).toBe("denied");
+    expect(await result.list()).toEqual([]);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it("loads the documents only when the view is listed", async () => {
     const { view, execute } = setup([doc("abierto")]);
 

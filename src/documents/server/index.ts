@@ -70,6 +70,7 @@ export class DocumentModule {
     public readonly documentAccessAdminController: DocumentAccessAdminController,
     public readonly unlockDocumentController: UnlockDocumentController,
     public readonly resolveDocumentRoute: DocumentRouteGuard["resolve"],
+    public readonly resolveWriteRoute: DocumentRouteGuard["resolveWrite"],
   ) {}
 
   /**
@@ -120,13 +121,14 @@ export class DocumentModule {
 
     // Herramientas de agente: lecturas que se autorizan solas y escrituras que ya autorizan por dentro.
     registerDocumentAgentTools(agentTools, {
-      listDocuments: new ListDocumentsForActor(listReadableDocuments, authorization),
-      readDocument: new ReadDocumentForActor(readDocument, authorization),
+      listDocuments: new ListDocumentsForActor(listReadableDocuments),
+      readDocument: new ReadDocumentForActor(readDocument),
       createDocument,
       updateDocument,
     });
     registerDocumentAgentGuides(agentGuides);
 
+    const routeGuard = new DocumentRouteGuard(readDocument, authorization);
     return new DocumentModule(
       createDocument,
       updateDocument,
@@ -142,7 +144,8 @@ export class DocumentModule {
         new DocumentPasswordAdmin(contentRepository, accessRepository, hasher, eventBus, authorization),
       ),
       new UnlockDocumentController(unlockDocument),
-      new DocumentRouteGuard(readDocument).resolve,
+      routeGuard.resolve,
+      routeGuard.resolveWrite,
     );
   }
 }

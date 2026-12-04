@@ -15,7 +15,7 @@ function doc(id: string, secured: boolean, content: string) {
 
 /** Hace de política del módulo dueño del nanobook: permite `read` y deja `write` solo al usuario `owner`. */
 const nanobookPolicy: Policy = {
-  appliesTo: ["document"],
+  appliesTo: ["nanobook", "document"],
   evaluate: async ({ action, subject }) => {
     if (action === "read") return { effect: "allow" };
     return (await subject.userId()) === "owner" ? { effect: "allow" } : { effect: "abstain" };
@@ -37,27 +37,38 @@ describe("ListReadableDocuments", () => {
   const open = () => doc("abierto", false, "# Abierto");
   const secret = () => doc("secreto", true, "# Secreto");
 
-  it("includes open documents without consulting the authorizer", async () => {
+  it("authorizes the nanobook read once and includes open documents without asking again", async () => {
     const docs = [open(), doc("otro", false, "# Otro")];
     const { list, authorize } = setup(docs);
 
-    expect(await list.execute("book", { userId: "user" })).toEqual(docs);
-    expect(authorize).not.toHaveBeenCalled();
+    expect(await list.execute("book", { userId: "user" })).toEqual({ kind: "listed", documents: docs });
+    expect(authorize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ action: "read", resource: { type: "nanobook", id: "book" } }),
+    );
+  });
+
+  it("denies the whole list when the reader cannot read the nanobook", async () => {
+    const privateNanobook: Policy = { appliesTo: ["nanobook"], evaluate: async () => ({ effect: "deny", reason: "not-found" }) };
+    const { list } = setup([open()], [nanobookPolicy, privateNanobook]);
+
+    expect(await list.execute("book", { userId: "user" })).toEqual({ kind: "denied", reason: "not-found" });
   });
 
   it("returns protected documents complete to a writer", async () => {
     const docs = [open(), secret()];
     const { list, authorize } = setup(docs);
 
-    expect(await list.execute("book", { userId: "owner" })).toEqual(docs);
-    expect(authorize).toHaveBeenCalledTimes(1); // solo el documento protegido; el abierto no consulta
+    expect(await list.execute("book", { userId: "owner" })).toEqual({ kind: "listed", documents: docs });
+    expect(authorize).toHaveBeenCalledTimes(2); // el nanobook y el documento protegido; el abierto no consulta
   });
 
   it("redacts protected documents for readers who are not writers", async () => {
     const docs = [open(), secret()];
 
     for (const userId of ["user", undefined, ""]) {
-      const result = await setup(docs).list.execute("book", { userId });
+      const listed = await setup(docs).list.execute("book", { userId });
+      if (listed.kind !== "listed") throw new Error("unreachable");
+      const result = listed.documents;
       expect(result[0]).toBe(docs[0]);
       expect(result[1].getContent()).toBe("");
       expect(result[1].getDescription()).toBe("");
@@ -66,12 +77,12 @@ describe("ListReadableDocuments", () => {
   });
 
   it("excludes the protected documents the authorizer denies", async () => {
-    const privateNanobook: Policy = { appliesTo: ["document"], evaluate: async () => ({ effect: "deny", reason: "not-found" }) };
+    const deniesDocuments: Policy = { appliesTo: ["document"], evaluate: async () => ({ effect: "deny", reason: "forbidden" }) };
     const docs = [open(), secret()];
 
-    const result = await setup(docs, [nanobookPolicy, privateNanobook]).list.execute("book", { userId: "owner" });
+    const result = await setup(docs, [nanobookPolicy, deniesDocuments]).list.execute("book", { userId: "owner" });
 
-    expect(result).toEqual([docs[0]]);
+    expect(result).toEqual({ kind: "listed", documents: [docs[0]] });
   });
 
   it("returns an empty list when the repository fails", async () => {
@@ -79,6 +90,6 @@ describe("ListReadableDocuments", () => {
     const authorizer = createAuthorizer([nanobookPolicy]);
     const list = new ListReadableDocuments(new GetAllDocuments(repository), authorizer);
 
-    expect(await list.execute("book", { userId: "user" })).toEqual([]);
+    expect(await list.execute("book", { userId: "user" })).toEqual({ kind: "listed", documents: [] });
   });
 });

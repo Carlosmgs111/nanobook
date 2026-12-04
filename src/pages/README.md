@@ -8,7 +8,7 @@
 - Declara las rutas públicas de la interfaz (`*.astro`) y los endpoints (`api/**`, `mcp.ts`, `.well-known/**`).
 - Obtiene la composición global con `await getApp()` (`src/application/server/Application.ts`) y reexporta controladores de los módulos como handlers de Astro (`GET`, `POST`, `PATCH`, `PUT`, `DELETE`, `ALL`).
 - Protege los endpoints autenticados con `app.routeProtector.protect(handler)`; el resto de autorización la deciden los casos de uso con `Authorizer`.
-- Resuelve en las páginas del nanobook el acceso de lectura/escritura mediante `nanobookModule.resolveRoute` (`src/nanobooks/server/infraestructure/rest/NanobookRouteGuard.ts`).
+- Resuelve en las páginas del nanobook el slug con `nanobookModule.resolveRoute` (`src/nanobooks/server/infraestructure/rest/NanobookRouteGuard.ts`) y delega el acceso en `documents` (`resolveDocumentRoute` en lectura, `resolveWriteRoute` en edición).
 - Mantiene respuestas `410 Gone` para rutas legacy retiradas.
 - NO contiene reglas de negocio, SQL ni lógica de render: eso vive en los módulos (`nanobooks`, `documents`, `theme`, `profiles`, `auth`, `agents`, `spreadsheets`).
 
@@ -48,8 +48,8 @@ src/
 | `/profile` | `profile.astro` | `profiles/browser/ui/ProfilePage` + `ProfileFormController` | Sin guarda SSR; los datos se cargan por `/api/me/profile` (401 si no hay sesión) |
 | `/nanobooks` | `nanobooks.astro` | `nanobookModule.listNanobooks(session.id)` + `themeModule.listThemes` | Sesión; redirige a `/login?callbackURL=/nanobooks` |
 | `/themes` | `themes.astro` | `themeModule.listThemes` / `getTheme` (`?theme=<id>`) | Sesión; redirige a `/login`; 403 `ThemeAccessDeniedError`, 404 otros |
-| `/n/:nanobookSlug/:slug*` | `n/[nanobookSlug]/[...slug]/index.astro` | `resolveRoute(... "read")` + `documentModule.resolveDocumentRoute` (sin slug usa `index`) | Lectura: público o `Authorizer` `read`; 401 con desafío de contraseña; `noindex` si está protegido |
-| `/n/:nanobookSlug/:slug*/edit` | `edit.astro` | `resolveRoute(... "write")` + `documents/browser/ui/pages/EditPage` | Sesión + `write` (401/403/404) |
+| `/n/:nanobookSlug/:slug*` | `n/[nanobookSlug]/[...slug]/index.astro` | `resolveRoute(... "read")` + `documentModule.resolveDocumentRoute` (sin slug usa `index`) | Lectura: `documents` pregunta `read` (404 si se deniega); 401 con desafío de contraseña; `noindex` si está protegido |
+| `/n/:nanobookSlug/:slug*/edit` | `edit.astro` | `resolveRoute(... "write")` + `documentModule.resolveWriteRoute` + `documents/browser/ui/pages/EditPage` | Sesión + `write` (401/403/404) |
 | `/n/:nanobookSlug/:slug*/new` | `new.astro` | idem, `NewPage` | Sesión + `write` |
 | `/n/:nanobookSlug/:slug*/preview` | `preview.astro` | idem, `PreviewPage` | Sesión + `write` |
 
@@ -96,7 +96,7 @@ Servidor MCP remoto en `POST /mcp`: delega en `app.agentModule.mcpEndpoint(reque
     app.nanobookModule.documentModule.updateDocumentController.handle,
   );
   ```
-- Añadir una página protegida: llamar en el frontmatter a `app.nanobookModule.resolveRoute(Astro.params.nanobookSlug, "read" | "write", () => app.authServerModule.getSession(Astro.request, Astro.response.headers))`; si devuelve `Response`, retornarla.
+- Añadir una página protegida: llamar en el frontmatter a `app.nanobookModule.resolveRoute(Astro.params.nanobookSlug, "read" | "write", getSession)` para resolver el slug y después a la guarda del módulo dueño del contenido (`documentModule.resolveDocumentRoute` / `resolveWriteRoute`), que autoriza; si alguna devuelve `Response`, retornarla.
 
 ## Dependencias
 - **Depende de:** `application/server` (`getApp`), `auth`, `authorization` (`Subject` en `unlock.ts`), `nanobooks`, `documents`, `theme`, `profiles`, `spreadsheets`, `agents` (MCP), `shared/server/http` y `shared/server/capabilities`.
@@ -105,7 +105,7 @@ Servidor MCP remoto en `POST /mcp`: delega en `app.agentModule.mcpEndpoint(reque
 
 ## Seguridad y autorización
 - Capas: (1) middleware: guarda CSRF por origen; (2) `routeProtector.protect` (`AuthServerModule.protect` → `withAuthenticatedSession`): exige sesión (401 JSON), en mutaciones fuerza lectura de sesión en base de datos y exige `Origin` igual al de la petición (403), inyecta `locals.currentUser/currentUserId` y fuerza `Cache-Control: private, no-store`; (3) casos de uso con `Authorizer`/`Subject` (`read`/`write`) y políticas registradas en los compositores.
-- Lectura pública de nanobooks: `nanobookModule.resolveRoute` oculta la existencia (404) cuando no hay permiso de lectura; en escritura exige sesión antes de consultar el slug.
+- Lectura de nanobooks: `documents` oculta la existencia (404) cuando no hay permiso de lectura; en escritura, `nanobookModule.resolveRoute` exige sesión antes de consultar el slug.
 - `/mcp` usa OAuth (token con claims) en lugar de cookie de sesión.
 
 ## Pruebas

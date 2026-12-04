@@ -79,7 +79,7 @@ export class NanobookModule {
       reading.listPublicNanobooks,
       lifeCycle.setNanobookTheme,
       reading.getNanobookById,
-      new NanobookRouteGuard(reading.getNanobookBySlug, authorization).resolve
+      new NanobookRouteGuard(reading.getNanobookBySlug).resolve
     );
   }
 }

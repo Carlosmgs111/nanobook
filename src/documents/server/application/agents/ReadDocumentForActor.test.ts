@@ -1,17 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  AccessCheckFailedError,
-  AccessDeniedError,
-  type Authorizer,
-} from "../../../../authorization/server";
-import { Result } from "../../../../shared/domain/Result";
+import { AccessCheckFailedError, AccessDeniedError } from "../../../../authorization/server";
 import { Document } from "../../domain/Document";
 import { DocumentNotFoundError } from "../../domain/errors";
 import type { ReadDocument, ReadDocumentResult } from "../ReadDocument";
 import { serializeEntry } from "../dto/SerializedEntry";
 import { ReadDocumentForActor } from "./ReadDocumentForActor";
-
-const denied = new AccessDeniedError({ effect: "deny", reason: "not-found" });
 
 function document() {
   const date = new Date("2026-01-01");
@@ -22,25 +15,22 @@ function document() {
   ).getValue();
 }
 
-function setup(read: ReadDocumentResult | Error, allowed = true) {
-  const authorizer = {
-    require: vi.fn(async () => (allowed ? Result.ok(undefined) : Result.fail(denied))),
-  } as unknown as Authorizer;
+function setup(read: ReadDocumentResult | Error) {
   const readDocument = {
     execute: vi.fn(async () => {
       if (read instanceof Error) throw read;
       return read;
     }),
   } as unknown as ReadDocument;
-  return { readDocument, authorizer, useCase: new ReadDocumentForActor(readDocument, authorizer) };
+  return { readDocument, useCase: new ReadDocumentForActor(readDocument) };
 }
 
 describe("ReadDocumentForActor", () => {
-  it("sin permiso de lectura sobre el nanobook falla y no lee", async () => {
-    const { useCase, readDocument } = setup({ kind: "not-found" }, false);
+  it("sin permiso de lectura sobre el nanobook falla con el motivo de la decisión", async () => {
+    const { useCase } = setup({ kind: "denied", reason: "not-found" });
     const result = await useCase.execute("actor", "book", "guia");
-    expect(result.getError()).toBe(denied);
-    expect(readDocument.execute).not.toHaveBeenCalled();
+    expect(result.getError()).toBeInstanceOf(AccessDeniedError);
+    expect((result.getError() as AccessDeniedError).decision).toEqual({ effect: "deny", reason: "not-found" });
   });
 
   it("not-found se convierte en DocumentNotFoundError(path)", async () => {

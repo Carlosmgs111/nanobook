@@ -31,13 +31,15 @@ function setup(options: { allowed?: boolean } = {}) {
         options.allowed === false ? { effect: "deny", reason: "forbidden" } : { effect: "allow" },
     } as never,
   ]);
-  const listReadable = { execute: vi.fn(async () => []) };
-  const read = { execute: vi.fn(async () => ({ kind: "not-found" as const })) };
+  // Las lecturas dobles responden como lo harían con esa política: denegadas o vacías.
+  const denied = { kind: "denied" as const, reason: "forbidden" as const };
+  const listReadable = { execute: vi.fn(async () => (options.allowed === false ? denied : { kind: "listed" as const, documents: [] })) };
+  const read = { execute: vi.fn(async () => (options.allowed === false ? denied : { kind: "not-found" as const })) };
   const repository = { getByPath: vi.fn(async () => Result.ok(undefined)), getById: vi.fn() };
   const eventBus = { publish: vi.fn(), subscribe: vi.fn() };
   registerDocumentAgentTools(registry, {
-    listDocuments: new ListDocumentsForActor(listReadable as never, authorizer),
-    readDocument: new ReadDocumentForActor(read as never, authorizer),
+    listDocuments: new ListDocumentsForActor(listReadable as never),
+    readDocument: new ReadDocumentForActor(read as never),
     createDocument: new CreateDocument(repository as never, eventBus as never, authorizer),
     updateDocument: new UpdateDocument(repository as never, eventBus as never, authorizer),
   });
@@ -69,14 +71,12 @@ describe("registerDocumentAgentTools", () => {
     expect(tools.get("update_document")?.scope).toBe("nanobooks:write");
   });
 
-  it("list_documents y get_document sin acceso no llegan a la lectura", async () => {
+  it("list_documents y get_document sin acceso fallan con la decisión de las lecturas", async () => {
     const { tools, listReadable, read } = setup({ allowed: false });
     const listed = await tools.get("list_documents")!.handler({ actor, input: { nanobookId: "book" } });
     const got = await tools.get("get_document")!.handler({ actor, input: { nanobookId: "book", path: "a" } });
     expect(listed.getError()).toMatchObject({ code: 403, message: "No tienes permiso sobre este recurso" });
     expect(got.getError()).toMatchObject({ code: 403, message: "No tienes permiso sobre este recurso" });
-    expect(listReadable.execute).not.toHaveBeenCalled();
-    expect(read.execute).not.toHaveBeenCalled();
   });
 
   it("get_document de un path inexistente falla con un 404 para el agente", async () => {

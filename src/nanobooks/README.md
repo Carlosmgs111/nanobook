@@ -9,7 +9,7 @@
 - Crea nanobooks de forma idempotente y aprovisiona su documento raíz `index` (`CreateNanobook`).
 - Edita nombre, slug y visibilidad, cambia el tema y elimina (`LifeCycle`), siempre autorizando antes de cargar.
 - Lee por id, por slug (con caché), por propietario y lista los públicos (`Reading`).
-- Resuelve el acceso de las páginas de un nanobook (`resolveRoute`): devuelve el nanobook y el usuario, o la respuesta de error en texto plano (401/403/404).
+- Resuelve el nanobook de las páginas por su slug (`resolveRoute`): devuelve el nanobook y, en escritura, el usuario de la sesión, o la respuesta de error en texto plano (401/404). No autoriza: el acceso lo pregunta `documents` (`resolveDocumentRoute`, `resolveWriteRoute`) a `NanobookAccessPolicy`.
 - Registra `NanobookAccessPolicy`, la política de autorización de los recursos `nanobook` y `document` (dueño/visibilidad).
 - Compone `DocumentModule` (lo crea en `NanobookModule.create` y lo expone como `documentModule`).
 - Expone la pantalla `/nanobooks` (tarjetas, edición, borrado) y los endpoints REST de nanobooks.
@@ -71,7 +71,7 @@ const upd = await app.nanobookModule.updateNanobook(userId, id, { visibility: "p
 const access = await app.nanobookModule.resolveRoute(Astro.params.nanobookSlug, "read", () =>
   app.authServerModule.getSession(Astro.request, Astro.response.headers),
 );
-if (access instanceof Response) return access; // 401 / 403 / 404
+if (access instanceof Response) return access; // 401 (escritura sin sesión) / 404 (slug inexistente)
 const { nanobook, user } = access;
 ```
 
@@ -95,7 +95,7 @@ const { nanobook, user } = access;
   - Anónimo + `write` -> `deny unauthenticated` antes de consultar existencia.
   - `read` sobre público -> allow; dueño -> allow.
   - Privado ajeno o inexistente -> `deny not-found` (no revela existencia).
-- `resolveRoute(slug, "read" | "write", resolveSession)`: en `write` exige sesión antes de consultar el slug (no revela su existencia); en `read`, un nanobook `public` se sirve sin leer la sesión; si no, autoriza con `Subject.of(user?.id)` sobre `{ type: "nanobook", id }`. Las denegaciones de lectura devuelven 404; las de escritura mapean `unauthenticated`/`forbidden`/`not-found` a 401/403/404. Recibe la sesión como función para no depender de `auth`.
+- `resolveRoute(slug, "read" | "write", resolveSession)`: en `write` exige sesión antes de consultar el slug (no revela su existencia); en `read` no lee la sesión. No autoriza: la lectura y la escritura las pregunta `documents` (una sola vez por página) y traduce la decisión a HTTP. Recibe la sesión como función para no depender de `auth`.
 - `loadWritableNanobook` ejecuta `authorizer.require({ action: "write", resource: { type: "nanobook", id } })` antes de cargar; por eso `NanobookNotFoundError` solo aparece por carrera.
 - El borrado exige confirmación por nombre y el repositorio revalida id/propietario/nombre dentro de la transacción.
 - `Reading` (`getNanobookById/BySlug`, `listPublicNanobooks`) no autoriza: quien lo use para servir contenido debe aplicar el `Authorizer` (p. ej. `documents`).

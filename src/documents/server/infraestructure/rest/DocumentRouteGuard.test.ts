@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createAuthorizer, type Policy } from "../../../../authorization/server";
 
 import type { ReadDocumentResult } from "../../application/ReadDocument";
 import type { Document } from "../../domain/Document";
@@ -13,7 +14,7 @@ function resolve(result: ReadDocumentResult, cookie?: string, path: string | und
   const request = new Request("https://nanobook.test/n/manual/guia", {
     headers: cookie ? { cookie } : {},
   });
-  const pending = new DocumentRouteGuard({ execute }).resolve({
+  const pending = new DocumentRouteGuard({ execute }, createAuthorizer()).resolve({
     nanobookId: "book-1",
     path,
     request,
@@ -72,5 +73,43 @@ describe("DocumentRouteGuard", () => {
     expect(input.path).toBe("index");
     expect(input.viewer.grantFor("doc-1")).toBe("tok-1");
     expect(input.viewer.grantFor("doc-2")).toBeUndefined();
+  });
+
+  it("answers a denied nanobook read with 404 so the nanobook's existence is not revealed", async () => {
+    for (const reason of ["unauthenticated", "forbidden", "not-found"] as const) {
+      const { pending, response } = resolve({ kind: "denied", reason });
+      const result = (await pending) as Response;
+
+      expect(result.status).toBe(404);
+      expect(await result.text()).toBe("Nanobook not found");
+      expect(response.headers.get("Cache-Control")).toBeNull();
+    }
+  });
+});
+
+describe("DocumentRouteGuard.resolveWrite", () => {
+  const ownerPolicy: Policy = {
+    appliesTo: ["nanobook"],
+    evaluate: async ({ subject }) => {
+      const userId = await subject.userId();
+      if (userId === "owner") return { effect: "allow" };
+      return { effect: "deny", reason: userId === "stranger" ? "not-found" : "forbidden" };
+    },
+  };
+  const resolveWrite = (userId: string) =>
+    new DocumentRouteGuard({ execute: vi.fn() }, createAuthorizer([ownerPolicy])).resolveWrite({ nanobookId: "book-1", userId });
+
+  it("lets the writer through", async () => {
+    expect(await resolveWrite("owner")).toBeNull();
+  });
+
+  it("maps a denied write to 403 or 404 in plain text", async () => {
+    const forbidden = (await resolveWrite("visitor"))!;
+    const hidden = (await resolveWrite("stranger"))!;
+
+    expect(forbidden.status).toBe(403);
+    expect(await forbidden.text()).toBe("No tienes permiso de edición sobre el nanobook");
+    expect(hidden.status).toBe(404);
+    expect(await hidden.text()).toBe("Nanobook not found");
   });
 });

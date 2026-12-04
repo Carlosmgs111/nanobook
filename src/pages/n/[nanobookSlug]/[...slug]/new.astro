@@ -11,6 +11,12 @@ const access = await app.nanobookModule.resolveRoute(
   () => app.authServerModule.getSession(Astro.request, Astro.response.headers)
 );
 if (access instanceof Response) return access;
+// documents decide si quien edita puede escribir sobre el nanobook (401/403/404).
+const denied = await app.nanobookModule.documentModule.resolveWriteRoute({
+  nanobookId: access.nanobook.getId(),
+  userId: access.user!.id,
+});
+if (denied) return denied;
 ---
 
 <NewPage nanobook={access.nanobook} user={access.user} />

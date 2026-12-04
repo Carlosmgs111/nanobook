@@ -1,3 +1,5 @@
+import { Subject, type Authorizer, type DenyReason } from "../../../../authorization/server";
+import { authorizeNanobookWrite } from "../../application/access/documentAccess";
 import type { ReadDocument } from "../../application/ReadDocument";
 import type { Document } from "../../domain/Document";
 import { grantsFromCookieHeader } from "./GrantCookie";
@@ -14,7 +16,7 @@ export interface ResolveDocumentRouteInput {
   path: string | undefined;
   request: Request;
   response: PageResponse;
-  /** Solo se invoca si el documento está protegido, para no leer la sesión en lecturas públicas. */
+  /** Solo se invoca si una política la necesita (nanobook privado, documento protegido). */
   userId(): Promise<string | undefined>;
 }
 
@@ -25,14 +27,35 @@ export interface ResolvedDocumentRoute {
   challenged: boolean;
 }
 
+export interface ResolveWriteRouteInput {
+  nanobookId: string;
+  /** El usuario de la sesión; la ruta ya exigió que exista. */
+  userId: string;
+}
+
+const NANOBOOK_NOT_FOUND = "Nanobook not found";
+const WRITE_BODIES: Record<DenyReason, { status: number; body: string }> = {
+  unauthenticated: { status: 401, body: "Autenticación requerida" },
+  forbidden: { status: 403, body: "No tienes permiso de edición sobre el nanobook" },
+  "not-found": { status: 404, body: NANOBOOK_NOT_FOUND },
+};
+
 /**
- * Lectura de un documento para su página: lee el grant de la cookie, aplica la protección y fija el
- * status y las cabeceras en `response`. Devuelve un `Response` si no hay documento que mostrar.
- * La página debe llamarla en su frontmatter: después, Astro ya ha creado la respuesta.
+ * Bordes HTTP de las páginas de documentos: documents autoriza y aquí solo se traduce la decisión a
+ * status y cabeceras. Las páginas deben llamarlos en su frontmatter: después, Astro ya ha creado la
+ * respuesta.
  */
 export class DocumentRouteGuard {
-  constructor(private readonly readDocument: Pick<ReadDocument, "execute">) {}
+  constructor(
+    private readonly readDocument: Pick<ReadDocument, "execute">,
+    private readonly authorizer: Authorizer,
+  ) {}
 
+  /**
+   * Lectura de un documento para su página: lee el grant de la cookie, autoriza (nanobook y
+   * contraseña) y fija status y cabeceras en `response`. Devuelve un `Response` si no hay documento
+   * que mostrar; una lectura denegada del nanobook es siempre 404, para no revelar que existe.
+   */
   resolve = async ({
     nanobookId,
     path,
@@ -45,6 +68,7 @@ export class DocumentRouteGuard {
       path: path || "index",
       viewer: { userId, grantFor: grantsFromCookieHeader(request.headers.get("cookie")) },
     });
+    if (read.kind === "denied") return new Response(NANOBOOK_NOT_FOUND, { status: 404 });
     if (read.kind === "not-found") return new Response("Document not found", { status: 404 });
 
     // La página depende del lector (acciones de edición, desafío), así que nunca se cachea.
@@ -55,5 +79,13 @@ export class DocumentRouteGuard {
     if (challenged || read.via !== "open") response.headers.set("X-Robots-Tag", "noindex, nofollow");
 
     return { document: read.document, challenged };
+  };
+
+  /** Páginas de edición (editar, nuevo, vista previa): exige escribir sobre el nanobook. `null` si se concede. */
+  resolveWrite = async ({ nanobookId, userId }: ResolveWriteRouteInput): Promise<Response | null> => {
+    const denied = await authorizeNanobookWrite(this.authorizer, Subject.of(userId), nanobookId);
+    if (!denied) return null;
+    const { status, body } = WRITE_BODIES[denied];
+    return new Response(body, { status });
   };
 }

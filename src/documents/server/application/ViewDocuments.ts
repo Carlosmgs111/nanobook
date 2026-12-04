@@ -18,8 +18,8 @@ export interface DocumentsView {
  * Capacidad de lectura del conjunto de documentos para otros módulos (p. ej. navigation): documents
  * decide qué ve el lector y redacta los protegidos; el consumidor no conoce la protección.
  *
- * Contrato de seguridad: no autoriza la lectura del nanobook; quien llama debe haberla autorizado
- * (las rutas con `nanobookModule.resolveRoute`). Puede lanzar `AccessCheckFailedError`.
+ * Autoriza también la lectura del nanobook: a quien no puede leerlo le entrega una vista `denied`
+ * vacía, venga de donde venga la llamada. Puede lanzar `AccessCheckFailedError`.
  */
 export class ViewDocuments {
   constructor(
@@ -32,6 +32,7 @@ export class ViewDocuments {
     return {
       visibility,
       list: async () => {
+        if (visibility === "denied") return [];
         const documents = await this.getAllDocuments.execute(nanobookId);
         if (visibility === "full") return documents;
         return documents.map((document) =>

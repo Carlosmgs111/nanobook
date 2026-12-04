@@ -5,22 +5,25 @@ import { getApp } from "../../../../application/server/Application";
 export const prerender = false;
 
 const app = await getApp();
-const access = await app.nanobookModule.resolveRoute(Astro.params.nanobookSlug, "read", () =>
-  app.authServerModule.getSession(Astro.request, Astro.response.headers),
-);
+// La sesión se lee como mucho una vez, y solo si una política la necesita.
+let session: ReturnType<typeof app.authServerModule.getSession> | undefined;
+const getSession = () => (session ??= app.authServerModule.getSession(Astro.request, Astro.response.headers));
+
+const access = await app.nanobookModule.resolveRoute(Astro.params.nanobookSlug, "read", getSession);
 if (access instanceof Response) return access;
 
-const { nanobook, user } = access;
+const { nanobook } = access;
+// documents autoriza la lectura del nanobook y la contraseña, y fija status y cabeceras.
 const read = await app.nanobookModule.documentModule.resolveDocumentRoute({
   nanobookId: nanobook.getId(),
   path: Astro.params.slug,
   request: Astro.request,
   response: Astro.response,
-  // Public nanobooks skip the session read; it is resolved only when the document is protected.
-  userId: async () =>
-    user?.id ?? (await app.authServerModule.getSession(Astro.request, Astro.response.headers))?.id,
+  userId: async () => (await getSession())?.id,
 });
 if (read instanceof Response) return read;
+// Public nanobooks skip the session read; a private one already read it to authorize.
+const user = nanobook.getVisibility() === "public" ? null : await getSession();
 ---
 
 <DocumentPage nanobook={nanobook} user={user} document={read.document} challenged={read.challenged} />

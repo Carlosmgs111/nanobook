@@ -3,6 +3,7 @@ import {
   type AccessCheckFailedError,
   type AccessDeniedError,
   type Authorizer,
+  type DenyReason,
   type Resource,
 } from "../../../../authorization/server";
 import type { Result } from "../../../../shared/domain/Result";
@@ -40,16 +41,19 @@ export function documentResource(nanobookId: string, document: Document): Resour
 }
 
 /**
- * - `open`: el documento no está protegido; no se consulta al `Authorizer`.
+ * - `open`: el documento no está protegido y el lector puede leer el nanobook.
  * - `protected`: está protegido y el lector supera la protección.
  * - `challenge`: el lector puede superarla presentando una contraseña.
- * - `denied`: no puede leerlo.
+ * - `denied`: no puede leerlo; `reason` permite al borde elegir la respuesta.
  */
-export type DocumentReadAccess = "open" | "protected" | "challenge" | "denied";
+export type DocumentReadAccess =
+  | { kind: "open" | "protected" | "challenge" }
+  | { kind: "denied"; reason: DenyReason };
 
 /**
- * Decide la lectura de un documento. No autoriza el acceso al nanobook para los documentos
- * abiertos: eso lo hace el llamador. Puede lanzar `AccessCheckFailedError`.
+ * Decide la lectura de un documento con una sola pregunta al `Authorizer` (`read` sobre el
+ * documento): la política del nanobook decide si el lector puede leer el libro y la de contraseña,
+ * si el documento protegido exige desafío. Puede lanzar `AccessCheckFailedError`.
  */
 export async function authorizeDocumentRead(
   authorizer: Authorizer,
@@ -57,37 +61,64 @@ export async function authorizeDocumentRead(
   nanobookId: string,
   document: Document,
 ): Promise<DocumentReadAccess> {
-  if (document.getMetadata().secured !== true) return "open";
-
   const decision = await authorizer.authorize({
     subject,
     action: "read",
     resource: documentResource(nanobookId, document),
   });
-  if (decision.effect === "allow") return "protected";
-  return decision.effect === "challenge" ? "challenge" : "denied";
+  if (decision.effect === "allow") {
+    return { kind: document.getMetadata().secured === true ? "protected" : "open" };
+  }
+  return decision.effect === "challenge" ? { kind: "challenge" } : { kind: "denied", reason: decision.reason };
+}
+
+/** Lectura del nanobook entero: `null` si se concede; si no, el motivo. Puede lanzar `AccessCheckFailedError`. */
+export async function authorizeNanobookRead(
+  authorizer: Authorizer,
+  subject: Subject,
+  nanobookId: string,
+): Promise<DenyReason | null> {
+  const decision = await authorizer.authorize({
+    subject,
+    action: "read",
+    resource: { type: "nanobook", id: nanobookId },
+  });
+  if (decision.effect === "allow") return null;
+  return decision.effect === "deny" ? decision.reason : "forbidden";
+}
+
+/** Escritura sobre el nanobook (páginas de edición): `null` si se concede; si no, el motivo. */
+export async function authorizeNanobookWrite(
+  authorizer: Authorizer,
+  subject: Subject,
+  nanobookId: string,
+): Promise<DenyReason | null> {
+  const decision = await authorizer.authorize({
+    subject,
+    action: "write",
+    resource: { type: "nanobook", id: nanobookId },
+  });
+  if (decision.effect === "allow") return null;
+  return decision.effect === "deny" ? decision.reason : "forbidden";
 }
 
 /**
  * Cuánto ve un lector del conjunto de documentos de un nanobook:
  * - `full`: todo; puede escribir sobre el nanobook.
- * - `restricted`: los protegidos salen redactados (`Document.redacted()`).
+ * - `restricted`: puede leer el nanobook; los protegidos salen redactados (`Document.redacted()`).
+ * - `denied`: no puede leer el nanobook; no ve ningún documento.
  */
-export type DocumentsVisibility = "full" | "restricted";
+export type DocumentsVisibility = "full" | "restricted" | "denied";
 
 /**
- * Decide la visibilidad del conjunto: quien escribe sobre el nanobook ve todo; el resto, redactado.
- * No autoriza la lectura del nanobook: eso lo hace el llamador. Puede lanzar `AccessCheckFailedError`.
+ * Decide la visibilidad del conjunto: quien escribe sobre el nanobook ve todo; quien solo lo lee,
+ * los protegidos redactados; el resto, nada. Puede lanzar `AccessCheckFailedError`.
  */
 export async function authorizeDocumentsVisibility(
   authorizer: Authorizer,
   subject: Subject,
   nanobookId: string,
 ): Promise<DocumentsVisibility> {
-  const decision = await authorizer.authorize({
-    subject,
-    action: "write",
-    resource: { type: "nanobook", id: nanobookId },
-  });
-  return decision.effect === "allow" ? "full" : "restricted";
+  if ((await authorizeNanobookWrite(authorizer, subject, nanobookId)) === null) return "full";
+  return (await authorizeNanobookRead(authorizer, subject, nanobookId)) === null ? "restricted" : "denied";
 }

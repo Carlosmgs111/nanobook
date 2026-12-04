@@ -1,27 +1,24 @@
-import { Subject, type Authorizer } from "../../../../authorization/server";
 import type { Reading } from "../../application/Reading";
 import type { Nanobook } from "../../domain/Nanobook";
 
 export interface ResolvedNanobookRoute<User> {
   nanobook: Nanobook;
+  /** El usuario de la sesión en escritura; `null` en lectura, donde la sesión no se lee aquí. */
   user: User | null;
 }
 
 const BODIES = {
   401: "Autenticación requerida",
-  403: "No tienes permiso de edición sobre el nanobook",
   404: "Nanobook not found",
 } as const;
 
 /**
- * Guarda de acceso de las páginas de un nanobook: devuelve el nanobook y el usuario, o la
- * respuesta de error. La página debe llamarla en su frontmatter, antes de renderizar.
+ * Resuelve el nanobook de una página por su slug, o la respuesta de error. No autoriza: el acceso lo
+ * decide el módulo dueño de lo que la página muestra (`documentModule.resolveDocumentRoute` /
+ * `resolveWriteRoute`). La página debe llamarla en su frontmatter, antes de renderizar.
  */
 export class NanobookRouteGuard {
-  constructor(
-    private readonly getNanobookBySlug: Reading["getNanobookBySlug"],
-    private readonly authorizer: Authorizer,
-  ) {}
+  constructor(private readonly getNanobookBySlug: Reading["getNanobookBySlug"]) {}
 
   resolve = async <User extends { id: string }>(
     slug: string | undefined,
@@ -42,22 +39,6 @@ export class NanobookRouteGuard {
     const nanobook = result.getValue();
     if (!nanobook) return new Response(BODIES[404], { status: 404 });
 
-    if (permission === "read") {
-      if (nanobook.getVisibility() === "public") return { nanobook, user: null };
-      user = await resolveSession();
-    }
-
-    const decision = await this.authorizer.authorize({
-      subject: Subject.of(user?.id),
-      action: permission,
-      resource: { type: "nanobook", id: nanobook.getId() },
-    });
-    if (decision.effect === "allow") return { nanobook, user };
-
-    const status: keyof typeof BODIES =
-      permission === "read" || decision.effect !== "deny"
-        ? 404
-        : ({ unauthenticated: 401, forbidden: 403, "not-found": 404 } as const)[decision.reason];
-    return new Response(BODIES[status], { status });
+    return { nanobook, user };
   };
 }

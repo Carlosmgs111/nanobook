@@ -1,15 +1,17 @@
-import { Subject, type Authorizer } from "../../../authorization/server";
+import { Subject, type Authorizer, type DenyReason } from "../../../authorization/server";
 import type { Document } from "../domain/Document";
-import { authorizeDocumentRead } from "./access/documentAccess";
+import { authorizeDocumentRead, authorizeNanobookRead } from "./access/documentAccess";
 import type { GetAllDocuments } from "./GetAllDocuments";
 
+export type ListReadableDocumentsResult =
+  | { kind: "listed"; documents: Document[] }
+  /** El lector no puede leer el nanobook. */
+  | { kind: "denied"; reason: DenyReason };
+
 /**
- * Lista los documentos para un lector sin desafío posible (un agente): los protegidos salen redactados salvo para escritores.
- *
- * Contrato de seguridad: este caso de uso **no** autoriza el acceso al nanobook para los documentos
- * abiertos. Quien lo llama debe haber autorizado antes la lectura del nanobook (`nanobookModule.resolveRoute`
- * en las páginas, `authorizer.require` en `ListDocumentsForActor`). Solo los documentos protegidos pasan
- * por el `Authorizer`. Puede lanzar `AccessCheckFailedError`.
+ * Lista los documentos para un lector sin desafío posible (un agente): autoriza la lectura del
+ * nanobook y los protegidos salen redactados salvo para escritores. Solo los documentos protegidos
+ * vuelven a pasar por el `Authorizer`. Puede lanzar `AccessCheckFailedError`.
  */
 export class ListReadableDocuments {
   constructor(
@@ -17,17 +19,20 @@ export class ListReadableDocuments {
     private readonly authorizer: Authorizer,
   ) {}
 
-  async execute(nanobookId: string, { userId }: { userId: string | undefined }): Promise<Document[]> {
+  async execute(nanobookId: string, { userId }: { userId: string | undefined }): Promise<ListReadableDocumentsResult> {
     const subject = Subject.of(userId);
-    const documents = await this.getAllDocuments.execute(nanobookId);
+    const denied = await authorizeNanobookRead(this.authorizer, subject, nanobookId);
+    if (denied) return { kind: "denied", reason: denied };
 
+    const documents = await this.getAllDocuments.execute(nanobookId);
     const readable = await Promise.all(
       documents.map(async (document): Promise<Document | null> => {
+        if (document.getMetadata().secured !== true) return document;
         const access = await authorizeDocumentRead(this.authorizer, subject, nanobookId, document);
-        if (access === "open" || access === "protected") return document;
-        return access === "challenge" ? document.redacted() : null;
+        if (access.kind === "protected") return document;
+        return access.kind === "challenge" ? document.redacted() : null;
       }),
     );
-    return readable.filter((document): document is Document => document !== null);
+    return { kind: "listed", documents: readable.filter((document): document is Document => document !== null) };
   }
 }
