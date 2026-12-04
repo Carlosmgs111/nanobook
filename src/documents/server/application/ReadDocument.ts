@@ -29,7 +29,7 @@ export type ReadDocumentResult =
  * sin superar el desafío.
  *
  * Contrato de seguridad: este caso de uso **no** autoriza el acceso al nanobook para los documentos
- * abiertos. Quien lo llama debe haber autorizado antes la lectura del nanobook (`resolveNanobookRoute`
+ * abiertos. Quien lo llama debe haber autorizado antes la lectura del nanobook (`nanobookModule.resolveRoute`
  * en las páginas, `authorizer.require` en `ReadDocumentForActor`). Solo los documentos con enlaces
  * protegidos pasan por el `Authorizer`. Puede lanzar `AccessCheckFailedError`.
  */

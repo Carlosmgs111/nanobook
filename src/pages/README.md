@@ -8,7 +8,7 @@
 - Declara las rutas públicas de la interfaz (`*.astro`) y los endpoints (`api/**`, `mcp.ts`, `.well-known/**`).
 - Obtiene la composición global con `await getApp()` (`src/application/server/Application.ts`) y reexporta controladores de los módulos como handlers de Astro (`GET`, `POST`, `PATCH`, `PUT`, `DELETE`, `ALL`).
 - Protege los endpoints autenticados con `app.routeProtector.protect(handler)`; el resto de autorización la deciden los casos de uso con `Authorizer`.
-- Resuelve en las páginas del nanobook el acceso de lectura/escritura mediante `resolveNanobookRoute` (`src/application/server/resolveNanobookRoute.ts`).
+- Resuelve en las páginas del nanobook el acceso de lectura/escritura mediante `nanobookModule.resolveRoute` (`src/nanobooks/server/infraestructure/rest/NanobookRouteGuard.ts`).
 - Mantiene respuestas `410 Gone` para rutas legacy retiradas.
 - NO contiene reglas de negocio, SQL ni lógica de render: eso vive en los módulos (`nanobooks`, `documents`, `theme`, `profiles`, `auth`, `agents`, `spreadsheets`).
 
@@ -48,8 +48,8 @@ src/
 | `/profile` | `profile.astro` | `profiles/browser/ui/ProfilePage` + `ProfileFormController` | Sin guarda SSR; los datos se cargan por `/api/me/profile` (401 si no hay sesión) |
 | `/nanobooks` | `nanobooks.astro` | `nanobookModule.listNanobooks(session.id)` + `themeModule.listThemes` | Sesión; redirige a `/login?callbackURL=/nanobooks` |
 | `/themes` | `themes.astro` | `themeModule.listThemes` / `getTheme` (`?theme=<id>`) | Sesión; redirige a `/login`; 403 `ThemeAccessDeniedError`, 404 otros |
-| `/n/:nanobookSlug/:slug*` | `n/[nanobookSlug]/[...slug]/index.astro` | `resolveNanobookRoute(... "read")` + `documentModule.readDocument` (sin slug usa `index`) | Lectura: público o `Authorizer` `read`; 401 con desafío de contraseña; `noindex` si está protegido |
-| `/n/:nanobookSlug/:slug*/edit` | `edit.astro` | `resolveNanobookRoute(... "write")` + `documents/browser/ui/pages/EditPage` | Sesión + `write` (401/403/404) |
+| `/n/:nanobookSlug/:slug*` | `n/[nanobookSlug]/[...slug]/index.astro` | `resolveRoute(... "read")` + `documentModule.resolveDocumentRoute` (sin slug usa `index`) | Lectura: público o `Authorizer` `read`; 401 con desafío de contraseña; `noindex` si está protegido |
+| `/n/:nanobookSlug/:slug*/edit` | `edit.astro` | `resolveRoute(... "write")` + `documents/browser/ui/pages/EditPage` | Sesión + `write` (401/403/404) |
 | `/n/:nanobookSlug/:slug*/new` | `new.astro` | idem, `NewPage` | Sesión + `write` |
 | `/n/:nanobookSlug/:slug*/preview` | `preview.astro` | idem, `PreviewPage` | Sesión + `write` |
 
@@ -96,16 +96,16 @@ Servidor MCP remoto en `POST /mcp`: delega en `app.agentModule.mcpEndpoint(reque
     app.nanobookModule.documentModule.updateDocumentController.handle,
   );
   ```
-- Añadir una página protegida: usar `resolveNanobookRoute(app, Astro.request, Astro.params.nanobookSlug, "read" | "write", Astro.response.headers)`; si devuelve `Response`, retornarla.
+- Añadir una página protegida: llamar en el frontmatter a `app.nanobookModule.resolveRoute(Astro.params.nanobookSlug, "read" | "write", () => app.authServerModule.getSession(Astro.request, Astro.response.headers))`; si devuelve `Response`, retornarla.
 
 ## Dependencias
-- **Depende de:** `application/server` (`getApp`, `resolveNanobookRoute`), `auth`, `authorization` (`Subject` en `unlock.ts`), `nanobooks`, `documents`, `theme`, `profiles`, `spreadsheets`, `agents` (MCP), `shared/server/http` y `shared/server/capabilities`.
+- **Depende de:** `application/server` (`getApp`), `auth`, `authorization` (`Subject` en `unlock.ts`), `nanobooks`, `documents`, `theme`, `profiles`, `spreadsheets`, `agents` (MCP), `shared/server/http` y `shared/server/capabilities`.
 - **Lo usan:** Astro (enrutado); los clientes HTTP de `browser/` (p. ej. `HttpDocumentWriter`, `HttpAuthApi`) llaman a estos endpoints.
-- Acoplamiento a vigilar: `consent.astro` y `unlock.ts` contienen decisiones de acceso/validación en la propia ruta (OAuth y `Authorizer.authorize`); `documents/server` se importa en `n/.../index.astro` (`grantsFromCookieHeader`) desde la ruta.
+- Acoplamiento a vigilar: `consent.astro` y `unlock.ts` contienen decisiones de acceso/validación en la propia ruta (OAuth y `Authorizer.authorize`).
 
 ## Seguridad y autorización
 - Capas: (1) middleware: guarda CSRF por origen; (2) `routeProtector.protect` (`AuthServerModule.protect` → `withAuthenticatedSession`): exige sesión (401 JSON), en mutaciones fuerza lectura de sesión en base de datos y exige `Origin` igual al de la petición (403), inyecta `locals.currentUser/currentUserId` y fuerza `Cache-Control: private, no-store`; (3) casos de uso con `Authorizer`/`Subject` (`read`/`write`) y políticas registradas en los compositores.
-- Lectura pública de nanobooks: `resolveNanobookRoute` oculta la existencia (404) cuando no hay permiso de lectura; en escritura exige sesión antes de consultar el slug.
+- Lectura pública de nanobooks: `nanobookModule.resolveRoute` oculta la existencia (404) cuando no hay permiso de lectura; en escritura exige sesión antes de consultar el slug.
 - `/mcp` usa OAuth (token con claims) en lugar de cookie de sesión.
 
 ## Pruebas

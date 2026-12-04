@@ -9,6 +9,7 @@
 - Crea nanobooks de forma idempotente y aprovisiona su documento raíz `index` (`CreateNanobook`).
 - Edita nombre, slug y visibilidad, cambia el tema y elimina (`LifeCycle`), siempre autorizando antes de cargar.
 - Lee por id, por slug (con caché), por propietario y lista los públicos (`Reading`).
+- Resuelve el acceso de las páginas de un nanobook (`resolveRoute`): devuelve el nanobook y el usuario, o la respuesta de error en texto plano (401/403/404).
 - Registra `NanobookAccessPolicy`, la política de autorización de los recursos `nanobook` y `document` (dueño/visibilidad).
 - Compone `DocumentModule` (lo crea en `NanobookModule.create` y lo expone como `documentModule`).
 - Expone la pantalla `/nanobooks` (tarjetas, edición, borrado) y los endpoints REST de nanobooks.
@@ -38,7 +39,7 @@ nanobooks/
       agents/registerNanobookAgentTools.ts  # define las herramientas de agente
       cache/                     # createNanobookReadCache, InMemory..., Vercel...
       documents/DocumentModuleRootDocument.ts
-      rest/                      # CreateNanobook, ListNanobooks, NanobookLifecycle controllers
+      rest/                      # CreateNanobook, ListNanobooks, NanobookLifecycle controllers; NanobookRouteGuard (guarda de páginas)
   browser/ui/                    # NanobooksPage.astro, NanobookCard.astro, NanobookCardsController.astro
 ```
 
@@ -58,13 +59,20 @@ nanobooks/
 - Punto de entrada: `server/index.ts`. Exporta `NanobookModule`, `Nanobook`, tipos (`NanobookSettings`, `NanobookSetupStatus`, `NanobookVisibility`) y `NanobookNotFoundError`.
 - `Application` (`src/application/server/Application.ts`) hace `NanobookModule.create(eventBus, authorization, agentModule.registerTools, agentModule.registerGuides)`, que registra la política, crea `DocumentModule` (pasándole `agentTools` y `agentGuides`) y construye los casos de uso. Luego pasa `nanobookModule.documentModule` a `NavigationModule` y `nanobookModule.setNanobookTheme` a `ThemeModule`. `AgentModule` no recibe el módulo: se compone antes y solo entrega las capacidades `RegisterTools` y `RegisterGuides`.
 - Herramientas de agente: `create` recibe `RegisterTools` y `RegisterGuides` (tipos de `agents/server`) y llama a `registerNanobookAgentTools`, que registra `list_nanobooks`, `get_nanobook` (ambas por `ReadableNanobooks`, que autoriza `read` con `Authorizer`/`Subject`), `create_nanobook` y `update_nanobook` (`LifeCycle.update`, que autoriza `write`; ambas auditadas). Sus handlers traducen los errores con `withToolErrors` (`nanobookToolErrors.ts`): acceso vía `accessToolError`, `NanobookNotFoundError` a 404, `NanobookSlugAlreadyTakenError` a 409 e `InvalidNanobookError`/`InvalidNanobookSlugError` a 400; cualquier otro es un 500 genérico. Registra además la guía `nanobooks` (`registerNanobookAgentGuides`).
-- Miembros públicos de `NanobookModule`: `createNanobook`, `updateNanobook`, `setNanobookTheme`, `getNanobookBySlug`, `getNanobookById`, `listNanobooks`, `listPublicNanobooks`, `documentModule` y los controladores `createNanobookController`, `listNanobooksController`, `lifecycleController`.
+- Miembros públicos de `NanobookModule`: `createNanobook`, `updateNanobook`, `setNanobookTheme`, `getNanobookBySlug`, `getNanobookById`, `listNanobooks`, `listPublicNanobooks`, `resolveRoute`, `documentModule` y los controladores `createNanobookController`, `listNanobooksController`, `lifecycleController`.
 
 ```ts
 const app = await getApp();
 const created = await app.nanobookModule.createNanobook.execute(userId, { slug: "mi-libro", name: "Mi libro" });
 const read = await app.nanobookModule.getNanobookBySlug("mi-libro");   // Result<_, Nanobook | null>, con caché
 const upd = await app.nanobookModule.updateNanobook(userId, id, { visibility: "public" }); // autoriza "write"
+
+// En el frontmatter de una página, antes de renderizar (Astro fija status y cabeceras ahí):
+const access = await app.nanobookModule.resolveRoute(Astro.params.nanobookSlug, "read", () =>
+  app.authServerModule.getSession(Astro.request, Astro.response.headers),
+);
+if (access instanceof Response) return access; // 401 / 403 / 404
+const { nanobook, user } = access;
 ```
 
 - Endpoints (`src/pages/api/nanobooks/`):
@@ -76,7 +84,7 @@ const upd = await app.nanobookModule.updateNanobook(userId, id, { visibility: "p
 
 ## Dependencias
 - **Depende de:** `authorization` (`Authorizer`, `Subject`, `Policy`, `accessErrorResponse`, `accessToolError`); `shared` (también los contratos `AgentToolDefinition` y `AgentGuideDefinition`); `agents/server` (solo los tipos `RegisterTools` y `RegisterGuides`); `documents` (`DocumentModule` y esquema Drizzle `document`); `auth` (tabla `user` para la FK); `shared` (`Result`, `EventBus`, `db`, `ThemeReference`).
-- **Lo usan:** `application` (composición y `resolveNanobookRoute`), `navigation` (recibe `documentModule`), `theme` (`setNanobookTheme`), `documents/browser` (páginas), `spreadsheets`/otras rutas bajo `pages/api/nanobooks/...`.
+- **Lo usan:** `application` (composición), `pages/n/...` (`resolveRoute`), `navigation` (recibe `documentModule`), `theme` (`setNanobookTheme`), `documents/browser` (páginas), `spreadsheets`/otras rutas bajo `pages/api/nanobooks/...`.
 - Acoplamientos a vigilar:
   - `DrizzleNanobookRepository` importa el esquema de `documents/server/infraestructure/database/DrizzleDocumentSchema` (la transacción de borrado toca la tabla `document`); y `NanobookModule` crea `DocumentModule`, por lo que `nanobooks` depende de `documents` y no al revés.
   - `domain/types.ts` y `LifeCycle` importan `shared/theme/ThemeReference`.
@@ -87,6 +95,7 @@ const upd = await app.nanobookModule.updateNanobook(userId, id, { visibility: "p
   - Anónimo + `write` -> `deny unauthenticated` antes de consultar existencia.
   - `read` sobre público -> allow; dueño -> allow.
   - Privado ajeno o inexistente -> `deny not-found` (no revela existencia).
+- `resolveRoute(slug, "read" | "write", resolveSession)`: en `write` exige sesión antes de consultar el slug (no revela su existencia); en `read`, un nanobook `public` se sirve sin leer la sesión; si no, autoriza con `Subject.of(user?.id)` sobre `{ type: "nanobook", id }`. Las denegaciones de lectura devuelven 404; las de escritura mapean `unauthenticated`/`forbidden`/`not-found` a 401/403/404. Recibe la sesión como función para no depender de `auth`.
 - `loadWritableNanobook` ejecuta `authorizer.require({ action: "write", resource: { type: "nanobook", id } })` antes de cargar; por eso `NanobookNotFoundError` solo aparece por carrera.
 - El borrado exige confirmación por nombre y el repositorio revalida id/propietario/nombre dentro de la transacción.
 - `Reading` (`getNanobookById/BySlug`, `listPublicNanobooks`) no autoriza: quien lo use para servir contenido debe aplicar el `Authorizer` (p. ej. `documents`).

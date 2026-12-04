@@ -49,7 +49,7 @@ authorization/server/
   });
   ```
   Ejemplos reales: `CreateDocument`, `UpdateDocument`, `DeleteDocument`, `ReadDocument` (usa `Subject.of(viewer.userId, viewer.grantFor)`), `ListReadableDocuments`, `SaveSpreadsheet`, `LifeCycle` / `writableNanobook`, `ReadableNanobooks`, `ListDocumentsForActor` y `ReadDocumentForActor` (herramientas de agente, `Subject.of(actor.actorId)`).
-- Borde HTTP: los controladores traducen con `accessErrorResponse(error)` (p. ej. `SaveSpreadsheetController`, `DocumentAccessAdminController`, `NanobookLifecycleController`); el desbloqueo usa `Subject.anonymous()` (`pages/api/nanobooks/[nanobookId]/document-access/unlock.ts`). En páginas SSR: `resolveNanobookRoute` y `DocumentPage.astro` usan `Subject.of(user?.id)`.
+- Borde HTTP: los controladores traducen con `accessErrorResponse(error)` (p. ej. `SaveSpreadsheetController`, `DocumentAccessAdminController`, `NanobookLifecycleController`); el desbloqueo usa `Subject.anonymous()` (`pages/api/nanobooks/[nanobookId]/document-access/unlock.ts`). En páginas SSR: `nanobookModule.resolveRoute` y `DocumentPage.astro` usan `Subject.of(user?.id)`.
 - No expone rutas propias.
 
 ### Políticas registradas hoy

@@ -1,45 +1,26 @@
 ---
 import DocumentPage from "../../../../documents/browser/ui/pages/DocumentPage.astro";
 import { getApp } from "../../../../application/server/Application";
-import { resolveNanobookRoute } from "../../../../application/server/resolveNanobookRoute";
-import { grantsFromCookieHeader } from "../../../../documents/server";
 
 export const prerender = false;
 
 const app = await getApp();
-const access = await resolveNanobookRoute(
-  app,
-  Astro.request,
-  Astro.params.nanobookSlug,
-  "read",
-  Astro.response.headers,
+const access = await app.nanobookModule.resolveRoute(Astro.params.nanobookSlug, "read", () =>
+  app.authServerModule.getSession(Astro.request, Astro.response.headers),
 );
 if (access instanceof Response) return access;
 
 const { nanobook, user } = access;
-const nanobookId = nanobook.getId();
-const slug = Astro.params.slug || "index";
-const read = await app.nanobookModule.documentModule.readDocument.execute({
-  nanobookId,
-  path: slug,
-  viewer: {
-    // Public nanobooks skip the session read; it is resolved only when the document is protected.
-    userId: async () =>
-      user?.id ?? (await app.authServerModule.getSession(Astro.request, Astro.response.headers))?.id,
-    grantFor: grantsFromCookieHeader(Astro.request.headers.get("cookie")),
-  },
+const read = await app.nanobookModule.documentModule.resolveDocumentRoute({
+  nanobookId: nanobook.getId(),
+  path: Astro.params.slug,
+  request: Astro.request,
+  response: Astro.response,
+  // Public nanobooks skip the session read; it is resolved only when the document is protected.
+  userId: async () =>
+    user?.id ?? (await app.authServerModule.getSession(Astro.request, Astro.response.headers))?.id,
 });
-if (read.kind === "not-found") return new Response("Document not found", { status: 404 });
-
-const challenged = read.kind === "challenge";
-if (challenged) {
-  Astro.response.status = 401;
-  Astro.response.headers.set("Cache-Control", "no-store");
-}
-// Protected content is never indexed, whether it is shown or only challenged.
-if (challenged || (read.kind === "allowed" && read.via !== "open")) {
-  Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
-}
+if (read instanceof Response) return read;
 ---
 
-<DocumentPage nanobook={nanobook} user={user} document={read.document} challenged={challenged} />
+<DocumentPage nanobook={nanobook} user={user} document={read.document} challenged={read.challenged} />

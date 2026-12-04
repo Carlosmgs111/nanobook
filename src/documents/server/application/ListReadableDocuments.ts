@@ -7,7 +7,7 @@ import type { GetAllDocuments } from "./GetAllDocuments";
  * Lista los documentos para un lector sin desafío posible (un agente): los protegidos salen redactados salvo para escritores.
  *
  * Contrato de seguridad: este caso de uso **no** autoriza el acceso al nanobook para los documentos
- * abiertos. Quien lo llama debe haber autorizado antes la lectura del nanobook (`resolveNanobookRoute`
+ * abiertos. Quien lo llama debe haber autorizado antes la lectura del nanobook (`nanobookModule.resolveRoute`
  * en las páginas, `authorizer.require` en `ListDocumentsForActor`). Solo los documentos protegidos pasan
  * por el `Authorizer`. Puede lanzar `AccessCheckFailedError`.
  */

@@ -34,6 +34,7 @@ import { DeleteDocumentController } from "./infraestructure/rest/DeleteDocumentC
 import { DocumentAccessAdminController } from "./infraestructure/rest/DocumentAccessAdminController";
 import { UnlockDocumentController } from "./infraestructure/rest/UnlockDocumentController";
 import { UpdateDocumentController } from "./infraestructure/rest/UpdateDocumentController";
+import { DocumentRouteGuard } from "./infraestructure/rest/DocumentRouteGuard";
 
 export type { Document } from "./domain/Document";
 export type { Heading } from "./domain/Heading";
@@ -41,11 +42,11 @@ export type { CreateDocumentRequest } from "./application/dto/CreateDocumentRequ
 export type { UpdateDocumentRequest } from "./application/dto/UpdateDocumentRequest";
 export type { SerializedEntry } from "./application/dto/SerializedEntry";
 export type { DocumentViewer, ReadDocumentResult } from "./application/ReadDocument";
+export type { ResolvedDocumentRoute } from "./infraestructure/rest/DocumentRouteGuard";
 
 export { DocumentCreated } from "./domain/events/DocumentCreated";
 export { DocumentUpdated } from "./domain/events/DocumentUpdated";
 export { DocumentDeleted } from "./domain/events/DocumentDeleted";
-export { grantsFromCookieHeader } from "./infraestructure/rest/GrantCookie";
 export { DocumentRepositoryError, DocumentRevisionConflictError } from "./domain/errors";
 export { DocumentId } from "./domain/DocumentId";
 export { DocumentPath } from "./domain/DocumentPath";
@@ -64,6 +65,7 @@ export class DocumentModule {
     public readonly deleteDocumentController: DeleteDocumentController,
     public readonly documentAccessAdminController: DocumentAccessAdminController,
     public readonly unlockDocumentController: UnlockDocumentController,
+    public readonly resolveDocumentRoute: DocumentRouteGuard["resolve"],
   ) {}
 
   /**
@@ -133,6 +135,7 @@ export class DocumentModule {
         new DocumentPasswordAdmin(contentRepository, accessRepository, hasher, eventBus, authorization),
       ),
       new UnlockDocumentController(unlockDocument),
+      new DocumentRouteGuard(readDocument).resolve,
     );
   }
 }

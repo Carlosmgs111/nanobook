@@ -41,7 +41,7 @@ documents/
       agents/registerDocumentAgentTools.ts  # define las herramientas de agente y traduce sus errores (documentToolErrors.ts)
       cache/                    # InMemory/Vercel DocumentSourceCache + createDocumentSourceCache
       parse/                    # UnifiedDocumentParser (headings h2-h3), FrontmatterParser
-      rest/                     # controladores HTTP, GrantCookie, utils, mappers/toDocumentInput
+      rest/                     # controladores HTTP, DocumentRouteGuard (lectura de páginas), GrantCookie, utils, mappers/toDocumentInput
   browser/
     index.ts                    # EditionModule (compositor) + export de DocumentChanged
     domain/                     # model/StagedDocument, protectedFrontmatterFields, ports, errors, events/DocumentChanged
@@ -87,26 +87,24 @@ documents/
 **Persistencia / caché / externos**
 - Tablas `document`, `document_access`, `document_unlock_attempt` (`DrizzleDocumentSchema.ts`; referencian `nanobook` y `user`).
 - Caché de fuente: clave `nanobookId:publicPath`. En memoria, invalidar un nanobook rota su versión; en Vercel (namespace `document:v2`) cada entrada lleva la etiqueta `nanobook:<id>` e invalidar expira esa etiqueta. Leer un documento cacheado cuesta una consulta a la caché; un fallo, una lectura más y una escritura. Vercel: TTL 3600 s como tope (la invalidación real es por etiqueta), máx. 2 MB por entrada, fallos de caché tolerados.
-- Referencias externas: archivos locales dentro de `process.cwd()` y GitHub.
 - Navegador: `sessionStorage` (documentos serializados y previews; nunca contraseñas) y un Web Worker.
 
 **Librerías relevantes:** `drizzle-orm`/`@libsql/client`, `unified`/`remark-parse`/`mdast-util-to-string`/`github-slugger` (headings), `yaml` (frontmatter), `@vercel/functions` (Runtime Cache), `node:crypto` (scrypt/HMAC/HKDF).
 
 ## Cómo se usa
-- **Servidor** (`server/index.ts`): `DocumentModule.create(eventBus, authorization, agentTools, agentGuides)` compone repositorio, resolutores, casos de uso, caché, controladores, **registra `DocumentPasswordPolicy`** en `authorization` y registra sus herramientas con el `RegisterTools` `agentTools` y su guía `documents` (con la regla del documento índice) con el `RegisterGuides` `agentGuides` (tipos de `agents/server`). No lo crea `Application` directamente: lo crea `NanobookModule` (que le reenvía las capacidades) y se accede como `app.nanobookModule.documentModule` (también lo reciben `navigation` y `spreadsheets/server`). Exporta tipos (`Document`, `Heading`, DTOs, `ReadDocumentResult`), eventos, `grantsFromCookieHeader`, `DocumentId`, `DocumentPath` y errores `DocumentRepositoryError`/`DocumentRevisionConflictError`.
+- **Servidor** (`server/index.ts`): `DocumentModule.create(eventBus, authorization, agentTools, agentGuides)` compone repositorio, casos de uso, caché, controladores, **registra `DocumentPasswordPolicy`** en `authorization` y registra sus herramientas con el `RegisterTools` `agentTools` y su guía `documents` (con la regla del documento índice) con el `RegisterGuides` `agentGuides` (tipos de `agents/server`). No lo crea `Application` directamente: lo crea `NanobookModule` (que le reenvía las capacidades) y se accede como `app.nanobookModule.documentModule` (también lo reciben `navigation` y `spreadsheets/server`). Exporta tipos (`Document`, `Heading`, DTOs, `ReadDocumentResult`), eventos, `ResolvedDocumentRoute`, `DocumentId`, `DocumentPath` y errores `DocumentRepositoryError`/`DocumentRevisionConflictError`.
 - **Navegador** (`browser/index.ts`): `EditionModule.create()` (expuesto como `app.editionModule` en `application/browser/Application.ts`) compone el flujo de edición. Nota: el nombre de la clase es `EditionModule`, no `DocumentModule`.
 
-Lectura desde una página (`pages/n/[nanobookSlug]/[...slug]/index.astro`):
+Lectura desde una página (`pages/n/[nanobookSlug]/[...slug]/index.astro`), en el frontmatter y después de `nanobookModule.resolveRoute`:
 ```ts
-const read = await documentModule.readDocument.execute({
-  nanobookId, path: slug,
-  viewer: {
-    userId: async () => user?.id ?? (await app.authServerModule.getSession(Astro.request, Astro.response.headers))?.id,
-    grantFor: grantsFromCookieHeader(Astro.request.headers.get("cookie")),
-  },
+const read = await documentModule.resolveDocumentRoute({
+  nanobookId, path: Astro.params.slug, request: Astro.request, response: Astro.response,
+  userId: async () => user?.id ?? (await app.authServerModule.getSession(Astro.request, Astro.response.headers))?.id,
 });
-// read.kind: "not-found" | "allowed" (via "open" | "protected") | "challenge" (documento redactado)
+if (read instanceof Response) return read; // 404 en texto plano
+// read: { document, challenged }; status y cabeceras ya fijados en Astro.response
 ```
+`resolveDocumentRoute` (`DocumentRouteGuard.resolve`, en `infraestructure/rest/DocumentRouteGuard.ts`) lee el grant de la cookie, llama a `readDocument` y fija `Cache-Control: no-store` en toda lectura, 401 si hay desafío y `X-Robots-Tag: noindex, nofollow` si el documento está protegido. Tiene que llamarse en el frontmatter de la página: Astro crea la respuesta antes de ejecutar los componentes, así que lo que fije `DocumentPage` no llega. Las herramientas de agente usan `readDocument` directamente.
 Escritura desde otro módulo (patrón de `nanobooks`):
 ```ts
 await documentModule.updateDocument.execute(nanobookId, { id, path, title, description, content, expectedRevision }, actorId);
@@ -119,8 +117,8 @@ Flujo del editor en el navegador: `InitializeEditor` → `HandleEditorChange` (p
 | `POST/PATCH/DELETE /api/nanobooks/[nanobookId]/documents/[id]` | Crear, actualizar, borrar (controladores REST, protegidos por `routeProtector`; 400/401/404/409/500) |
 | `PUT/DELETE /api/nanobooks/[nanobookId]/document-access` | Fijar/quitar contraseña (`DocumentAccessAdminController`; requiere sesión) |
 | `POST /api/nanobooks/[nanobookId]/document-access/unlock` | Público: desbloquea y emite cookie `nbk-grant-*` (solo si el nanobook es legible anónimamente; si no, 404) |
-| `/n/[nanobookSlug]/[...slug]` | Lectura (`DocumentPage`; 401 + `no-store` si hay desafío; `X-Robots-Tag: noindex` en protegidos) |
-| `/n/.../edit`, `/n/.../new`, `/n/.../preview` | `EditPage`, `NewPage`, `PreviewPage` (exigen `write` vía `resolveNanobookRoute`) |
+| `/n/[nanobookSlug]/[...slug]` | Lectura (`resolveDocumentRoute` + `DocumentPage`; `no-store` siempre, 401 si hay desafío, `X-Robots-Tag: noindex` en protegidos) |
+| `/n/.../edit`, `/n/.../new`, `/n/.../preview` | `EditPage`, `NewPage`, `PreviewPage` (exigen `write` vía `nanobookModule.resolveRoute`) |
 | `/api/me/documents/*`, `/api/documents/invalidate`, `/api/documents/webhook/github` | Legacy: responden `410` |
 
 ## Dependencias

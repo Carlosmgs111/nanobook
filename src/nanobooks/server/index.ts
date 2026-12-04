@@ -16,6 +16,7 @@ import { ListNanobooksController } from "./infraestructure/rest/ListNanobooksCon
 import { DrizzleNanobookRepository } from "./infraestructure/repository/DrizzleNanobookRepository";
 import { DocumentModuleRootDocument } from "./infraestructure/documents/DocumentModuleRootDocument";
 import { createNanobookReadCache } from "./infraestructure/cache/createNanobookReadCache";
+import { NanobookRouteGuard } from "./infraestructure/rest/NanobookRouteGuard";
 
 export { Nanobook } from "./domain/Nanobook";
 export type {
@@ -24,6 +25,7 @@ export type {
   NanobookVisibility,
 } from "./domain/types";
 export { NanobookNotFoundError } from "./domain/errors";
+export type { ResolvedNanobookRoute } from "./infraestructure/rest/NanobookRouteGuard";
 
 export class NanobookModule {
   private constructor(
@@ -37,7 +39,8 @@ export class NanobookModule {
     public readonly lifecycleController: NanobookLifecycleController,
     public readonly listPublicNanobooks: Reading["listPublicNanobooks"],
     public readonly setNanobookTheme: LifeCycle["setNanobookTheme"],
-    public readonly getNanobookById: Reading["getNanobookById"]
+    public readonly getNanobookById: Reading["getNanobookById"],
+    public readonly resolveRoute: NanobookRouteGuard["resolve"]
   ) {}
 
   static async create(
@@ -75,7 +78,8 @@ export class NanobookModule {
       new NanobookLifecycleController(lifeCycle.update, lifeCycle.delete),
       reading.listPublicNanobooks,
       lifeCycle.setNanobookTheme,
-      reading.getNanobookById
+      reading.getNanobookById,
+      new NanobookRouteGuard(reading.getNanobookBySlug, authorization).resolve
     );
   }
 }

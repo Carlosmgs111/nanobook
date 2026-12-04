@@ -9,7 +9,6 @@
 - Compone el grafo del navegador (`Application.create()` sync): `AuthModule` y `EditionModule`.
 - Crea y comparte las piezas transversales: `InMemoryEventBus` y el `Authorizer` (`createAuthorizer()`).
 - Registra los bloques de componentes en el `BlockRegistry` de `rendering` (financiero, hojas de cálculo y `counter-demo`).
-- Ofrece `resolveNanobookRoute`: resolución de nanobook + sesión + autorización para las rutas HTTP (401/403/404).
 - Aloja la landing pública (`browser/ui/LandingPage.astro`) y el bloque demo `CounterDemo`.
 - NO es un módulo de negocio: no tiene `domain/`, `application/` ni infraestructura propias, y no contiene reglas de negocio.
 
@@ -22,7 +21,6 @@ application/
     components/CounterDemo/   # bloque demo: .astro, schema zod, isla .tsx y counterDemoBlock.ts
   server/
     Application.ts            # composición del servidor; getApp() devuelve Promise (singleton)
-    resolveNanobookRoute.ts   # helper para rutas /api y /n/...
   shared/
     MarkdownRendererParity.test.ts  # solo prueba; no hay código de composición todavía
 ```
@@ -38,9 +36,7 @@ Puntos de entrada: `application/server/Application` y `application/browser/Appli
 
 ```ts
 const app = await getApp();                        // servidor
-const resolved = await resolveNanobookRoute(app, request, slug, "read");
-if (resolved instanceof Response) return resolved; // 401 / 403 / 404
-const { nanobook, user } = resolved;
+const nanobook = await app.nanobookModule.getNanobookBySlug(slug);
 ```
 
 ```ts
@@ -48,7 +44,7 @@ const app = getApp();      // navegador
 app.editionModule;         // los controladores de documents/browser/ui lo consumen
 ```
 
-`resolveNanobookRoute(app, request, slug, "read" | "write", responseHeaders?)`: en `write` exige sesión antes de consultar el slug (no revela su existencia); en `read`, un nanobook `public` se sirve sin sesión; si no, autoriza con `Subject.of(user?.id)` sobre `{ type: "nanobook", id }`. Las denegaciones de lectura devuelven 404; las de escritura mapean `unauthenticated`/`forbidden`/`not-found` a 401/403/404.
+La guarda de acceso de las páginas de un nanobook es de `nanobooks`: `app.nanobookModule.resolveRoute` (ver su README).
 
 Para añadir una extensión o bloque: crear un módulo con `create(blocks: BlockRegistry)` que haga `blocks.register([...])` (como `FinancialContentModule` y `SpreadsheetsModule`) y llamarlo tanto aquí como en `worker-entry.ts` para mantener la paridad.
 
@@ -56,14 +52,14 @@ Rutas: `pages/index.astro` usa `LandingPage`; el resto de `pages/` (API, `/n/...
 
 ## Dependencias
 - **Depende de:** `auth`, `authorization`, `profiles`, `nanobooks`, `navigation`, `rendering`, `theme`, `agents`, `shared` (bus, `RouteProtector`) y, por el lado del navegador, `documents` y `auth`.
-- **Opcionales (acoplamiento a vigilar):** `application/server/Application.ts` importa de forma fija `financial-content/browser`, `spreadsheets/browser` y `spreadsheets/server` (aparte de `agents`, `theme`): añadir o quitar un módulo opcional exige editar este archivo y también `worker-entry.ts`. Es un import `server -> browser` (de módulos opcionales) y el servidor importa también `financial-content/server` para registrar sus herramientas de agente. `CounterDemo` (demo) vive aquí y se importa también desde el Worker de `documents`. `resolveNanobookRoute` importa tipos concretos (`Nanobook` de `nanobooks/server/domain`, `AuthenticatedUser` de `auth/shared`).
+- **Opcionales (acoplamiento a vigilar):** `application/server/Application.ts` importa de forma fija `financial-content/browser`, `spreadsheets/browser` y `spreadsheets/server` (aparte de `agents`, `theme`): añadir o quitar un módulo opcional exige editar este archivo y también `worker-entry.ts`. Es un import `server -> browser` (de módulos opcionales) y el servidor importa también `financial-content/server` para registrar sus herramientas de agente. `CounterDemo` (demo) vive aquí y se importa también desde el Worker de `documents`.
 - **Lo usan:** `pages/`, `layouts/`, `documents/browser/ui`, `auth/browser/ui`, `rendering/browser/ui/RenderedDocument.astro` (viola la regla: `rendering` no debería depender de `application`) y los tests de integración.
 
 ## Seguridad y autorización
-`resolveNanobookRoute` es el punto único de decisión de acceso a un nanobook: consume solo `Authorizer` y `Subject`. Las políticas (p. ej. `NanobookAccessPolicy`) se registran en los compositores de cada módulo, no aquí; `authorization` no importa módulos de negocio.
+`application` no decide accesos: expone el `Authorizer` y las políticas (p. ej. `NanobookAccessPolicy`) se registran en los compositores de cada módulo; `authorization` no importa módulos de negocio.
 
 ## Pruebas
-`browser/Application.test.ts`, `browser/ApplicationConsumers.test.ts` (los controladores usan `getApp` y el Worker compone las extensiones con las fábricas compartidas), `server/Application.test.ts`, `server/resolveNanobookRoute.test.ts` y `shared/MarkdownRendererParity.test.ts` (HTML idéntico entre preview y publicación). Ejecutar: `npx vitest run src/application`.
+`browser/Application.test.ts`, `browser/ApplicationConsumers.test.ts` (los controladores usan `getApp` y el Worker compone las extensiones con las fábricas compartidas), `server/Application.test.ts` y `shared/MarkdownRendererParity.test.ts` (HTML idéntico entre preview y publicación). Ejecutar: `npx vitest run src/application`.
 
 ## Decisiones y límites conocidos
 - Pendiente: la composición de bloques está duplicada entre `Application` (server) y `worker-entry.ts`; `application/shared/` solo contiene una prueba, aunque AGENTS.md lo describe como composición común (p. ej. lista de extensiones).

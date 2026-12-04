@@ -53,10 +53,9 @@ const navigationService = canEdit
 export const prerender = false;
 
 const slug = Astro.params.slug || "index";
-if (!slug) return new Response("Document not found", { status: 404 });
 
-// The route resolved the document and the access decision (status and headers
-// can only be set before rendering starts, so the guard lives in the page).
+// The route resolved the document, the access decision and the response status and headers
+// (`documentModule.resolveDocumentRoute`): Astro creates the response before this component runs.
 const { document, challenged } = Astro.props;
 
 const renderedPage = challenged
@@ -77,7 +76,6 @@ const newHref = entry.isIndex
     : `${baseHref}/${entry.slug}/new`
   : undefined;
 
-Astro.response.headers.set("Cache-Control", "no-store");
 ---
 
 <Layout
