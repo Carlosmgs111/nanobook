@@ -197,8 +197,8 @@ export class Document {
 
   /**
    * Copia apta para mostrarse a quien aún no superó el desafío: conserva
-   * identidad, path, título, revisión y el candado; nada que describa el
-   * contenido ni a su autor.
+   * identidad, path, título, revisión, el candado y la estructura (posición,
+   * borrador, raíz de nanobook); nada que describa el contenido ni a su autor.
    */
   redacted(): Document {
     return Document.create(
@@ -210,6 +210,7 @@ export class Document {
         createdAt: this.metadata.createdAt,
         updatedAt: this.metadata.updatedAt,
         secured: this.metadata.secured,
+        draft: this.metadata.draft,
         position: this.getPosition(),
         nanobook: this.metadata.nanobook,
       },

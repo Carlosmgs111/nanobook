@@ -67,3 +67,27 @@ export async function authorizeDocumentRead(
   if (decision.effect === "allow") return "protected";
   return decision.effect === "challenge" ? "challenge" : "denied";
 }
+
+/**
+ * Cuánto ve un lector del conjunto de documentos de un nanobook:
+ * - `full`: todo; puede escribir sobre el nanobook.
+ * - `restricted`: los protegidos salen redactados (`Document.redacted()`).
+ */
+export type DocumentsVisibility = "full" | "restricted";
+
+/**
+ * Decide la visibilidad del conjunto: quien escribe sobre el nanobook ve todo; el resto, redactado.
+ * No autoriza la lectura del nanobook: eso lo hace el llamador. Puede lanzar `AccessCheckFailedError`.
+ */
+export async function authorizeDocumentsVisibility(
+  authorizer: Authorizer,
+  subject: Subject,
+  nanobookId: string,
+): Promise<DocumentsVisibility> {
+  const decision = await authorizer.authorize({
+    subject,
+    action: "write",
+    resource: { type: "nanobook", id: nanobookId },
+  });
+  return decision.effect === "allow" ? "full" : "restricted";
+}

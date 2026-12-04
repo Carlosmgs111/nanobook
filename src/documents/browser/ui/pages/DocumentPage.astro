@@ -10,7 +10,6 @@ import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
 import DocumentActionLink from "../components/DocumentActionLink.astro";
 import DocumentPageController from "./DocumentPageController.astro";
 import DocumentUnlockForm from "../components/DocumentUnlockForm.astro";
-import { restrictSecuredNavigation } from "../../../../navigation/server";
 
 const app = await getApp();
 
@@ -41,14 +40,11 @@ const theme = await themeModule.resolveTheme.execute(
   nanobook.getSettings().theme,
   Astro.request
 );
-const sharedNavigation = await navigationModule.getNavigation(nanobookId, {
-  rootPath: "index",
-  basePath: `/n/${nanobook.getSlug()}`,
+// Documents decides what the viewer sees: writers the whole book, everyone else protected documents redacted.
+const navigationService = await navigationModule.getNavigation({
+  nanobook: { id: nanobookId, slug: nanobook.getSlug() },
+  viewer: Subject.of(user?.id),
 });
-// Writers see the whole book; everyone else sees protected documents redacted.
-const navigationService = canEdit
-  ? sharedNavigation
-  : restrictSecuredNavigation(sharedNavigation);
 
 export const prerender = false;
 

@@ -6,7 +6,7 @@ import type {
 import type { NavigationGraphSnapshot } from "../domain/types";
 import { DocumentsGraph } from "./DocumentsGraph";
 
-const CACHE_NAMESPACE = "nanobook-navigation-graph-v1";
+const CACHE_NAMESPACE = "nanobook-navigation-graph-v2";
 const CACHE_TTL_SECONDS = 300;
 
 function isNavigationGraphSnapshot(value: unknown): value is NavigationGraphSnapshot {
@@ -15,8 +15,13 @@ function isNavigationGraphSnapshot(value: unknown): value is NavigationGraphSnap
   return Array.isArray(snapshot.nodes) && Array.isArray(snapshot.edges);
 }
 
+const keyOf = (nanobookId: string, visibility: string) => `${nanobookId}:${visibility}`;
+const tagOf = (nanobookId: string) => `navigation:${nanobookId}`;
+
 export class VercelNavigationGraphCache implements NavigationGraphCache {
   private readonly pending = new Map<string, Promise<CachedNavigationGraph>>();
+  /** Sube con cada invalidación: una construcción iniciada antes no guarda su grafo. */
+  private readonly generations = new Map<string, number>();
 
   constructor(
     private readonly runtimeCache: RuntimeCache = getCache({
@@ -26,49 +31,46 @@ export class VercelNavigationGraphCache implements NavigationGraphCache {
 
   getOrCreate(
     nanobookId: string,
+    visibility: string,
     build: () => Promise<CachedNavigationGraph>,
   ): Promise<CachedNavigationGraph> {
-    return this.pending.get(nanobookId) ?? this.replace(nanobookId, async () => {
-      const cached = await this.runtimeCache.get(nanobookId);
+    const key = keyOf(nanobookId, visibility);
+    const pending = this.pending.get(key);
+    if (pending) return pending;
+
+    const generation = this.generationOf(nanobookId);
+    const entry = (async () => {
+      const cached = await this.runtimeCache.get(key);
       if (isNavigationGraphSnapshot(cached)) {
         return DocumentsGraph.fromSnapshot(cached);
       }
 
       const graph = await build();
-      await this.store(nanobookId, graph);
+      if (this.generationOf(nanobookId) === generation) {
+        await this.runtimeCache.set(key, graph.toSnapshot(), {
+          name: tagOf(nanobookId),
+          tags: [tagOf(nanobookId)],
+          ttl: CACHE_TTL_SECONDS,
+        });
+      }
       return graph;
-    });
-  }
-
-  refresh(
-    nanobookId: string,
-    build: () => Promise<CachedNavigationGraph>,
-  ): Promise<CachedNavigationGraph> {
-    return this.replace(nanobookId, async () => {
-      const graph = await build();
-      await this.store(nanobookId, graph);
-      return graph;
-    });
-  }
-
-  private replace(
-    nanobookId: string,
-    build: () => Promise<CachedNavigationGraph>,
-  ): Promise<CachedNavigationGraph> {
-    const entry = Promise.resolve().then(build);
-    this.pending.set(nanobookId, entry);
+    })();
+    this.pending.set(key, entry);
 
     return entry.finally(() => {
-      if (this.pending.get(nanobookId) === entry) {
-        this.pending.delete(nanobookId);
-      }
+      if (this.pending.get(key) === entry) this.pending.delete(key);
     });
   }
 
-  private store(nanobookId: string, graph: CachedNavigationGraph): Promise<void> {
-    return this.runtimeCache.set(nanobookId, graph.toSnapshot(), {
-      name: `navigation:${nanobookId}`,
-      ttl: CACHE_TTL_SECONDS,
-    });
+  async invalidate(nanobookId: string): Promise<void> {
+    this.generations.set(nanobookId, this.generationOf(nanobookId) + 1);
+    for (const key of this.pending.keys()) {
+      if (key.startsWith(`${nanobookId}:`)) this.pending.delete(key);
+    }
+    await this.runtimeCache.expireTag(tagOf(nanobookId));
+  }
+
+  private generationOf(nanobookId: string): number {
+    return this.generations.get(nanobookId) ?? 0;
   }
 }

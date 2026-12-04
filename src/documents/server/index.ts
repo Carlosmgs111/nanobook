@@ -18,6 +18,7 @@ import { GetDocument } from "./application/GetDocument";
 import { ListReadableDocuments } from "./application/ListReadableDocuments";
 import { ReadDocument } from "./application/ReadDocument";
 import { UpdateDocument } from "./application/UpdateDocument";
+import { ViewDocuments } from "./application/ViewDocuments";
 import { DEFAULT_ACCESS_GRANT_POLICY } from "./domain/access/AccessGrantPolicy";
 import { DocumentCreated } from "./domain/events/DocumentCreated";
 import { DocumentDeleted } from "./domain/events/DocumentDeleted";
@@ -42,6 +43,8 @@ export type { CreateDocumentRequest } from "./application/dto/CreateDocumentRequ
 export type { UpdateDocumentRequest } from "./application/dto/UpdateDocumentRequest";
 export type { SerializedEntry } from "./application/dto/SerializedEntry";
 export type { DocumentViewer, ReadDocumentResult } from "./application/ReadDocument";
+export type { DocumentsView } from "./application/ViewDocuments";
+export type { DocumentsVisibility } from "./application/access/documentAccess";
 export type { ResolvedDocumentRoute } from "./infraestructure/rest/DocumentRouteGuard";
 
 export { DocumentCreated } from "./domain/events/DocumentCreated";
@@ -60,6 +63,7 @@ export class DocumentModule {
     public readonly getDocument: GetDocument,
     public readonly readDocument: ReadDocument,
     public readonly listReadableDocuments: ListReadableDocuments,
+    public readonly viewDocuments: ViewDocuments,
     public readonly createDocumentController: CreateDocumentController,
     public readonly updateDocumentController: UpdateDocumentController,
     public readonly deleteDocumentController: DeleteDocumentController,
@@ -111,6 +115,8 @@ export class DocumentModule {
     );
     const readDocument = new ReadDocument(getDocument, authorization);
     const listReadableDocuments = new ListReadableDocuments(getAllDocuments, authorization);
+    // Conjunto de documentos para otros módulos (navigation): documents decide qué ve el lector.
+    const viewDocuments = new ViewDocuments(getAllDocuments, authorization);
 
     // Herramientas de agente: lecturas que se autorizan solas y escrituras que ya autorizan por dentro.
     registerDocumentAgentTools(agentTools, {
@@ -128,6 +134,7 @@ export class DocumentModule {
       getDocument,
       readDocument,
       listReadableDocuments,
+      viewDocuments,
       new CreateDocumentController(createDocument),
       new UpdateDocumentController(updateDocument),
       new DeleteDocumentController(deleteDocument),

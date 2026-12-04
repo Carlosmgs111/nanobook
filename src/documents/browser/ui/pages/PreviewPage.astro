@@ -1,6 +1,7 @@
 ---
 import Layout from "../../../../layouts/Layout.astro";
 import { getApp } from "../../../../application/server/Application";
+import { Subject } from "../../../../authorization/server";
 import type { Nanobook } from "../../../../nanobooks/server/domain/Nanobook";
 import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
 import DocumentActionLink from "../components/DocumentActionLink.astro";
@@ -24,9 +25,9 @@ const theme = await app.themeModule.resolveTheme.execute(
   nanobook.getSettings().theme,
   Astro.request,
 );
-const navigationService = await navigationModule.getNavigation(nanobookId, {
-  rootPath: "index",
-  basePath: `/n/${nanobook.getSlug()}`,
+const navigationService = await navigationModule.getNavigation({
+  nanobook: { id: nanobookId, slug: nanobook.getSlug() },
+  viewer: Subject.of(user?.id),
 });
 if (!slug) return new Response("Document not found", { status: 404 });
 

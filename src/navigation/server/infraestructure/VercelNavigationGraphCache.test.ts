@@ -18,78 +18,99 @@ function document(path: string, id: string, title = path) {
   ).getValue();
 }
 
-function runtimeCache(value: unknown): RuntimeCache {
+/** Runtime Cache en memoria con expiración por tag, compartible entre "instancias". */
+function runtimeCache(initial: Record<string, unknown> = {}): RuntimeCache & { store: Map<string, unknown> } {
+  const store = new Map<string, unknown>(Object.entries(initial));
+  const tags = new Map<string, string[]>();
   return {
-    get: vi.fn(async () => value),
-    set: vi.fn(async () => undefined),
-    delete: vi.fn(async () => undefined),
-    expireTag: vi.fn(async () => undefined),
+    store,
+    get: vi.fn(async (key: string) => store.get(key) ?? null),
+    set: vi.fn(async (key: string, value: unknown, options?: { tags?: string[] }) => {
+      store.set(key, value);
+      tags.set(key, options?.tags ?? []);
+    }),
+    delete: vi.fn(async (key: string) => {
+      store.delete(key);
+    }),
+    expireTag: vi.fn(async (tag: string | string[]) => {
+      const expired = Array.isArray(tag) ? tag : [tag];
+      for (const [key, keyTags] of tags) {
+        if (keyTags.some((keyTag) => expired.includes(keyTag))) store.delete(key);
+      }
+    }),
   };
 }
 
+const graphTitled = (title: string) => new DocumentsGraph([document("index", "book-a-root", title)]);
+
 describe("VercelNavigationGraphCache", () => {
   it("restores a cached graph without loading documents again", async () => {
-    const cachedGraph = new DocumentsGraph([document("index", "book-a-root", "Cached")]);
-    const cache = runtimeCache(cachedGraph.toSnapshot());
-    const navigationCache = new VercelNavigationGraphCache(cache);
+    const cache = runtimeCache({ "book-a:restricted": graphTitled("Cached").toSnapshot() });
     const build = vi.fn(async () => new DocumentsGraph([]));
 
-    const graph = await navigationCache.getOrCreate("book-a", build);
+    const graph = await new VercelNavigationGraphCache(cache).getOrCreate("book-a", "restricted", build);
 
     expect(graph.getNodeByPath("index")?.title).toBe("Cached");
     expect(build).not.toHaveBeenCalled();
-    expect(cache.get).toHaveBeenCalledExactlyOnceWith("book-a");
   });
 
-  it("stores a rebuilt graph when the runtime cache has no entry", async () => {
-    const cache = runtimeCache(null);
-    const navigationCache = new VercelNavigationGraphCache(cache);
-    const graph = new DocumentsGraph([document("index", "book-a-root", "Built")]);
+  it("stores a built graph per nanobook and visibility, tagged by nanobook", async () => {
+    const cache = runtimeCache();
+    const graph = graphTitled("Built");
 
-    const result = await navigationCache.getOrCreate("book-a", async () => graph);
+    await new VercelNavigationGraphCache(cache).getOrCreate("book-a", "full", async () => graph);
 
-    expect(result.getNodeByPath("index")?.title).toBe("Built");
     expect(cache.set).toHaveBeenCalledWith(
-      "book-a",
+      "book-a:full",
       graph.toSnapshot(),
-      expect.objectContaining({ name: "navigation:book-a" }),
+      expect.objectContaining({ tags: ["navigation:book-a"] }),
     );
   });
 
-  it("replaces the runtime entry after a document mutation", async () => {
-    const cache = runtimeCache(new DocumentsGraph([document("index", "book-a-root", "Old")]).toSnapshot());
-    const navigationCache = new VercelNavigationGraphCache(cache);
-    const freshGraph = new DocumentsGraph([document("index", "book-a-root", "Fresh")]);
+  it("does not mix graphs of different visibilities", async () => {
+    const cache = runtimeCache({ "book-a:full": graphTitled("Full").toSnapshot() });
 
-    const graph = await navigationCache.refresh("book-a", async () => freshGraph);
+    const graph = await new VercelNavigationGraphCache(cache).getOrCreate(
+      "book-a",
+      "restricted",
+      async () => graphTitled("Restricted"),
+    );
 
+    expect(graph.getNodeByPath("index")?.title).toBe("Restricted");
+  });
+
+  it("expires every visibility of the nanobook when invalidated, across instances", async () => {
+    const cache = runtimeCache();
+    const first = new VercelNavigationGraphCache(cache);
+    const second = new VercelNavigationGraphCache(cache);
+    await first.getOrCreate("book-a", "full", async () => graphTitled("Old"));
+    await first.getOrCreate("book-a", "restricted", async () => graphTitled("Old"));
+
+    await second.invalidate("book-a");
+
+    expect(cache.expireTag).toHaveBeenCalledWith("navigation:book-a");
+    expect(cache.store.size).toBe(0);
+    const graph = await first.getOrCreate("book-a", "full", async () => graphTitled("Fresh"));
     expect(graph.getNodeByPath("index")?.title).toBe("Fresh");
-    expect(cache.set).toHaveBeenCalledWith(
-      "book-a",
-      freshGraph.toSnapshot(),
-      expect.objectContaining({ name: "navigation:book-a" }),
-    );
   });
 
-  it("reads a graph refreshed by another function instance", async () => {
-    let stored: unknown = new DocumentsGraph([
-      document("index", "book-a-root", "Old"),
-    ]).toSnapshot();
-    const cache = runtimeCache(null);
-    cache.get = vi.fn(async () => stored);
-    cache.set = vi.fn(async (_key, value) => {
-      stored = value;
-    });
-    const firstInstance = new VercelNavigationGraphCache(cache);
-    const secondInstance = new VercelNavigationGraphCache(cache);
-
-    await firstInstance.getOrCreate("book-a", async () => new DocumentsGraph([]));
-    await secondInstance.refresh(
+  it("does not store a graph whose build started before an invalidation", async () => {
+    const cache = runtimeCache();
+    const navigationCache = new VercelNavigationGraphCache(cache);
+    let finishBuild: (graph: DocumentsGraph) => void;
+    const stale = navigationCache.getOrCreate(
       "book-a",
-      async () => new DocumentsGraph([document("index", "book-a-root", "Fresh")]),
+      "full",
+      () => new Promise<DocumentsGraph>((resolve) => { finishBuild = resolve; }),
     );
-    const graph = await firstInstance.getOrCreate("book-a", async () => new DocumentsGraph([]));
 
+    await vi.waitFor(() => expect(cache.get).toHaveBeenCalled());
+    await navigationCache.invalidate("book-a");
+    finishBuild!(graphTitled("Stale"));
+    await stale;
+
+    expect(cache.set).not.toHaveBeenCalled();
+    const graph = await navigationCache.getOrCreate("book-a", "full", async () => graphTitled("Fresh"));
     expect(graph.getNodeByPath("index")?.title).toBe("Fresh");
   });
 });

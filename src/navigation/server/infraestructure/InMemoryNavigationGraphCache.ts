@@ -4,34 +4,29 @@ import type {
 } from "../application/NavigationGraphCache";
 
 export class InMemoryNavigationGraphCache implements NavigationGraphCache {
-  private readonly entries = new Map<string, Promise<CachedNavigationGraph>>();
+  /** nanobookId -> visibility -> grafo (o su construcción en curso). */
+  private readonly entries = new Map<string, Map<string, Promise<CachedNavigationGraph>>>();
 
   getOrCreate(
     nanobookId: string,
-    build: () => Promise<CachedNavigationGraph>
+    visibility: string,
+    build: () => Promise<CachedNavigationGraph>,
   ): Promise<CachedNavigationGraph> {
-    return this.entries.get(nanobookId) ?? this.replace(nanobookId, build);
-  }
+    const graphs = this.entries.get(nanobookId) ?? new Map<string, Promise<CachedNavigationGraph>>();
+    this.entries.set(nanobookId, graphs);
+    const cached = graphs.get(visibility);
+    if (cached) return cached;
 
-  refresh(
-    nanobookId: string,
-    build: () => Promise<CachedNavigationGraph>
-  ): Promise<CachedNavigationGraph> {
-    return this.replace(nanobookId, build);
-  }
-
-  private replace(
-    nanobookId: string,
-    build: () => Promise<CachedNavigationGraph>
-  ): Promise<CachedNavigationGraph> {
     const entry = Promise.resolve().then(build);
-    this.entries.set(nanobookId, entry);
-
+    graphs.set(visibility, entry);
     return entry.catch((error: unknown) => {
-      if (this.entries.get(nanobookId) === entry) {
-        this.entries.delete(nanobookId);
-      }
+      if (graphs.get(visibility) === entry) graphs.delete(visibility);
       throw error;
     });
+  }
+
+  async invalidate(nanobookId: string): Promise<void> {
+    // Una construcción en curso deja de estar en el mapa: su resultado no se reutiliza.
+    this.entries.delete(nanobookId);
   }
 }

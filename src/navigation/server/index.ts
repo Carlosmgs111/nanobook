@@ -1,5 +1,4 @@
 export type { NavigationService };
-export { restrictSecuredNavigation } from "./application/restrictSecuredNavigation";
 export type {
   Crumb,
   NavigationNode,
@@ -13,13 +12,25 @@ import { DocumentDeleted } from "../../documents/server/domain/events/DocumentDe
 import { Result } from "../../shared/domain/Result";
 import { EventBusError } from "../../shared/domain/bus/errors";
 import type { EventBus, EventHandler } from "../../shared/domain/bus/EventBus";
+import type { Subject } from "../../authorization/server";
 import type { NavigationGraphCache } from "./application/NavigationGraphCache";
 import { NavigationService } from "./application/NavigationService";
 import { DocumentsGraph } from "./infraestructure/DocumentsGraph";
 import { createNavigationGraphCache } from "./infraestructure/createNavigationGraphCache";
-import type { DocumentsGraph as DocumentsGraphPort } from "./domain/types";
 
-type NavigationDocuments = Pick<DocumentModule, "getAllDocuments">;
+type NavigationDocuments = Pick<DocumentModule, "viewDocuments">;
+
+/** El libro cuya navegación se pide: su identidad y el slug de sus URLs públicas (`/n/<slug>`). */
+export interface NavigationBook {
+  id: string;
+  slug: string;
+}
+
+export interface NavigationRequest {
+  nanobook: NavigationBook;
+  /** Quien mira. Documents decide con él qué documentos ve y cuáles salen redactados. */
+  viewer: Subject;
+}
 
 export class NavigationModule {
   private constructor(
@@ -39,11 +50,11 @@ export class NavigationModule {
       handle: async (event) => {
         if (!event.nanobookId) return Result.ok();
         try {
-          await module.refreshGraph(event.nanobookId);
+          await graphCache.invalidate(event.nanobookId);
           return Result.ok();
         } catch (error) {
           return Result.fail(
-            new EventBusError("Failed to refresh navigation documents", {
+            new EventBusError("Failed to invalidate navigation documents", {
               cause: error,
             })
           );
@@ -56,24 +67,20 @@ export class NavigationModule {
     return module;
   }
 
-  async getNavigation(
-    nanobookId: string,
-    options: { rootPath?: string; basePath?: string } = {}
-  ): Promise<NavigationService> {
+  /**
+   * Navegación del libro para quien mira. Documents entrega los documentos ya acotados a ese lector
+   * (`viewDocuments`); el grafo se cachea por nanobook y por la visibilidad que documents decidió.
+   */
+  async getNavigation({ nanobook, viewer }: NavigationRequest): Promise<NavigationService> {
+    const view = await this.documents.viewDocuments.execute(nanobook.id, viewer);
     const navigationGraph = await this.graphCache.getOrCreate(
-      nanobookId,
-      () => this.buildGraph(nanobookId),
+      nanobook.id,
+      view.visibility,
+      async () => new DocumentsGraph(await view.list()),
     );
-    return new NavigationService(navigationGraph, options);
-  }
-
-  private refreshGraph(nanobookId: string): Promise<DocumentsGraphPort> {
-    return this.graphCache.refresh(nanobookId, () => this.buildGraph(nanobookId));
-  }
-
-  private async buildGraph(nanobookId: string): Promise<DocumentsGraph> {
-    console.log("Building graph for nanobookId:", nanobookId);
-    const entries = await this.documents.getAllDocuments.execute(nanobookId);
-    return new DocumentsGraph(entries);
+    return new NavigationService(navigationGraph, {
+      rootPath: "index",
+      basePath: `/n/${nanobook.slug}`,
+    });
   }
 }
