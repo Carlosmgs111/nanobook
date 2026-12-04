@@ -1,3 +1,4 @@
+import { Subject, type Authorizer } from "../../../../authorization/server";
 import { Result } from "../../../../shared/domain/Result";
 import type { AccessGrantPolicy } from "../../domain/access/AccessGrantPolicy";
 import type {
@@ -13,6 +14,7 @@ import {
   type DocumentRepositoryError,
 } from "../../domain/errors";
 import type { GetDocument } from "../GetDocument";
+import { authorizeDocumentsRead } from "./documentAccess";
 
 export interface UnlockDocumentInput {
   nanobookId: string;
@@ -34,9 +36,15 @@ export type UnlockDocumentError =
   | DocumentUnlockRateLimitedError
   | DocumentRepositoryError;
 
+/**
+ * Desbloqueo por contraseña. Los lectores que desbloquean no tienen sesión: solo los nanobooks cuyos
+ * documentos lee un anónimo (los públicos) sirven el desafío; en el resto la respuesta es «no
+ * encontrado», antes de buscar el documento, para que no se puedan sondear contraseñas ni rutas.
+ */
 export class UnlockDocument {
   constructor(
     private readonly getDocument: Pick<GetDocument, "execute">,
+    private readonly authorizer: Authorizer,
     private readonly accessRepository: DocumentAccessRepository,
     private readonly hasher: PasswordHasher,
     private readonly limiter: UnlockAttemptLimiter,
@@ -46,6 +54,10 @@ export class UnlockDocument {
   ) {}
 
   async execute(input: UnlockDocumentInput): Promise<Result<UnlockDocumentError, UnlockGrant>> {
+    if (await authorizeDocumentsRead(this.authorizer, Subject.anonymous(), input.nanobookId)) {
+      return Result.fail(new DocumentNotFoundError(input.documentPath));
+    }
+
     const document = await this.getDocument.execute(input.nanobookId, input.documentPath);
     if (!document || document.getMetadata().secured !== true) {
       return Result.fail(new DocumentNotFoundError(input.documentPath));

@@ -19,6 +19,7 @@ import { ListReadableDocuments } from "./application/ListReadableDocuments";
 import { ReadDocument } from "./application/ReadDocument";
 import { UpdateDocument } from "./application/UpdateDocument";
 import { ViewDocuments } from "./application/ViewDocuments";
+import { CanWriteDocuments } from "./application/CanWriteDocuments";
 import { DEFAULT_ACCESS_GRANT_POLICY } from "./domain/access/AccessGrantPolicy";
 import { DocumentCreated } from "./domain/events/DocumentCreated";
 import { DocumentDeleted } from "./domain/events/DocumentDeleted";
@@ -64,6 +65,7 @@ export class DocumentModule {
     public readonly readDocument: ReadDocument,
     public readonly listReadableDocuments: ListReadableDocuments,
     public readonly viewDocuments: ViewDocuments,
+    public readonly canWriteDocuments: CanWriteDocuments,
     public readonly createDocumentController: CreateDocumentController,
     public readonly updateDocumentController: UpdateDocumentController,
     public readonly deleteDocumentController: DeleteDocumentController,
@@ -108,6 +110,7 @@ export class DocumentModule {
     authorization.register(new DocumentPasswordPolicy(accessRepository, grantCodec));
     const unlockDocument = new UnlockDocument(
       getDocument,
+      authorization,
       accessRepository,
       hasher,
       unlockLimiter,
@@ -137,6 +140,7 @@ export class DocumentModule {
       readDocument,
       listReadableDocuments,
       viewDocuments,
+      new CanWriteDocuments(authorization),
       new CreateDocumentController(createDocument),
       new UpdateDocumentController(updateDocument),
       new DeleteDocumentController(deleteDocument),

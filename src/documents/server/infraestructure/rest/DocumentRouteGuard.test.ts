@@ -89,15 +89,26 @@ describe("DocumentRouteGuard", () => {
 
 describe("DocumentRouteGuard.resolveWrite", () => {
   const ownerPolicy: Policy = {
-    appliesTo: ["nanobook"],
+    appliesTo: ["document"],
     evaluate: async ({ subject }) => {
       const userId = await subject.userId();
       if (userId === "owner") return { effect: "allow" };
       return { effect: "deny", reason: userId === "stranger" ? "not-found" : "forbidden" };
     },
   };
-  const resolveWrite = (userId: string) =>
-    new DocumentRouteGuard({ execute: vi.fn() }, createAuthorizer([ownerPolicy])).resolveWrite({ nanobookId: "book-1", userId });
+  const resolveWrite = (userId: string, authorizer = createAuthorizer([ownerPolicy])) =>
+    new DocumentRouteGuard({ execute: vi.fn() }, authorizer).resolveWrite({ nanobookId: "book-1", path: "guia", userId });
+
+  it("asks to write the edited document, in documents' own vocabulary", async () => {
+    const authorizer = createAuthorizer([ownerPolicy]);
+    const authorize = vi.spyOn(authorizer, "authorize");
+
+    await resolveWrite("owner", authorizer);
+
+    expect(authorize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ action: "write", resource: { type: "document", id: "guia", nanobookId: "book-1" } }),
+    );
+  });
 
   it("lets the writer through", async () => {
     expect(await resolveWrite("owner")).toBeNull();

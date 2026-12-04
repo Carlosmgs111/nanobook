@@ -26,7 +26,7 @@ function doc(path: string, overrides: Partial<DocumentMetadata> = {}) {
 
 /** Hace de política del dueño del nanobook: solo el usuario `owner` escribe. */
 const nanobookPolicy: Policy = {
-  appliesTo: ["nanobook"],
+  appliesTo: ["document"],
   evaluate: async ({ action, subject }) => {
     if (action === "read") return { effect: "allow" };
     return (await subject.userId()) === "owner" ? { effect: "allow" } : { effect: "abstain" };
@@ -50,7 +50,7 @@ describe("ViewDocuments", () => {
     expect(result.visibility).toBe("full");
     expect(await result.list()).toEqual(documents);
     expect(authorize).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ action: "write", resource: { type: "nanobook", id: "book" } }),
+      expect.objectContaining({ action: "write", resource: { type: "document", id: "book/*", nanobookId: "book", attributes: { collection: true } } }),
     );
   });
 
@@ -78,7 +78,7 @@ describe("ViewDocuments", () => {
 
   it("gives an empty denied view to whoever cannot read the nanobook", async () => {
     const privateNanobook: Policy = {
-      appliesTo: ["nanobook"],
+      appliesTo: ["document"],
       evaluate: async () => ({ effect: "deny", reason: "not-found" }),
     };
     const { view, execute } = setup([doc("abierto")], [privateNanobook]);
@@ -101,7 +101,7 @@ describe("ViewDocuments", () => {
   });
 
   it("propagates a technical failure of the access check instead of granting", async () => {
-    const failing: Policy = { appliesTo: ["nanobook"], evaluate: async () => { throw new Error("boom"); } };
+    const failing: Policy = { appliesTo: ["document"], evaluate: async () => { throw new Error("boom"); } };
     const { view, execute } = setup([doc("secreto", { secured: true })], [failing]);
 
     await expect(view.execute("book", Subject.of("owner"))).rejects.toBeInstanceOf(AccessCheckFailedError);

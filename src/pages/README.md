@@ -70,7 +70,7 @@ src/
 | `/api/nanobooks/:nanobookId/spreadsheets` | PATCH | `.../spreadsheets.ts` | `spreadsheetsServerModule.saveSpreadsheetController` | `routeProtector` + `Authorizer` `write` (`SaveSpreadsheet`) |
 | `/api/nanobooks/:nanobookId/documents/:id` | POST, PATCH, DELETE | `.../documents/[id].ts` | `nanobookModule.documentModule.create/update/deleteDocumentController` | `routeProtector` + `Authorizer` `write` |
 | `/api/nanobooks/:nanobookId/document-access` | PUT, DELETE | `.../document-access/index.ts` | `documentModule.documentAccessAdminController` (`put`, `delete`) | `routeProtector` + `write` (`DocumentPasswordAdmin`) |
-| `/api/nanobooks/:nanobookId/document-access/unlock` | POST | `.../document-access/unlock.ts` | `documentModule.unlockDocumentController` | Público: solo si `Authorizer` permite `read` anónimo del nanobook (público); si no, 404 (no se puede sondear una contraseña) |
+| `/api/nanobooks/:nanobookId/document-access/unlock` | POST | `.../document-access/unlock.ts` | `documentModule.unlockDocumentController` | Público: delega en `documents`; `UnlockDocument` responde 404 si un anónimo no lee los documentos del nanobook (no se puede sondear una contraseña) |
 | `/api/themes` | GET, POST | `api/themes/index.ts` | `themeModule.collectionRoutes` | `routeProtector` aplicado en `theme/server/index.ts` (sesión); propiedad en el módulo `theme` |
 | `/api/themes/:themeId` | GET, PATCH | `api/themes/[themeId].ts` | `themeModule.itemRoutes` | `routeProtector` aplicado en `theme/server/index.ts`; propiedad en el módulo `theme` |
 | `/api/me/documents/*` | POST, PATCH, DELETE | `api/me/documents/[...slug].ts` | Ninguno (legacy) | `410 Gone` ("Usa el endpoint del nanobook canónico") |
@@ -99,9 +99,9 @@ Servidor MCP remoto en `POST /mcp`: delega en `app.agentModule.mcpEndpoint(reque
 - Añadir una página protegida: llamar en el frontmatter a `app.nanobookModule.resolveRoute(Astro.params.nanobookSlug, "read" | "write", getSession)` para resolver el slug y después a la guarda del módulo dueño del contenido (`documentModule.resolveDocumentRoute` / `resolveWriteRoute`), que autoriza; si alguna devuelve `Response`, retornarla.
 
 ## Dependencias
-- **Depende de:** `application/server` (`getApp`), `auth`, `authorization` (`Subject` en `unlock.ts`), `nanobooks`, `documents`, `theme`, `profiles`, `spreadsheets`, `agents` (MCP), `shared/server/http` y `shared/server/capabilities`.
+- **Depende de:** `application/server` (`getApp`), `auth`, `authorization` (`Subject` en las páginas de documento), `nanobooks`, `documents`, `theme`, `profiles`, `spreadsheets`, `agents` (MCP), `shared/server/http` y `shared/server/capabilities`.
 - **Lo usan:** Astro (enrutado); los clientes HTTP de `browser/` (p. ej. `HttpDocumentWriter`, `HttpAuthApi`) llaman a estos endpoints.
-- Acoplamiento a vigilar: `consent.astro` y `unlock.ts` contienen decisiones de acceso/validación en la propia ruta (OAuth y `Authorizer.authorize`).
+- Acoplamiento a vigilar: `consent.astro` contiene decisiones de acceso/validación en la propia ruta (OAuth).
 
 ## Seguridad y autorización
 - Capas: (1) middleware: guarda CSRF por origen; (2) `routeProtector.protect` (`AuthServerModule.protect` → `withAuthenticatedSession`): exige sesión (401 JSON), en mutaciones fuerza lectura de sesión en base de datos y exige `Origin` igual al de la petición (403), inyecta `locals.currentUser/currentUserId` y fuerza `Cache-Control: private, no-store`; (3) casos de uso con `Authorizer`/`Subject` (`read`/`write`) y políticas registradas en los compositores.

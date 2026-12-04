@@ -51,9 +51,29 @@ function viewer(userId?: string, grants: Record<string, string> = {}) {
 const input = { nanobookId: "book", path: "guia" };
 
 describe("ReadDocument", () => {
-  it("reports a missing document", async () => {
-    const { read } = setup(null);
+  it("reports a missing document to whoever can read the nanobook's documents", async () => {
+    const { read, authorize } = setup(null);
     expect(await read.execute({ ...input, viewer: viewer().value })).toEqual({ kind: "not-found" });
+    expect(authorize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        action: "read",
+        resource: { type: "document", id: "book/*", nanobookId: "book", attributes: { collection: true } },
+      }),
+    );
+  });
+
+  it("answers an existing and a missing document alike to whoever cannot read the nanobook", async () => {
+    const privateNanobook: Policy = {
+      appliesTo: ["document"],
+      evaluate: async () => ({ effect: "deny", reason: "not-found" }),
+    };
+    const policies = [nanobookPolicy, privateNanobook];
+
+    const existing = await setup(document("open", false), policies).read.execute({ ...input, viewer: viewer().value });
+    const missing = await setup(null, policies).read.execute({ ...input, path: "inventado", viewer: viewer().value });
+
+    expect(existing).toEqual({ kind: "denied", reason: "not-found" });
+    expect(missing).toEqual(existing);
   });
 
   it("allows an open document with a single read question, without resolving the viewer", async () => {

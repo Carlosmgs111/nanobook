@@ -102,6 +102,17 @@ describe("DocumentPasswordPolicy", () => {
     );
   });
 
+  it("se abstiene en la lectura de la colección: la contraseña se aplica documento a documento", async () => {
+    const decision = await authorizerWith().authorize({
+      subject: Subject.anonymous(),
+      action: "read",
+      resource: { type: "document", id: "nb-1/*", nanobookId: "nb-1", attributes: { collection: true } },
+    });
+
+    // `readers` concede la lectura; la de contraseña no exige desafío ni niega por falta de `secured`.
+    expect(decision).toEqual({ effect: "allow" });
+  });
+
   it("deniega con forbidden si la marca secured falta o no es booleana", async () => {
     const authorizer = authorizerWith();
 

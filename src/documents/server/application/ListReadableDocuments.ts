@@ -1,6 +1,6 @@
 import { Subject, type Authorizer, type DenyReason } from "../../../authorization/server";
 import type { Document } from "../domain/Document";
-import { authorizeDocumentRead, authorizeNanobookRead } from "./access/documentAccess";
+import { authorizeDocumentRead, authorizeDocumentsRead } from "./access/documentAccess";
 import type { GetAllDocuments } from "./GetAllDocuments";
 
 export type ListReadableDocumentsResult =
@@ -21,7 +21,7 @@ export class ListReadableDocuments {
 
   async execute(nanobookId: string, { userId }: { userId: string | undefined }): Promise<ListReadableDocumentsResult> {
     const subject = Subject.of(userId);
-    const denied = await authorizeNanobookRead(this.authorizer, subject, nanobookId);
+    const denied = await authorizeDocumentsRead(this.authorizer, subject, nanobookId);
     if (denied) return { kind: "denied", reason: denied };
 
     const documents = await this.getAllDocuments.execute(nanobookId);

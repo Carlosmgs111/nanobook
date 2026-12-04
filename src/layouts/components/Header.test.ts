@@ -31,8 +31,9 @@ describe("navigation shell", () => {
     const editor = read("src/documents/browser/ui/pages/EditPage.astro");
     const action = read("src/documents/browser/ui/components/DocumentActionLink.astro");
 
-    expect(page).toContain("app.authorizer.authorize");
-    expect(page).toContain('action: "write"');
+    // documents decide el permiso de edición; la página no pregunta al autorizador por su cuenta.
+    expect(page).toContain("documentModule.canWriteDocuments.execute");
+    expect(page).not.toContain("app.authorizer");
     expect(page).toContain("session={user}");
     expect(page).toContain("canEdit || deferOwnerActions");
     expect(page).toContain("deferSessionUi={deferOwnerActions}");

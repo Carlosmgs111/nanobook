@@ -16,6 +16,9 @@ export class DocumentPasswordPolicy implements Policy {
 
   async evaluate(request: AccessRequest, authorize: Authorize): Promise<Decision> {
     if (request.action !== "read") return { effect: "abstain" };
+    // La colección («los documentos del nanobook», `documentsResource`) no expone contenido:
+    // la contraseña se aplica documento a documento.
+    if (request.resource.attributes?.collection === true) return { effect: "abstain" };
 
     // Un recurso sin la marca calculada por el servidor nunca se lee.
     const secured = request.resource.attributes?.secured;

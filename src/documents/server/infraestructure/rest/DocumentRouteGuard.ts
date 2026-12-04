@@ -1,5 +1,5 @@
 import { Subject, type Authorizer, type DenyReason } from "../../../../authorization/server";
-import { authorizeNanobookWrite } from "../../application/access/documentAccess";
+import { authorizeDocumentWrite } from "../../application/access/documentAccess";
 import type { ReadDocument } from "../../application/ReadDocument";
 import type { Document } from "../../domain/Document";
 import { grantsFromCookieHeader } from "./GrantCookie";
@@ -29,6 +29,8 @@ export interface ResolvedDocumentRoute {
 
 export interface ResolveWriteRouteInput {
   nanobookId: string;
+  /** Path del documento que se edita (o bajo el que se crea); sin path, `index`. */
+  path: string | undefined;
   /** El usuario de la sesión; la ruta ya exigió que exista. */
   userId: string;
 }
@@ -81,9 +83,9 @@ export class DocumentRouteGuard {
     return { document: read.document, challenged };
   };
 
-  /** Páginas de edición (editar, nuevo, vista previa): exige escribir sobre el nanobook. `null` si se concede. */
-  resolveWrite = async ({ nanobookId, userId }: ResolveWriteRouteInput): Promise<Response | null> => {
-    const denied = await authorizeNanobookWrite(this.authorizer, Subject.of(userId), nanobookId);
+  /** Páginas de edición (editar, nuevo, vista previa): exige escribir el documento. `null` si se concede. */
+  resolveWrite = async ({ nanobookId, path, userId }: ResolveWriteRouteInput): Promise<Response | null> => {
+    const denied = await authorizeDocumentWrite(this.authorizer, Subject.of(userId), nanobookId, path || "index");
     if (!denied) return null;
     const { status, body } = WRITE_BODIES[denied];
     return new Response(body, { status });

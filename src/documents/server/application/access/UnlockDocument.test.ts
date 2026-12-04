@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { createAuthorizer, type Policy } from "../../../../authorization/server";
 import { Result } from "../../../../shared/domain/Result";
 import { Document } from "../../domain/Document";
 import { DEFAULT_ACCESS_GRANT_POLICY } from "../../domain/access/AccessGrantPolicy";
@@ -21,6 +22,13 @@ function document(id: string, secured = true) {
   ).getValue();
 }
 
+/** Hace de política del dueño del nanobook: los documentos de `book-a` los lee cualquiera (público). */
+const publicBook: Policy = {
+  appliesTo: ["document"],
+  evaluate: async ({ resource }) =>
+    resource.nanobookId === "book-a" ? { effect: "allow" } : { effect: "deny", reason: "not-found" },
+};
+
 function setup(options: { hashes?: Record<string, string | null>; doc?: Document | null; blockedFor?: number } = {}) {
   const hashes = options.hashes ?? { "doc-1": "hash:clave-correcta" };
   const records = new Map<string, DocumentAccessRecord>(
@@ -33,8 +41,10 @@ function setup(options: { hashes?: Record<string, string | null>; doc?: Document
     reset: vi.fn(async () => Result.ok()),
   } satisfies UnlockAttemptLimiter;
   const doc = options.doc === undefined ? document("doc-1") : options.doc;
+  const getDocument = { execute: vi.fn().mockResolvedValue(doc) };
   const unlock = new UnlockDocument(
-    { execute: vi.fn().mockResolvedValue(doc) } as never,
+    getDocument as never,
+    createAuthorizer([publicBook]),
     { get: async (id) => Result.ok(records.get(id) ?? null), setPasswordHash: vi.fn() },
     { hash: async (password) => `hash:${password}`, verify: async (password, stored) => stored === `hash:${password}` },
     limiter,
@@ -42,7 +52,7 @@ function setup(options: { hashes?: Record<string, string | null>; doc?: Document
     DEFAULT_ACCESS_GRANT_POLICY,
     () => now,
   );
-  return { unlock, limiter };
+  return { unlock, limiter, getDocument };
 }
 
 const input = { nanobookId: "book-a", documentPath: "guia", clientKey: "client-a" };
@@ -80,6 +90,16 @@ describe("UnlockDocument", () => {
     expect(error).toBeInstanceOf(DocumentUnlockRateLimitedError);
     expect((error as DocumentUnlockRateLimitedError).retryAfterSeconds).toBe(600);
     expect(limiter.reset).not.toHaveBeenCalled();
+  });
+
+  it("responde no encontrado en un nanobook cuyos documentos no lee un anónimo, sin buscar el documento", async () => {
+    const { unlock, limiter, getDocument } = setup();
+
+    const result = await unlock.execute({ ...input, nanobookId: "private-book", password: "clave-correcta" });
+
+    expect(result.getError()).toBeInstanceOf(DocumentNotFoundError);
+    expect(getDocument.execute).not.toHaveBeenCalled();
+    expect(limiter.check).not.toHaveBeenCalled();
   });
 
   it("responde no encontrado para documentos inexistentes o sin protección", async () => {

@@ -37,18 +37,18 @@ describe("ListReadableDocuments", () => {
   const open = () => doc("abierto", false, "# Abierto");
   const secret = () => doc("secreto", true, "# Secreto");
 
-  it("authorizes the nanobook read once and includes open documents without asking again", async () => {
+  it("authorizes the documents of the nanobook once and includes open documents without asking again", async () => {
     const docs = [open(), doc("otro", false, "# Otro")];
     const { list, authorize } = setup(docs);
 
     expect(await list.execute("book", { userId: "user" })).toEqual({ kind: "listed", documents: docs });
     expect(authorize).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ action: "read", resource: { type: "nanobook", id: "book" } }),
+      expect.objectContaining({ action: "read", resource: { type: "document", id: "book/*", nanobookId: "book", attributes: { collection: true } } }),
     );
   });
 
   it("denies the whole list when the reader cannot read the nanobook", async () => {
-    const privateNanobook: Policy = { appliesTo: ["nanobook"], evaluate: async () => ({ effect: "deny", reason: "not-found" }) };
+    const privateNanobook: Policy = { appliesTo: ["document"], evaluate: async () => ({ effect: "deny", reason: "not-found" }) };
     const { list } = setup([open()], [nanobookPolicy, privateNanobook]);
 
     expect(await list.execute("book", { userId: "user" })).toEqual({ kind: "denied", reason: "not-found" });
@@ -77,7 +77,12 @@ describe("ListReadableDocuments", () => {
   });
 
   it("excludes the protected documents the authorizer denies", async () => {
-    const deniesDocuments: Policy = { appliesTo: ["document"], evaluate: async () => ({ effect: "deny", reason: "forbidden" }) };
+    const deniesDocuments: Policy = {
+      appliesTo: ["document"],
+      // Niega cada documento protegido, no la colección.
+      evaluate: async ({ resource }) =>
+        resource.attributes?.collection === true ? { effect: "abstain" } : { effect: "deny", reason: "forbidden" },
+    };
     const docs = [open(), secret()];
 
     const result = await setup(docs, [nanobookPolicy, deniesDocuments]).list.execute("book", { userId: "owner" });

@@ -25,12 +25,9 @@ interface Props {
 const { nanobook, user } = Astro.props;
 const { navigationModule, themeModule, renderingModule } = app;
 const nanobookId = nanobook.getId();
-const canEdit =
-  (await app.authorizer.authorize({
-    subject: Subject.of(user?.id),
-    action: "write",
-    resource: { type: "nanobook", id: nanobookId },
-  })).effect === "allow";
+const viewer = Subject.of(user?.id);
+// documents decide si el lector puede escribir sus documentos (acciones de edición).
+const canEdit = await app.nanobookModule.documentModule.canWriteDocuments.execute(nanobookId, viewer);
 const deferOwnerActions = nanobook.getVisibility() === "public" && !canEdit;
 const navigationContext = {
   section: "read" as const,
@@ -43,7 +40,7 @@ const theme = await themeModule.resolveTheme.execute(
 // Documents decides what the viewer sees: writers the whole book, everyone else protected documents redacted.
 const navigationService = await navigationModule.getNavigation({
   nanobook: { id: nanobookId, slug: nanobook.getSlug() },
-  viewer: Subject.of(user?.id),
+  viewer,
 });
 
 export const prerender = false;
