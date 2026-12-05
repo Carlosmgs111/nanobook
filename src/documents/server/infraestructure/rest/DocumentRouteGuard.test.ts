@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createAuthorizer, type Policy } from "../../../../authorization/server";
-
 import type { ReadDocumentResult } from "../../application/ReadDocument";
+import type { ReadDocumentForWriteResult } from "../../application/ReadDocumentForWrite";
 import type { Document } from "../../domain/Document";
 import { grantCookieName } from "./GrantCookie";
 import { DocumentRouteGuard } from "./DocumentRouteGuard";
@@ -14,7 +13,7 @@ function resolve(result: ReadDocumentResult, cookie?: string, path: string | und
   const request = new Request("https://nanobook.test/n/manual/guia", {
     headers: cookie ? { cookie } : {},
   });
-  const pending = new DocumentRouteGuard({ execute }, createAuthorizer()).resolve({
+  const pending = new DocumentRouteGuard({ execute }, { execute: vi.fn() }).resolve({
     nanobookId: "book-1",
     path,
     request,
@@ -88,35 +87,37 @@ describe("DocumentRouteGuard", () => {
 });
 
 describe("DocumentRouteGuard.resolveWrite", () => {
-  const ownerPolicy: Policy = {
-    appliesTo: ["document"],
-    evaluate: async ({ subject }) => {
-      const userId = await subject.userId();
-      if (userId === "owner") return { effect: "allow" };
-      return { effect: "deny", reason: userId === "stranger" ? "not-found" : "forbidden" };
-    },
-  };
-  const resolveWrite = (userId: string, authorizer = createAuthorizer([ownerPolicy])) =>
-    new DocumentRouteGuard({ execute: vi.fn() }, authorizer).resolveWrite({ nanobookId: "book-1", path: "guia", userId });
+  function resolveWrite(result: ReadDocumentForWriteResult, path: string | undefined = "guia") {
+    const execute = vi.fn().mockResolvedValue(result);
+    const pending = new DocumentRouteGuard({ execute: vi.fn() }, { execute }).resolveWrite({
+      nanobookId: "book-1",
+      path,
+      userId: "owner",
+    });
+    return { pending, execute };
+  }
 
-  it("asks to write the edited document, in documents' own vocabulary", async () => {
-    const authorizer = createAuthorizer([ownerPolicy]);
-    const authorize = vi.spyOn(authorizer, "authorize");
+  it("reads the edited document for writing as the session user, index when there is no path", async () => {
+    const { pending, execute } = resolveWrite({ kind: "writable", document });
 
-    await resolveWrite("owner", authorizer);
+    expect(await pending).toEqual({ document });
+    expect(execute).toHaveBeenCalledExactlyOnceWith({ nanobookId: "book-1", path: "guia", actorId: "owner" });
 
-    expect(authorize).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ action: "write", resource: { type: "document", id: "guia", nanobookId: "book-1" } }),
-    );
+    const root = resolveWrite({ kind: "writable", document }, "");
+    await root.pending;
+    expect(root.execute).toHaveBeenCalledWith(expect.objectContaining({ path: "index" }));
   });
 
-  it("lets the writer through", async () => {
-    expect(await resolveWrite("owner")).toBeNull();
+  it("answers 404 when the writer opens a missing document", async () => {
+    const result = (await resolveWrite({ kind: "not-found" }).pending) as Response;
+
+    expect(result.status).toBe(404);
+    expect(await result.text()).toBe("Document not found");
   });
 
   it("maps a denied write to 403 or 404 in plain text", async () => {
-    const forbidden = (await resolveWrite("visitor"))!;
-    const hidden = (await resolveWrite("stranger"))!;
+    const forbidden = (await resolveWrite({ kind: "denied", reason: "forbidden" }).pending) as Response;
+    const hidden = (await resolveWrite({ kind: "denied", reason: "not-found" }).pending) as Response;
 
     expect(forbidden.status).toBe(403);
     expect(await forbidden.text()).toBe("No tienes permiso sobre este recurso");

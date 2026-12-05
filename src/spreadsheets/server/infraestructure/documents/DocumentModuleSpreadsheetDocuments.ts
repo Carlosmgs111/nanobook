@@ -13,6 +13,7 @@ import {
 } from "../../domain/errors";
 import type {
   SheetDocument,
+  SheetReadFailure,
   SheetWriteFailure,
   SpreadsheetDocuments,
 } from "../../domain/ports/SpreadsheetDocuments";
@@ -24,22 +25,35 @@ export class DocumentModuleSpreadsheetDocuments
   constructor(
     private readonly documents: Pick<
       DocumentModule,
-      "getDocument" | "updateDocument"
+      "readDocumentForWrite" | "updateDocument"
     >
   ) {}
 
   async read(
     nanobookId: string,
-    documentPath: string
-  ): Promise<SheetDocument | null> {
-    const document = await this.documents.getDocument.execute(
-      nanobookId,
-      documentPath
-    );
-    if (!document) return null;
+    documentPath: string,
+    actorId: string
+  ): Promise<Result<SheetReadFailure, SheetDocument | null>> {
+    let read;
+    try {
+      read = await this.documents.readDocumentForWrite.execute({
+        nanobookId,
+        path: documentPath,
+        actorId,
+      });
+    } catch (error) {
+      if (error instanceof AccessCheckFailedError) return Result.fail(error);
+      throw error;
+    }
+    if (read.kind === "denied")
+      return Result.fail(
+        new AccessDeniedError({ effect: "deny", reason: read.reason })
+      );
+    if (read.kind === "not-found") return Result.ok(null);
 
+    const { document } = read;
     const metadata = document.getMetadata();
-    return {
+    return Result.ok({
       id: document.getDocumentId().getValue(),
       path: document.getPath(),
       title: document.getTitle(),
@@ -51,7 +65,7 @@ export class DocumentModuleSpreadsheetDocuments
       tags: metadata.tags,
       draft: metadata.draft,
       position: document.getPosition(),
-    };
+    });
   }
 
   async write(

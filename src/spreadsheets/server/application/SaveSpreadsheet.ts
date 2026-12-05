@@ -1,9 +1,4 @@
-import {
-  Subject,
-  type AccessCheckFailedError,
-  type AccessDeniedError,
-  type Authorizer,
-} from "../../../authorization/server";
+import type { AccessCheckFailedError, AccessDeniedError } from "../../../authorization/server";
 import { Result } from "../../../shared/domain/Result";
 import type { Cell } from "../../shared/sheet";
 import {
@@ -34,22 +29,17 @@ export type SaveSpreadsheetError =
   | SheetRevisionConflictError
   | SheetWriteError;
 
-/** Guarda en el documento las celdas editadas de una hoja. */
+/**
+ * Guarda en el documento las celdas editadas de una hoja. No autoriza por su cuenta: el documento es de
+ * `documents`, que exige escribirlo al entregarlo (`read`) y al guardarlo (`write`).
+ */
 export class SaveSpreadsheet {
-  constructor(
-    private readonly authorizer: Authorizer,
-    private readonly documents: SpreadsheetDocuments,
-  ) {}
+  constructor(private readonly documents: SpreadsheetDocuments) {}
 
   async execute({ nanobookId, documentPath, original, next, actorId }: SaveSpreadsheetCommand): Promise<Result<SaveSpreadsheetError, void>> {
-    const writable = await this.authorizer.require({
-      subject: Subject.of(actorId),
-      action: "write",
-      resource: { type: "document", id: documentPath, nanobookId },
-    });
-    if (!writable.isSuccess) return Result.fail(writable.getError());
-
-    const document = await this.documents.read(nanobookId, documentPath);
+    const read = await this.documents.read(nanobookId, documentPath, actorId);
+    if (!read.isSuccess) return Result.fail(read.getError());
+    const document = read.getValue();
     if (!document) return Result.fail(new SheetDocumentNotFoundError(documentPath));
 
     const replaced = replaceSheetCells(document.content, original, next);

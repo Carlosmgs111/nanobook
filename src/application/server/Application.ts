@@ -55,7 +55,6 @@ export class Application {
     );
     const spreadsheetsServerModule = SpreadsheetsServerModule.create(
       nanobookModule.documentModule,
-      authorizer,
       agentModule.registerGuides,
     );
     const themeModule = ThemeModule.create(

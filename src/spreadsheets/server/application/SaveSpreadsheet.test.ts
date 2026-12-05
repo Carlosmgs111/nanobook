@@ -1,14 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { AccessDeniedError, createAuthorizer, type Policy } from "../../../authorization/server";
+import { AccessDeniedError } from "../../../authorization/server";
 import { Result } from "../../../shared/domain/Result";
 import { SheetDocumentNotFoundError, SheetNotFoundError, SheetRevisionConflictError } from "../domain/errors";
 import type { SheetDocument, SpreadsheetDocuments } from "../domain/ports/SpreadsheetDocuments";
 import { SaveSpreadsheet } from "./SaveSpreadsheet";
-
-const policy = (effect: "allow" | "deny"): Policy => ({
-  appliesTo: ["document"],
-  evaluate: async () => (effect === "allow" ? { effect: "allow" } : { effect: "deny", reason: "forbidden" }),
-});
 
 const stored: SheetDocument = {
   id: "doc-1",
@@ -26,13 +21,13 @@ const command = {
   actorId: "writer",
 };
 
-function setup(effect: "allow" | "deny" = "allow", overrides: Partial<SpreadsheetDocuments> = {}) {
+function setup(overrides: Partial<SpreadsheetDocuments> = {}) {
   const documents: SpreadsheetDocuments = {
-    read: vi.fn().mockResolvedValue(stored),
+    read: vi.fn().mockResolvedValue(Result.ok(stored)),
     write: vi.fn().mockResolvedValue(Result.ok()),
     ...overrides,
   };
-  return { documents, useCase: new SaveSpreadsheet(createAuthorizer([policy(effect)]), documents) };
+  return { documents, useCase: new SaveSpreadsheet(documents) };
 }
 
 describe("SaveSpreadsheet", () => {
@@ -42,6 +37,7 @@ describe("SaveSpreadsheet", () => {
     const result = await useCase.execute(command);
 
     expect(result.isSuccess).toBe(true);
+    expect(documents.read).toHaveBeenCalledWith("book-a", "ventas", "writer");
     expect(documents.write).toHaveBeenCalledWith(
       "book-a",
       { ...stored, content: "```spreadsheet\nrows:\n  - [Sur, 105]\n```\n" },
@@ -49,18 +45,18 @@ describe("SaveSpreadsheet", () => {
     );
   });
 
-  it("does not read the document when the actor cannot write", async () => {
-    const { documents, useCase } = setup("deny");
+  it("does not write when documents denies the document to the actor", async () => {
+    const denied = new AccessDeniedError({ effect: "deny", reason: "forbidden" });
+    const { documents, useCase } = setup({ read: vi.fn().mockResolvedValue(Result.fail(denied)) });
 
     const result = await useCase.execute(command);
 
-    expect(result.getError()).toBeInstanceOf(AccessDeniedError);
-    expect(documents.read).not.toHaveBeenCalled();
+    expect(result.getError()).toBe(denied);
     expect(documents.write).not.toHaveBeenCalled();
   });
 
   it("fails when the document does not exist", async () => {
-    const { useCase } = setup("allow", { read: vi.fn().mockResolvedValue(null) });
+    const { useCase } = setup({ read: vi.fn().mockResolvedValue(Result.ok(null)) });
 
     expect((await useCase.execute(command)).getError()).toBeInstanceOf(SheetDocumentNotFoundError);
   });
@@ -84,7 +80,7 @@ describe("SaveSpreadsheet", () => {
   });
 
   it("returns the write failure", async () => {
-    const { useCase } = setup("allow", { write: vi.fn().mockResolvedValue(Result.fail(new SheetRevisionConflictError())) });
+    const { useCase } = setup({ write: vi.fn().mockResolvedValue(Result.fail(new SheetRevisionConflictError())) });
 
     expect((await useCase.execute(command)).getError()).toBeInstanceOf(SheetRevisionConflictError);
   });

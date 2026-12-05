@@ -1,19 +1,17 @@
 import { Result } from "../../../../shared/domain/Result";
-import type { DocumentModule } from "../../../../documents/server";
+import { DocumentAlreadyExistsError, type DocumentModule } from "../../../../documents/server";
 import type { Nanobook } from "../../domain/Nanobook";
 import type { NanobookRootDocument } from "../../domain/ports/NanobookRootDocument";
 
+/**
+ * Aprovisiona el documento raíz a través de `createDocument`, que autoriza la escritura en nombre del
+ * dueño y comprueba si ya existe. Que ya exista es éxito: `CreateNanobook` puede reintentarse.
+ */
 export class DocumentModuleRootDocument implements NanobookRootDocument {
-  constructor(private readonly documentModule: DocumentModule) {}
+  constructor(private readonly documentModule: Pick<DocumentModule, "createDocument">) {}
 
   async ensure(nanobook: Nanobook): Promise<Result<Error, void>> {
     try {
-      const root = await this.documentModule.getDocument.execute(
-        nanobook.getId(),
-        "index",
-      );
-      if (root) return Result.ok();
-
       const created = await this.documentModule.createDocument.execute(
         nanobook.getId(),
         {
@@ -26,8 +24,8 @@ export class DocumentModuleRootDocument implements NanobookRootDocument {
         },
         nanobook.getOwnerId(),
       );
-      if (!created.isSuccess) return Result.fail(created.getError());
-      return Result.ok();
+      if (created.isSuccess || created.getError() instanceof DocumentAlreadyExistsError) return Result.ok();
+      return Result.fail(created.getError());
     } catch (error) {
       return Result.fail(toError(error));
     }

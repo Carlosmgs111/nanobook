@@ -1,6 +1,6 @@
-import { accessDeniedPageResponse, Subject, type Authorizer } from "../../../../authorization/server";
-import { authorizeDocumentWrite } from "../../application/access/documentAccess";
+import { accessDeniedPageResponse } from "../../../../authorization/server";
 import type { ReadDocument } from "../../application/ReadDocument";
+import type { ReadDocumentForWrite } from "../../application/ReadDocumentForWrite";
 import type { Document } from "../../domain/Document";
 import { grantsFromCookieHeader } from "./GrantCookie";
 
@@ -35,6 +35,11 @@ export interface ResolveWriteRouteInput {
   userId: string;
 }
 
+export interface ResolvedWriteRoute {
+  /** El documento completo: quien edita puede escribirlo. */
+  document: Document;
+}
+
 /**
  * Bordes HTTP de las páginas de documentos: documents autoriza y aquí solo se traduce la decisión a
  * status y cabeceras. Las páginas deben llamarlos en su frontmatter: después, Astro ya ha creado la
@@ -43,7 +48,7 @@ export interface ResolveWriteRouteInput {
 export class DocumentRouteGuard {
   constructor(
     private readonly readDocument: Pick<ReadDocument, "execute">,
-    private readonly authorizer: Authorizer,
+    private readonly readDocumentForWrite: Pick<ReadDocumentForWrite, "execute">,
   ) {}
 
   /**
@@ -77,9 +82,14 @@ export class DocumentRouteGuard {
     return { document: read.document, challenged };
   };
 
-  /** Páginas de edición (editar, nuevo, vista previa): exige escribir el documento. `null` si se concede. */
-  resolveWrite = async ({ nanobookId, path, userId }: ResolveWriteRouteInput): Promise<Response | null> => {
-    const denied = await authorizeDocumentWrite(this.authorizer, Subject.of(userId), nanobookId, path || "index");
-    return denied ? accessDeniedPageResponse(denied) : null;
+  /**
+   * Páginas de edición (editar, nuevo, vista previa): lee el documento con `ReadDocumentForWrite`, que
+   * exige escribirlo antes de entregarlo. Devuelve un `Response` si no hay documento que editar.
+   */
+  resolveWrite = async ({ nanobookId, path, userId }: ResolveWriteRouteInput): Promise<ResolvedWriteRoute | Response> => {
+    const read = await this.readDocumentForWrite.execute({ nanobookId, path: path || "index", actorId: userId });
+    if (read.kind === "denied") return accessDeniedPageResponse(read.reason);
+    if (read.kind === "not-found") return new Response("Document not found", { status: 404 });
+    return { document: read.document };
   };
 }

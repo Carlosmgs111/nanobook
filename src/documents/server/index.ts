@@ -15,6 +15,7 @@ import { CreateDocument } from "./application/CreateDocument";
 import { DeleteDocument } from "./application/DeleteDocument";
 import { GetAllDocuments } from "./application/GetAllDocuments";
 import { GetDocument } from "./application/GetDocument";
+import { ReadDocumentForWrite } from "./application/ReadDocumentForWrite";
 import { ListReadableDocuments } from "./application/ListReadableDocuments";
 import { ReadDocument } from "./application/ReadDocument";
 import { UpdateDocument } from "./application/UpdateDocument";
@@ -51,7 +52,7 @@ export type { ResolvedDocumentRoute } from "./infraestructure/rest/DocumentRoute
 export { DocumentCreated } from "./domain/events/DocumentCreated";
 export { DocumentUpdated } from "./domain/events/DocumentUpdated";
 export { DocumentDeleted } from "./domain/events/DocumentDeleted";
-export { DocumentRepositoryError, DocumentRevisionConflictError } from "./domain/errors";
+export { DocumentAlreadyExistsError, DocumentRepositoryError, DocumentRevisionConflictError } from "./domain/errors";
 export { DocumentId } from "./domain/DocumentId";
 export { DocumentPath } from "./domain/DocumentPath";
 
@@ -60,9 +61,8 @@ export class DocumentModule {
   private constructor(
     public readonly createDocument: CreateDocument,
     public readonly updateDocument: UpdateDocument,
-    public readonly getAllDocuments: GetAllDocuments,
-    public readonly getDocument: GetDocument,
     public readonly readDocument: ReadDocument,
+    public readonly readDocumentForWrite: ReadDocumentForWrite,
     public readonly listReadableDocuments: ListReadableDocuments,
     public readonly viewDocuments: ViewDocuments,
     public readonly canWriteDocuments: CanWriteDocuments,
@@ -93,7 +93,8 @@ export class DocumentModule {
     const updateDocument = new UpdateDocument(contentRepository, eventBus, authorization);
     const deleteDocument = new DeleteDocument(contentRepository, eventBus, authorization);
 
-    // Lectura sin protección, con la caché de fuentes invalidada por los eventos de documento.
+    // Lectura sin protección, con la caché de fuentes invalidada por los eventos de documento. Son piezas
+    // internas: solo las usan los casos de uso que autorizan; el módulo no las expone.
     const sourceCache = createDocumentSourceCache();
     const getAllDocuments = new GetAllDocuments(contentRepository);
     const getDocument = new GetDocument(contentRepository, sourceCache);
@@ -118,6 +119,7 @@ export class DocumentModule {
       DEFAULT_ACCESS_GRANT_POLICY,
     );
     const readDocument = new ReadDocument(getDocument, authorization);
+    const readDocumentForWrite = new ReadDocumentForWrite(getDocument, authorization);
     const listReadableDocuments = new ListReadableDocuments(getAllDocuments, authorization);
     // Conjunto de documentos para otros módulos (navigation): documents decide qué ve el lector.
     const viewDocuments = new ViewDocuments(getAllDocuments, authorization);
@@ -131,13 +133,12 @@ export class DocumentModule {
     });
     registerDocumentAgentGuides(agentGuides);
 
-    const routeGuard = new DocumentRouteGuard(readDocument, authorization);
+    const routeGuard = new DocumentRouteGuard(readDocument, readDocumentForWrite);
     return new DocumentModule(
       createDocument,
       updateDocument,
-      getAllDocuments,
-      getDocument,
       readDocument,
+      readDocumentForWrite,
       listReadableDocuments,
       viewDocuments,
       new CanWriteDocuments(authorization),

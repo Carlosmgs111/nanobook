@@ -50,7 +50,7 @@ nanobooks/
 - **Puertos y adaptadores:**
   - `NanobookRepository` -> `DrizzleNanobookRepository` (`delete` en transacción: reverifica id/propietario/nombre, borra los `document` del nanobook y luego el nanobook); `InMemoryNanobookRepository` para tests.
   - `NanobookReadCache` (`getOrLoad`, `replace(nanobook, previousSlug?)`, `remove`) -> `VercelNanobookReadCache` si `VERCEL === "1"`, si no `InMemoryNanobookReadCache` (elegido por `createNanobookReadCache`).
-  - `NanobookRootDocument.ensure` -> `DocumentModuleRootDocument` (usa `documentModule.getDocument.execute` y `createDocument.execute`; documento `root-<nanobookId>`, ruta `index`).
+  - `NanobookRootDocument.ensure` -> `DocumentModuleRootDocument` (solo `createDocument.execute`, que autoriza la escritura del dueño; `DocumentAlreadyExistsError` cuenta como éxito para que `CreateNanobook` sea reintentable; documento `root-<nanobookId>`, ruta `index`).
 - **Eventos:** no emite ni consume directamente (el `EventBus` solo se entrega a `DocumentModule`).
 - **Persistencia/caché:** tabla `nanobook` (`owner_id` con FK a `user`, `slug` único, `settings_json`, `setup_status`); Runtime Cache de Vercel (namespace `nanobook:v1`, TTL 300 s) para lecturas por slug.
 - **Librerías:** `drizzle-orm`, `@vercel/functions`, `zod` (validación de `LifeCycle.update`), `astro` (tipo `APIRoute`).

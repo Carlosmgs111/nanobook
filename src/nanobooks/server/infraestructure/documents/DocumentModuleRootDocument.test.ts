@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { DocumentAlreadyExistsError } from "../../../../documents/server/domain/errors";
 import { Result } from "../../../../shared/domain/Result";
 import { Nanobook } from "../../domain/Nanobook";
 import { DocumentModuleRootDocument } from "./DocumentModuleRootDocument";
+
+vi.mock("../../../../shared/infrastructure/database/drizzleDatabase", () => ({ db: {} }));
+vi.mock("astro:env/server", () => ({ BETTER_AUTH_SECRET: undefined }));
 
 function createNanobook(): Nanobook {
   return Nanobook.create({
@@ -15,25 +19,20 @@ function createNanobook(): Nanobook {
   }).getValue();
 }
 
-function setup(options: { rootExists?: boolean } = {}) {
-  const findRoot = vi.fn(async () => (options.rootExists ? {} : null));
-  const execute = vi.fn(async () => Result.ok({}));
-  const documentModule = {
-    getDocument: { execute: findRoot },
-    createDocument: { execute },
-  } as any;
-  return { findRoot, execute, adapter: new DocumentModuleRootDocument(documentModule) };
+function setup() {
+  const execute = vi.fn(async (): Promise<Result<Error, unknown>> => Result.ok({}));
+  const documentModule = { createDocument: { execute } } as any;
+  return { execute, adapter: new DocumentModuleRootDocument(documentModule) };
 }
 
 describe("DocumentModuleRootDocument", () => {
-  it("creates the root document when it does not exist", async () => {
-    const { adapter, findRoot, execute } = setup();
+  it("creates the root document as the owner, with no separate lookup", async () => {
+    const { adapter, execute } = setup();
 
     const result = await adapter.ensure(createNanobook());
 
     expect(result.isSuccess).toBe(true);
-    expect(findRoot).toHaveBeenCalledWith("nb-1", "index");
-    expect(execute).toHaveBeenCalledWith(
+    expect(execute).toHaveBeenCalledExactlyOnceWith(
       "nb-1",
       {
         id: "root-nb-1",
@@ -47,19 +46,17 @@ describe("DocumentModuleRootDocument", () => {
     );
   });
 
-  it("does not create the root document when it already exists", async () => {
-    const { adapter, execute } = setup({ rootExists: true });
+  it("succeeds when the root document already exists, so the creation can be retried", async () => {
+    const { adapter, execute } = setup();
+    execute.mockResolvedValueOnce(Result.fail(new DocumentAlreadyExistsError("index")));
 
-    const result = await adapter.ensure(createNanobook());
-
-    expect(result.isSuccess).toBe(true);
-    expect(execute).not.toHaveBeenCalled();
+    expect((await adapter.ensure(createNanobook())).isSuccess).toBe(true);
   });
 
-  it("propagates the createDocument failure", async () => {
+  it("propagates any other createDocument failure", async () => {
     const { adapter, execute } = setup();
     const failure = new Error("root unavailable");
-    execute.mockResolvedValueOnce(Result.fail(failure) as any);
+    execute.mockResolvedValueOnce(Result.fail(failure));
 
     const result = await adapter.ensure(createNanobook());
 
@@ -67,14 +64,13 @@ describe("DocumentModuleRootDocument", () => {
     expect(result.getError()).toBe(failure);
   });
 
-  it("turns a root lookup exception into a failure", async () => {
-    const { adapter, findRoot, execute } = setup();
-    findRoot.mockRejectedValueOnce(new Error("boom"));
+  it("turns an exception into a failure", async () => {
+    const { adapter, execute } = setup();
+    execute.mockRejectedValueOnce(new Error("boom"));
 
     const result = await adapter.ensure(createNanobook());
 
     expect(result.isSuccess).toBe(false);
     expect(result.getError().message).toBe("boom");
-    expect(execute).not.toHaveBeenCalled();
   });
 });

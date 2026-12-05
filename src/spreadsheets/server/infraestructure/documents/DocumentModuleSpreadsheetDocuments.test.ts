@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AccessDeniedError } from "../../../../authorization/server";
+import { AccessCheckFailedError, AccessDeniedError } from "../../../../authorization/server";
 import { DocumentRevisionConflictError } from "../../../../documents/server";
 import { Result } from "../../../../shared/domain/Result";
 import { SheetRevisionConflictError, SheetWriteError } from "../../domain/errors";
@@ -21,19 +21,19 @@ const stored = {
 
 function setup(update: unknown = Result.ok(stored)) {
   const documents = {
-    getDocument: { execute: vi.fn().mockResolvedValue(stored) },
+    readDocumentForWrite: { execute: vi.fn().mockResolvedValue({ kind: "writable", document: stored }) },
     updateDocument: { execute: vi.fn().mockResolvedValue(update) },
   };
   return { documents, adapter: new DocumentModuleSpreadsheetDocuments(documents as never) };
 }
 
 describe("DocumentModuleSpreadsheetDocuments", () => {
-  it("reads the stored document by public path", async () => {
+  it("reads the stored document for writing, as the actor", async () => {
     const { documents, adapter } = setup();
 
-    const document = await adapter.read("book-a", "ventas");
+    const document = (await adapter.read("book-a", "ventas", "writer")).getValue();
 
-    expect(documents.getDocument.execute).toHaveBeenCalledWith("book-a", "ventas");
+    expect(documents.readDocumentForWrite.execute).toHaveBeenCalledWith({ nanobookId: "book-a", path: "ventas", actorId: "writer" });
     expect(document).toEqual({
       id: "doc-1",
       path: "ventas",
@@ -51,14 +51,25 @@ describe("DocumentModuleSpreadsheetDocuments", () => {
 
   it("returns null when the document does not exist", async () => {
     const { documents, adapter } = setup();
-    documents.getDocument.execute.mockResolvedValue(null);
+    documents.readDocumentForWrite.execute.mockResolvedValue({ kind: "not-found" });
 
-    expect(await adapter.read("book-a", "nada")).toBeNull();
+    expect((await adapter.read("book-a", "nada", "writer")).getValue()).toBeNull();
+  });
+
+  it("fails with the access error when documents denies or cannot check", async () => {
+    const { documents, adapter } = setup();
+    documents.readDocumentForWrite.execute.mockResolvedValueOnce({ kind: "denied", reason: "forbidden" });
+    const failure = new AccessCheckFailedError(new Error("db"));
+
+    expect((await adapter.read("book-a", "ventas", "visitor")).getError()).toBeInstanceOf(AccessDeniedError);
+
+    documents.readDocumentForWrite.execute.mockRejectedValueOnce(failure);
+    expect((await adapter.read("book-a", "ventas", "writer")).getError()).toBe(failure);
   });
 
   it("writes with the revision it read as the expected one", async () => {
     const { documents, adapter } = setup();
-    const document = (await adapter.read("book-a", "ventas"))!;
+    const document = (await adapter.read("book-a", "ventas", "writer")).getValue()!;
 
     const result = await adapter.write("book-a", { ...document, content: "nuevo" }, "writer");
 
@@ -81,7 +92,7 @@ describe("DocumentModuleSpreadsheetDocuments", () => {
 
     for (const [error, expected] of cases) {
       const { adapter } = setup(Result.fail(error));
-      const document = (await adapter.read("book-a", "ventas"))!;
+      const document = (await adapter.read("book-a", "ventas", "writer")).getValue()!;
 
       const result = await adapter.write("book-a", document, "writer");
 

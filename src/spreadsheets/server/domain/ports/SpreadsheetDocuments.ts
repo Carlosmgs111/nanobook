@@ -17,6 +17,8 @@ export interface SheetDocument {
   position?: number;
 }
 
+export type SheetReadFailure = AccessDeniedError | AccessCheckFailedError;
+
 export type SheetWriteFailure =
   | AccessDeniedError
   | AccessCheckFailedError
@@ -24,8 +26,11 @@ export type SheetWriteFailure =
   | SheetWriteError;
 
 export interface SpreadsheetDocuments {
-  /** El documento almacenado, o `null` si no existe. */
-  read(nanobookId: string, documentPath: string): Promise<SheetDocument | null>;
+  /**
+   * El documento almacenado para reescribirlo, o `null` si no existe. Falla si `actorId` no puede
+   * escribirlo: `documents` lo autoriza antes de entregarlo.
+   */
+  read(nanobookId: string, documentPath: string, actorId: string): Promise<Result<SheetReadFailure, SheetDocument | null>>;
   /** Guarda `document.content` exigiendo que la revisión siga siendo `document.revision`. */
   write(nanobookId: string, document: SheetDocument, actorId: string): Promise<Result<SheetWriteFailure, void>>;
 }
