@@ -7,6 +7,16 @@ export const DENIED: Record<DenyReason, { status: number; error: string }> = {
   "not-found": { status: 404, error: "Recurso no encontrado" },
 };
 
+/**
+ * Respuesta en texto plano de una página cuyo acceso se deniega. Es la misma para cualquier módulo y
+ * cualquier recurso, así que «no existe» y «no puedes verlo» (`not-found`) son indistinguibles por
+ * construcción: un módulo no necesita conocer el texto de otro para responder igual.
+ */
+export function accessDeniedPageResponse(reason: DenyReason): Response {
+  const { status, error } = DENIED[reason] ?? DENIED.forbidden;
+  return new Response(error, { status });
+}
+
 /** Respuesta HTTP única para cualquier error de acceso. Nunca expone la causa de un fallo técnico. */
 export function accessErrorResponse(error: AccessDeniedError | AccessCheckFailedError): Response {
   if (error instanceof AccessCheckFailedError) {

@@ -81,7 +81,7 @@ describe("DocumentRouteGuard", () => {
       const result = (await pending) as Response;
 
       expect(result.status).toBe(404);
-      expect(await result.text()).toBe("Nanobook not found");
+      expect(await result.text()).toBe("Recurso no encontrado");
       expect(response.headers.get("Cache-Control")).toBeNull();
     }
   });
@@ -119,8 +119,8 @@ describe("DocumentRouteGuard.resolveWrite", () => {
     const hidden = (await resolveWrite("stranger"))!;
 
     expect(forbidden.status).toBe(403);
-    expect(await forbidden.text()).toBe("No tienes permiso de edición sobre el nanobook");
+    expect(await forbidden.text()).toBe("No tienes permiso sobre este recurso");
     expect(hidden.status).toBe(404);
-    expect(await hidden.text()).toBe("Nanobook not found");
+    expect(await hidden.text()).toBe("Recurso no encontrado");
   });
 });

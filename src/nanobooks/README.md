@@ -9,7 +9,7 @@
 - Crea nanobooks de forma idempotente y aprovisiona su documento raíz `index` (`CreateNanobook`).
 - Edita nombre, slug y visibilidad, cambia el tema y elimina (`LifeCycle`), siempre autorizando antes de cargar.
 - Lee por id, por slug (con caché), por propietario y lista los públicos (`Reading`).
-- Resuelve el nanobook de las páginas por su slug (`resolveRoute`): devuelve el nanobook y, en escritura, el usuario de la sesión, o la respuesta de error en texto plano (401/404). No autoriza: el acceso lo pregunta `documents` (`resolveDocumentRoute`, `resolveWriteRoute`) a `NanobookAccessPolicy`.
+- Resuelve el nanobook de las páginas por su slug (`resolveRoute`): devuelve el nanobook y, en escritura, el usuario de la sesión, o la respuesta de error en texto plano (401/404) de `accessDeniedPageResponse`, la misma que da `documents` al denegar. No autoriza: el acceso lo pregunta `documents` (`resolveDocumentRoute`, `resolveWriteRoute`) a `NanobookAccessPolicy`.
 - Registra `NanobookAccessPolicy`, la política de autorización de los recursos `nanobook` y `document` (dueño/visibilidad).
 - Compone `DocumentModule` (lo crea en `NanobookModule.create` y lo expone como `documentModule`).
 - Expone la pantalla `/nanobooks` (tarjetas, edición, borrado) y los endpoints REST de nanobooks.

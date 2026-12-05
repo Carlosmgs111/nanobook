@@ -1,4 +1,4 @@
-import { Subject, type Authorizer, type DenyReason } from "../../../../authorization/server";
+import { accessDeniedPageResponse, Subject, type Authorizer } from "../../../../authorization/server";
 import { authorizeDocumentWrite } from "../../application/access/documentAccess";
 import type { ReadDocument } from "../../application/ReadDocument";
 import type { Document } from "../../domain/Document";
@@ -35,13 +35,6 @@ export interface ResolveWriteRouteInput {
   userId: string;
 }
 
-const NANOBOOK_NOT_FOUND = "Nanobook not found";
-const WRITE_BODIES: Record<DenyReason, { status: number; body: string }> = {
-  unauthenticated: { status: 401, body: "Autenticación requerida" },
-  forbidden: { status: 403, body: "No tienes permiso de edición sobre el nanobook" },
-  "not-found": { status: 404, body: NANOBOOK_NOT_FOUND },
-};
-
 /**
  * Bordes HTTP de las páginas de documentos: documents autoriza y aquí solo se traduce la decisión a
  * status y cabeceras. Las páginas deben llamarlos en su frontmatter: después, Astro ya ha creado la
@@ -56,7 +49,8 @@ export class DocumentRouteGuard {
   /**
    * Lectura de un documento para su página: lee el grant de la cookie, autoriza (nanobook y
    * contraseña) y fija status y cabeceras en `response`. Devuelve un `Response` si no hay documento
-   * que mostrar; una lectura denegada del nanobook es siempre 404, para no revelar que existe.
+   * que mostrar. Una lectura denegada es siempre el 404 neutro de `authorization`, el mismo que da un
+   * nanobook inexistente, para no revelar que existe.
    */
   resolve = async ({
     nanobookId,
@@ -70,7 +64,7 @@ export class DocumentRouteGuard {
       path: path || "index",
       viewer: { userId, grantFor: grantsFromCookieHeader(request.headers.get("cookie")) },
     });
-    if (read.kind === "denied") return new Response(NANOBOOK_NOT_FOUND, { status: 404 });
+    if (read.kind === "denied") return accessDeniedPageResponse("not-found");
     if (read.kind === "not-found") return new Response("Document not found", { status: 404 });
 
     // La página depende del lector (acciones de edición, desafío), así que nunca se cachea.
@@ -86,8 +80,6 @@ export class DocumentRouteGuard {
   /** Páginas de edición (editar, nuevo, vista previa): exige escribir el documento. `null` si se concede. */
   resolveWrite = async ({ nanobookId, path, userId }: ResolveWriteRouteInput): Promise<Response | null> => {
     const denied = await authorizeDocumentWrite(this.authorizer, Subject.of(userId), nanobookId, path || "index");
-    if (!denied) return null;
-    const { status, body } = WRITE_BODIES[denied];
-    return new Response(body, { status });
+    return denied ? accessDeniedPageResponse(denied) : null;
   };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { AccessCheckFailedError, AccessDeniedError } from "../domain/errors";
-import { accessErrorResponse } from "./http";
+import { accessDeniedPageResponse, accessErrorResponse } from "./http";
 
 describe("accessErrorResponse", () => {
   it.each([
@@ -35,5 +35,22 @@ describe("accessErrorResponse", () => {
 
     expect(response.status).toBe(500);
     expect(body).not.toContain("secreto de la db");
+  });
+});
+
+describe("accessDeniedPageResponse", () => {
+  it.each([
+    ["unauthenticated", 401, "Autenticación requerida"],
+    ["forbidden", 403, "No tienes permiso sobre este recurso"],
+    ["not-found", 404, "Recurso no encontrado"],
+  ] as const)("traduce %s a %i en texto plano neutro", async (reason, status, text) => {
+    const response = accessDeniedPageResponse(reason);
+
+    expect(response.status).toBe(status);
+    expect(await response.text()).toBe(text);
+  });
+
+  it("traduce un motivo inválido a 403", () => {
+    expect(accessDeniedPageResponse("nope" as never).status).toBe(403);
   });
 });

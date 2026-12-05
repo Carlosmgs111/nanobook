@@ -105,7 +105,7 @@ if (read instanceof Response) return read; // 404 en texto plano (nanobook ilegi
 // read: { document, challenged }; status y cabeceras ya fijados en Astro.response
 ```
 `resolveDocumentRoute` (`DocumentRouteGuard.resolve`, en `infraestructure/rest/DocumentRouteGuard.ts`) lee el grant de la cookie, llama a `readDocument` (que autoriza nanobook y contraseña en una sola pregunta), responde 404 si la lectura del nanobook se deniega —para no revelar que existe— y fija `Cache-Control: no-store` en toda lectura, 401 si hay desafío y `X-Robots-Tag: noindex, nofollow` si el documento está protegido. Tiene que llamarse en el frontmatter de la página: Astro crea la respuesta antes de ejecutar los componentes, así que lo que fije `DocumentPage` no llega. Las herramientas de agente usan `readDocument` directamente.
-Las páginas de edición llaman, tras `resolveRoute(..., "write")` (que exige sesión), a `documentModule.resolveWriteRoute({ nanobookId, userId })` (`DocumentRouteGuard.resolveWrite`): `null` si puede escribir; si no, la respuesta 401/403/404 en texto plano.
+Las páginas de edición llaman, tras `resolveRoute(..., "write")` (que exige sesión), a `documentModule.resolveWriteRoute({ nanobookId, userId })` (`DocumentRouteGuard.resolveWrite`): `null` si puede escribir; si no, la respuesta 401/403/404 en texto plano. Ambas guardas responden con `accessDeniedPageResponse` de `authorization`: el 404 de una lectura denegada es idéntico al de un slug inexistente de `nanobooks` sin que `documents` conozca su texto.
 Escritura desde otro módulo (patrón de `nanobooks`):
 ```ts
 await documentModule.updateDocument.execute(nanobookId, { id, path, title, description, content, expectedRevision }, actorId);

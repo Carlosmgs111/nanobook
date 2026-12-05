@@ -8,7 +8,7 @@
 - Decide todo el acceso de la aplicación: `Authorizer.authorize` (devuelve la decisión) y `Authorizer.require` (devuelve `Result`, solo `ok` si la decisión es `allow`).
 - Combina las decisiones de todas las políticas aplicables a un tipo de recurso (`Policy.appliesTo`) con regla de falla cerrada.
 - Define el contrato (`Subject`, `Resource`, `Action`, `Decision`, `Policy`) y los errores (`AccessDeniedError`, `AccessCheckFailedError`).
-- Traduce cualquier error de acceso a una respuesta HTTP única (`accessErrorResponse`) y, para los agentes, a un `AgentToolError` con los mismos mensajes fijos (`accessToolError`).
+- Traduce cualquier error de acceso a una respuesta HTTP única (`accessErrorResponse`), da a las guardas de páginas una respuesta de denegación en texto plano neutra y común a todos los módulos (`accessDeniedPageResponse`) y, para los agentes, a un `AgentToolError` con los mismos mensajes fijos (`accessToolError`).
 - Resuelve la sesión del `Subject` de forma perezosa: solo si una política la necesita.
 
 No hace: no conoce reglas de negocio (dueño, visibilidad, contraseñas viven en políticas de otros módulos), no autentica (eso es `auth`), no importa módulos de negocio (solo `shared/domain/Result`).
@@ -23,17 +23,17 @@ authorization/server/
   application/
     createAuthorizer.ts            # motor: Authorizer, Authorization, createAuthorizer, combine()
   infrastructure/
-    http.ts                        # accessErrorResponse
+    http.ts                        # accessErrorResponse, accessDeniedPageResponse
     agentErrors.ts                 # accessToolError (error de acceso -> AgentToolError)
 ```
 - **domain:** `Subject` (`userId()` perezoso, ejecutado una sola vez; `grantFor(resourceId)` para credenciales como el token de desbloqueo de un documento) con fábricas `Subject.anonymous()` y `Subject.of(userId | () => Promise, grantFor?)`. `Decision` = `allow | abstain | deny(reason) | challenge(kind: "password")`; `DenyReason` = `unauthenticated | forbidden | not-found`. `ResolvedDecision` excluye `abstain`.
 - **application:** `createAuthorizer(initialPolicies = [])` devuelve `Authorization` (= `Authorizer` + `register(policy)`). Reglas de `combine`: cualquier `deny` gana; sin `deny`, `challenge` gana sobre `allow`; conceder exige al menos un `allow`; sin políticas aplicables o todas en `abstain` es `deny(forbidden)`; decisión malformada, `reason` desconocido o `kind` distinto de `password` se normalizan a `deny(forbidden)`. Un fallo técnico de una política lanza `AccessCheckFailedError` (nunca concede).
-- **infrastructure:** `accessErrorResponse` (401/403/404, 401 con `challenge: "password"`, 500 sin exponer la causa).
+- **infrastructure:** `accessErrorResponse` (401/403/404, 401 con `challenge: "password"`, 500 sin exponer la causa) y `accessDeniedPageResponse(reason)` (texto plano: 401 «Autenticación requerida», 403 «No tienes permiso sobre este recurso», 404 «Recurso no encontrado»; motivo desconocido → 403).
 - **Puertos:** el puerto de extensión es `Policy` (`appliesTo`, `evaluate(request, authorize)`); `authorize` permite consultar otra acción sobre el mismo recurso (una política no debe llevar de vuelta a sí misma).
 - **Eventos / persistencia / servicios externos / librerías:** no aplica (estado solo en memoria: la lista de políticas).
 
 ## Cómo se usa
-- Punto de entrada `authorization/server/index.ts`; exporta `createAuthorizer`, tipos `Authorization`/`Authorizer`, `Subject`, tipos del contrato, los dos errores, `accessErrorResponse` y `accessToolError`.
+- Punto de entrada `authorization/server/index.ts`; exporta `createAuthorizer`, tipos `Authorization`/`Authorizer`, `Subject`, tipos del contrato, los dos errores, `accessErrorResponse`, `accessDeniedPageResponse` y `accessToolError`.
 - Composición: `Application.create()` (`src/application/server/Application.ts`) crea `const authorization = createAuthorizer()`, la pasa completa solo a los compositores que registran políticas (`NanobookModule.create(eventBus, authorization, agentModule.registerTools)`) y expone `authorizer: Authorizer` (sin `register`) a `SpreadsheetsServerModule` y `AgentModule`.
 - Registrar una política (compositor del módulo dueño):
   ```ts
@@ -49,7 +49,7 @@ authorization/server/
   });
   ```
   Ejemplos reales: `CreateDocument`, `UpdateDocument`, `DeleteDocument`, `ReadDocument` (usa `Subject.of(viewer.userId, viewer.grantFor)`), `ListReadableDocuments`, `SaveSpreadsheet`, `LifeCycle` / `writableNanobook`, `ReadableNanobooks`, `ListDocumentsForActor` y `ReadDocumentForActor` (herramientas de agente, `Subject.of(actor.actorId)`).
-- Borde HTTP: los controladores traducen con `accessErrorResponse(error)` (p. ej. `SaveSpreadsheetController`, `DocumentAccessAdminController`, `NanobookLifecycleController`); el desbloqueo usa `Subject.anonymous()` (`pages/api/nanobooks/[nanobookId]/document-access/unlock.ts`). En páginas SSR: `nanobookModule.resolveRoute` y `DocumentPage.astro` usan `Subject.of(user?.id)`.
+- Borde HTTP: los controladores traducen con `accessErrorResponse(error)` (p. ej. `SaveSpreadsheetController`, `DocumentAccessAdminController`, `NanobookLifecycleController`); el desbloqueo usa `Subject.anonymous()` (`pages/api/nanobooks/[nanobookId]/document-access/unlock.ts`). En páginas SSR: `nanobookModule.resolveRoute` y `DocumentPage.astro` usan `Subject.of(user?.id)`; las guardas de páginas (`NanobookRouteGuard`, `DocumentRouteGuard`) responden con `accessDeniedPageResponse`, así un nanobook inexistente y uno ilegible dan el mismo 404 sin que un módulo copie el texto de otro.
 - No expone rutas propias.
 
 ### Políticas registradas hoy

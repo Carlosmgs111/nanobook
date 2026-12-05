@@ -13,4 +13,4 @@ export {
   type Resource,
 } from "./domain/types";
 export { accessToolError } from "./infrastructure/agentErrors";
-export { accessErrorResponse } from "./infrastructure/http";
+export { accessDeniedPageResponse, accessErrorResponse } from "./infrastructure/http";
