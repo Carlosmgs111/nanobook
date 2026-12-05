@@ -39,15 +39,21 @@ function documentsOf(
   return { documents, execute };
 }
 
-const book = (id: string) => ({ id, slug: `slug-${id}` });
+const book = (id: string) => ({ id, slug: `slug-${id}`, name: `Libro ${id}` });
 const viewer = Subject.anonymous();
+const request = () => new Request("https://nanobook.test/n/libro");
+
+/** Cada consulta en su propia petición: estas pruebas miran la caché del grafo, no la memoización. */
+function navigate(module: NavigationModule, query: Parameters<NavigationModule["resolve"]>[1]) {
+  return module.resolve(request(), query);
+}
 
 describe("NavigationModule", () => {
   it("builds links from the nanobook slug and asks documents with the viewer", async () => {
     const { documents, execute } = documentsOf(async () => [document("index", "book-a-root", "Book A")]);
     const module = await NavigationModule.create(documents, new InMemoryEventBus());
 
-    const navigation = await module.getNavigation({ nanobook: book("book-a"), viewer });
+    const navigation = await navigate(module, { nanobook: book("book-a"), viewer });
 
     expect(navigation.getBreadcrumbs("index")[0]).toMatchObject({ title: "Book A", href: "/n/slug-book-a" });
     expect(execute).toHaveBeenCalledExactlyOnceWith("book-a", viewer);
@@ -58,8 +64,8 @@ describe("NavigationModule", () => {
     const { documents } = documentsOf(load);
     const module = await NavigationModule.create(documents, new InMemoryEventBus());
 
-    await module.getNavigation({ nanobook: book("book-a"), viewer });
-    const second = await module.getNavigation({ nanobook: book("book-a"), viewer });
+    await navigate(module, { nanobook: book("book-a"), viewer });
+    const second = await navigate(module, { nanobook: book("book-a"), viewer });
 
     expect(second.getDocumentIdByPath("index")).toBe("book-a-root");
     expect(load).toHaveBeenCalledOnce();
@@ -74,8 +80,8 @@ describe("NavigationModule", () => {
     );
     const module = await NavigationModule.create(documents, new InMemoryEventBus());
 
-    const owner = await module.getNavigation({ nanobook: book("book-a"), viewer: Subject.of("owner") });
-    const visitor = await module.getNavigation({ nanobook: book("book-a"), viewer: Subject.of("visitor") });
+    const owner = await navigate(module, { nanobook: book("book-a"), viewer: Subject.of("owner") });
+    const visitor = await navigate(module, { nanobook: book("book-a"), viewer: Subject.of("visitor") });
 
     expect(owner.getBreadcrumbs("index")[0].title).toBe("Completo");
     expect(visitor.getBreadcrumbs("index")[0].title).toBe("Redactado");
@@ -91,8 +97,8 @@ describe("NavigationModule", () => {
     const { documents } = documentsOf(load);
     const module = await NavigationModule.create(documents, new InMemoryEventBus());
 
-    const first = module.getNavigation({ nanobook: book("book-a"), viewer });
-    const second = module.getNavigation({ nanobook: book("book-a"), viewer });
+    const first = navigate(module, { nanobook: book("book-a"), viewer });
+    const second = navigate(module, { nanobook: book("book-a"), viewer });
 
     await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
     resolveDocuments!([document("index", "book-a-root", "Book A")]);
@@ -113,12 +119,12 @@ describe("NavigationModule", () => {
       const eventBus = new InMemoryEventBus();
       const module = await NavigationModule.create(documents, eventBus);
 
-      await module.getNavigation({ nanobook: book("book-a"), viewer: Subject.of("owner") });
-      await module.getNavigation({ nanobook: book("book-a"), viewer });
+      await navigate(module, { nanobook: book("book-a"), viewer: Subject.of("owner") });
+      await navigate(module, { nanobook: book("book-a"), viewer });
       title = "After mutation";
       const result = await eventBus.publish(new Event("doc-1", "book-a"));
-      const owner = await module.getNavigation({ nanobook: book("book-a"), viewer: Subject.of("owner") });
-      const visitor = await module.getNavigation({ nanobook: book("book-a"), viewer });
+      const owner = await navigate(module, { nanobook: book("book-a"), viewer: Subject.of("owner") });
+      const visitor = await navigate(module, { nanobook: book("book-a"), viewer });
 
       expect(result.isSuccess).toBe(true);
       expect(owner.getBreadcrumbs("index")[0].title).toBe("After mutation");
@@ -133,10 +139,10 @@ describe("NavigationModule", () => {
     const eventBus = new InMemoryEventBus();
     const module = await NavigationModule.create(documents, eventBus);
 
-    await module.getNavigation({ nanobook: book("a"), viewer });
-    await module.getNavigation({ nanobook: book("b"), viewer });
+    await navigate(module, { nanobook: book("a"), viewer });
+    await navigate(module, { nanobook: book("b"), viewer });
     await eventBus.publish(new DocumentUpdated("doc", "a"));
-    await module.getNavigation({ nanobook: book("b"), viewer });
+    await navigate(module, { nanobook: book("b"), viewer });
 
     expect(load).toHaveBeenCalledTimes(2);
   });
@@ -145,11 +151,59 @@ describe("NavigationModule", () => {
     const { documents } = documentsOf(async (id) => [document("index", `${id}-root`, id)]);
     const module = await NavigationModule.create(documents, new InMemoryEventBus());
     const [a, b] = await Promise.all([
-      module.getNavigation({ nanobook: book("a"), viewer }),
-      module.getNavigation({ nanobook: book("b"), viewer }),
+      navigate(module, { nanobook: book("a"), viewer }),
+      navigate(module, { nanobook: book("b"), viewer }),
     ]);
     expect(a.getBreadcrumbs("index")[0]).toMatchObject({ title: "a", href: "/n/slug-a" });
     expect(b.getBreadcrumbs("index")[0]).toMatchObject({ title: "b", href: "/n/slug-b" });
+  });
+
+  it("builds the navigation once per request for every component that asks for it", async () => {
+    const { documents, execute } = documentsOf(async () => [document("index", "book-a-root", "Book A")]);
+    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const page = request();
+
+    const [sidebar, breadcrumb, index] = await Promise.all([
+      module.resolve(page, { nanobook: book("book-a"), viewer }),
+      module.resolve(page, { nanobook: book("book-a"), viewer }),
+      module.resolve(page, { nanobook: book("book-a"), viewer }),
+    ]);
+
+    expect(breadcrumb).toBe(sidebar);
+    expect(index).toBe(sidebar);
+    expect(execute).toHaveBeenCalledOnce();
+  });
+
+  it("asks documents again for another request, another viewer or another nanobook", async () => {
+    const { documents, execute } = documentsOf(async (id) => [document("index", `${id}-root`, id)]);
+    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const page = request();
+    const other = Subject.of("other");
+
+    await module.resolve(page, { nanobook: book("a"), viewer });
+    await module.resolve(request(), { nanobook: book("a"), viewer });
+    await module.resolve(page, { nanobook: book("a"), viewer: other });
+    await module.resolve(page, { nanobook: book("b"), viewer });
+
+    expect(execute).toHaveBeenCalledTimes(4);
+  });
+
+  it("logs a failure and renders an empty navigation instead of breaking the page", async () => {
+    const error = new Error("authorization unavailable");
+    const execute = vi.fn(async () => { throw error; });
+    const documents = { viewDocuments: { execute } } as unknown as NavigationDocuments;
+    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const page = request();
+
+    const navigation = await module.resolve(page, { nanobook: book("book-a"), viewer });
+    await module.resolve(page, { nanobook: book("book-a"), viewer });
+
+    expect(navigation.getSidebarEntries("index")).toEqual([]);
+    expect(navigation.getHref("index")).toBe("/n/slug-book-a");
+    expect(log).toHaveBeenCalledExactlyOnceWith(expect.any(String), "book-a", error);
+    expect(execute).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 
   it("reports invalidation failures through the event bus", async () => {

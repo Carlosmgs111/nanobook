@@ -18,16 +18,15 @@ interface Props {
 }
 
 const { nanobook, user, document } = Astro.props;
-const { renderingModule, navigationModule } = app;
+const { renderingModule } = app;
 const nanobookId = nanobook.getId();
 const theme = await app.themeModule.resolveTheme.execute(
   nanobook.getSettings().theme,
   Astro.request,
 );
-const navigationService = await navigationModule.getNavigation({
-  nanobook: { id: nanobookId, slug: nanobook.getSlug() },
-  viewer: Subject.of(user?.id),
-});
+// Las identidades del libro y de quien mira: con ellas navigation resuelve su barra lateral y sus migas.
+const navigationBook = { id: nanobookId, slug: nanobook.getSlug(), name: nanobook.getName() };
+const viewer = Subject.of(user?.id);
 
 export const prerender = false;
 
@@ -50,9 +49,8 @@ const baseHref = `/n/${nanobook.getSlug()}`;
   title={`Nuevo documento en ${entry.title}`}
   description="Crear un nuevo documento"
   hideToc={true}
-  navigationService={navigationService}
   theme={theme}
-  navigationContext={{ section: "new", book: { name: nanobook.getName(), href: `/n/${nanobook.getSlug()}` } }}
+  navigationContext={{ section: "new", book: navigationBook, viewer }}
 >
   <div class="mb-10 border-b border-[var(--theme-border)] pb-8">
     <span class="tech-label mb-3 block">Nuevo documento</span>

@@ -1,15 +1,17 @@
 ---
-import type { NavigationService } from "../../../server";
-import type { BookNavigationContext } from "../../NavigationContext";
-import type { NavigationContext } from "../../NavigationContext";
+import type { Subject } from "../../../../authorization/server";
+import type { NavigationBook } from "../../../server";
+import type { NavigationContext } from "../NavigationContext";
+import { resolveNavigation } from "../resolveNavigation";
 
 interface Props {
-  navigationService?: NavigationService;
-  book?: BookNavigationContext;
+  book: NavigationBook;
+  viewer: Subject;
   mode?: NavigationContext["section"];
 }
 
-const { navigationService: providedNavigationService, book, mode = "read" } = Astro.props;
+const { book, viewer, mode = "read" } = Astro.props;
+const navigation = await resolveNavigation(Astro.request, book, viewer);
 
 const slug = Astro.params.slug || "index";
 
@@ -19,8 +21,8 @@ export interface Crumb {
   href: string;
   current: boolean;
 }
-const baseCrumbs = (providedNavigationService?.getBreadcrumbs(slug) ?? []).map((crumb, index) =>
-  index === 0 && book ? { ...crumb, title: book.name } : crumb
+const baseCrumbs = navigation.getBreadcrumbs(slug).map((crumb, index) =>
+  index === 0 ? { ...crumb, title: book.name } : crumb
 );
 const modeTitle = mode === "edit" ? "Editar" : mode === "new" ? "Nuevo documento" : mode === "preview" ? "Vista previa" : undefined;
 const crumbs = modeTitle

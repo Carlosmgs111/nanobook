@@ -42,6 +42,22 @@ describe("navigation shell", () => {
     expect(editor).toContain('label="Volver al documento"');
   });
 
+  it("hands navigation only the book and viewer identities, never a built service", () => {
+    const layouts = ["src/layouts/Layout.astro", "src/layouts/components/LayoutShell.astro", "src/layouts/components/Header.astro"];
+    const pages = ["DocumentPage", "EditPage", "NewPage", "PreviewPage"].map(
+      (name) => `src/documents/browser/ui/pages/${name}.astro`,
+    );
+
+    for (const path of [...layouts, ...pages]) {
+      expect(read(path), path).not.toContain("navigationService");
+      expect(read(path), path).not.toContain("getNavigation");
+    }
+    for (const path of pages) expect(read(path), path).toContain("book: navigationBook, viewer");
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain(
+      "<SidebarNav book={navigationContext.book} viewer={navigationContext.viewer} />",
+    );
+  });
+
   it("does not make Layout reread a session already required by workspace pages", () => {
     const nanobooksPage = read("src/nanobooks/browser/ui/NanobooksPage.astro");
     const themesPage = read("src/theme/browser/ui/ThemesPage.astro");

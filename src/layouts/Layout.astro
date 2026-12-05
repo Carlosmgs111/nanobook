@@ -2,7 +2,6 @@
 import "../shared/styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import LayoutShell from "./components/LayoutShell.astro";
-import type { NavigationService } from "../navigation/server";
 import { getApp } from "../application/server/Application";
 import type { NavigationContext } from "../navigation/browser/ui/NavigationContext";
 import {
@@ -24,7 +23,6 @@ interface Props {
   hideToc?: boolean;
   loginHref?: string;
   canonicalHref?: string;
-  navigationService?: NavigationService;
   theme?: AppliedTheme;
   navigationContext?: NavigationContext;
   deferSessionUi?: boolean;
@@ -38,7 +36,6 @@ const {
   hideToc = false,
   loginHref = "/login",
   canonicalHref,
-  navigationService,
   theme: suppliedTheme,
   navigationContext = { section: "project" },
   deferSessionUi = false,
@@ -89,7 +86,6 @@ const colorModePreference = normalizeColorModePreference(storedMode);
     headings={headings}
     hideToc={hideToc}
     loginHref={loginHref}
-    navigationService={navigationService}
     navigationContext={navigationContext}
     userName={session?.name}
     signedIn={Boolean(session)}

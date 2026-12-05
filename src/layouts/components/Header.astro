@@ -3,18 +3,16 @@ import Breadcrumb from "../../navigation/browser/ui/components/Breadcrumb.astro"
 import OpenSidebar from "../../navigation/browser/ui/components/SidebarNav/OpenSidebar.astro";
 import ColorModeToggle from "../../theme/browser/ui/components/ColorModeToggle.astro";
 import ContentWidthToggle from "./ContentWidthToggle.astro";
-import type { NavigationService } from "../../navigation/server";
 import type { NavigationContext } from "../../navigation/browser/ui/NavigationContext";
 
 interface Props {
   loginHref?: string;
-  navigationService?: NavigationService;
   navigationContext: NavigationContext;
   userName?: string;
   signedIn: boolean;
 }
 
-const { loginHref, navigationService, navigationContext, userName, signedIn } = Astro.props;
+const { loginHref, navigationContext, userName, signedIn } = Astro.props;
 ---
 
 <header class="sticky top-0 z-50 border-b border-[var(--theme-border)] bg-[var(--theme-page-bg)]">
@@ -60,7 +58,7 @@ const { loginHref, navigationService, navigationContext, userName, signedIn } = 
 
     {navigationContext.book && (
       <div class="book-breadcrumb w-full min-w-0 border-t border-[var(--theme-border-subtle)] pt-2 text-sm">
-        <Breadcrumb navigationService={navigationService} book={navigationContext.book} mode={navigationContext.section} />
+        <Breadcrumb book={navigationContext.book} viewer={navigationContext.viewer} mode={navigationContext.section} />
       </div>
     )}
   </div>

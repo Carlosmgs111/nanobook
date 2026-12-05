@@ -1,20 +1,24 @@
 ---
 import SidebarHeader from "./SidebarHeader.astro";
 import SidebarList from "./SidebarList.astro";
-import type { NavigationService } from "../../../../server";
-import type { BookNavigationContext } from "../../NavigationContext";
+import type { Subject } from "../../../../../authorization/server";
+import type { NavigationBook } from "../../../../server";
+import { resolveNavigation } from "../../resolveNavigation";
 
 interface Props {
-  navigationService?: NavigationService;
-  book?: BookNavigationContext;
+  /** Sin libro (páginas del proyecto) la barra lateral no se muestra. */
+  book?: NavigationBook;
+  viewer?: Subject;
 }
 
-const { navigationService: providedNavigationService, book } = Astro.props;
+const { book, viewer } = Astro.props;
 
 const slug = Astro.params.slug || "index";
 
-const entries = providedNavigationService?.getSidebarEntries(slug) ?? [];
-const parentEntry = providedNavigationService?.getParentEntry(slug) ?? null;
+const navigation = book && viewer ? await resolveNavigation(Astro.request, book, viewer) : undefined;
+const entries = navigation?.getSidebarEntries(slug) ?? [];
+const parentEntry = navigation?.getParentEntry(slug) ?? null;
+const bookLink = book && navigation ? { name: book.name, href: navigation.getHref("index") } : undefined;
 
 const sortedEntries = entries
   .filter((page) => !page.metadata.draft)
@@ -39,11 +43,11 @@ const display = Boolean(book);
   data-is-hidden="true"
   data-display={display}
 >
-  <SidebarHeader toggleId={toggleId} parentEntry={parentEntry} book={book} />
-  {providedNavigationService && (
+  <SidebarHeader toggleId={toggleId} parentEntry={parentEntry} book={bookLink} />
+  {navigation && (
     <SidebarList
       entries={sortedEntries}
-      navigationService={providedNavigationService}
+      navigationService={navigation}
     />
   )}
 </aside>

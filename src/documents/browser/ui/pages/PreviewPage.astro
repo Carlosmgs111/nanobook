@@ -21,16 +21,15 @@ interface Props {
 }
 
 const { nanobook, user, document } = Astro.props;
-const { renderingModule, navigationModule } = app;
+const { renderingModule } = app;
 const nanobookId = nanobook.getId();
 const theme = await app.themeModule.resolveTheme.execute(
   nanobook.getSettings().theme,
   Astro.request,
 );
-const navigationService = await navigationModule.getNavigation({
-  nanobook: { id: nanobookId, slug: nanobook.getSlug() },
-  viewer: Subject.of(user?.id),
-});
+// Las identidades del libro y de quien mira: con ellas navigation resuelve su barra lateral y sus migas.
+const navigationBook = { id: nanobookId, slug: nanobook.getSlug(), name: nanobook.getName() };
+const viewer = Subject.of(user?.id);
 if (!slug) return new Response("Document not found", { status: 404 });
 
 const renderedPage = await renderingModule.pageRenderer.renderDocument(document);
@@ -44,9 +43,8 @@ const viewHref = slug === "index" ? baseHref : `${baseHref}/${slug}/`;
 
 <Layout
   session={user}
-  navigationService={navigationService}
   theme={theme}
-  navigationContext={{ section: "preview", book: { name: nanobook.getName(), href: `/n/${nanobook.getSlug()}` } }}
+  navigationContext={{ section: "preview", book: navigationBook, viewer }}
 >
   <div class="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--theme-border)] pb-6">
     <h1>Vista previa de {entry.title}</h1>
