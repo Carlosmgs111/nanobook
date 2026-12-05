@@ -32,14 +32,12 @@ export class NanobookModule {
     public readonly createNanobook: CreateNanobook,
     public readonly updateNanobook: LifeCycle["update"],
     public readonly createNanobookController: CreateNanobookController,
-    public readonly getNanobookBySlug: Reading["getNanobookBySlug"],
     public readonly listNanobooks: Reading["listNanobooks"],
     public readonly listNanobooksController: ListNanobooksController,
     public readonly documentModule: DocumentModule,
     public readonly lifecycleController: NanobookLifecycleController,
     public readonly listPublicNanobooks: Reading["listPublicNanobooks"],
     public readonly setNanobookTheme: LifeCycle["setNanobookTheme"],
-    public readonly getNanobookById: Reading["getNanobookById"],
     public readonly resolveRoute: NanobookRouteGuard["resolve"]
   ) {}
 
@@ -71,14 +69,12 @@ export class NanobookModule {
       createNanobook,
       lifeCycle.update,
       new CreateNanobookController(createNanobook),
-      reading.getNanobookBySlug,
       reading.listNanobooks,
       new ListNanobooksController(reading.listNanobooks),
       documentModule,
       new NanobookLifecycleController(lifeCycle.update, lifeCycle.delete),
       reading.listPublicNanobooks,
       lifeCycle.setNanobookTheme,
-      reading.getNanobookById,
       new NanobookRouteGuard(reading.getNanobookBySlug).resolve
     );
   }

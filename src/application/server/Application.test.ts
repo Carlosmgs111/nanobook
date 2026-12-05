@@ -84,7 +84,9 @@ describe("Application", () => {
 
     expect(app.nanobookModule).toBeDefined();
     expect("repository" in app.nanobookModule).toBe(false);
-    expect(app.nanobookModule.getNanobookBySlug).toBeDefined();
+    // Las lecturas sin autorizar (`getNanobookBySlug`, `getNanobookById`) son piezas internas.
+    expect("getNanobookBySlug" in app.nanobookModule).toBe(false);
+    expect("getNanobookById" in app.nanobookModule).toBe(false);
     expect(app.nanobookModule.listNanobooks).toBeDefined();
   });
 

@@ -1,0 +1,2 @@
+# Todos los archivos de texto se guardan con finales de línea LF; git detecta los binarios.
+* text=auto eol=lf

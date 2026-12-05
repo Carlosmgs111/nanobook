@@ -59,12 +59,11 @@ nanobooks/
 - Punto de entrada: `server/index.ts`. Exporta `NanobookModule`, `Nanobook`, tipos (`NanobookSettings`, `NanobookSetupStatus`, `NanobookVisibility`) y `NanobookNotFoundError`.
 - `Application` (`src/application/server/Application.ts`) hace `NanobookModule.create(eventBus, authorization, agentModule.registerTools, agentModule.registerGuides)`, que registra la política, crea `DocumentModule` (pasándole `agentTools` y `agentGuides`) y construye los casos de uso. Luego pasa `nanobookModule.documentModule` a `NavigationModule` y `nanobookModule.setNanobookTheme` a `ThemeModule`. `AgentModule` no recibe el módulo: se compone antes y solo entrega las capacidades `RegisterTools` y `RegisterGuides`.
 - Herramientas de agente: `create` recibe `RegisterTools` y `RegisterGuides` (tipos de `agents/server`) y llama a `registerNanobookAgentTools`, que registra `list_nanobooks`, `get_nanobook` (ambas por `ReadableNanobooks`, que autoriza `read` con `Authorizer`/`Subject`), `create_nanobook` y `update_nanobook` (`LifeCycle.update`, que autoriza `write`; ambas auditadas). Sus handlers traducen los errores con `withToolErrors` (`nanobookToolErrors.ts`): acceso vía `accessToolError`, `NanobookNotFoundError` a 404, `NanobookSlugAlreadyTakenError` a 409 e `InvalidNanobookError`/`InvalidNanobookSlugError` a 400; cualquier otro es un 500 genérico. Registra además la guía `nanobooks` (`registerNanobookAgentGuides`).
-- Miembros públicos de `NanobookModule`: `createNanobook`, `updateNanobook`, `setNanobookTheme`, `getNanobookBySlug`, `getNanobookById`, `listNanobooks`, `listPublicNanobooks`, `resolveRoute`, `documentModule` y los controladores `createNanobookController`, `listNanobooksController`, `lifecycleController`.
+- Miembros públicos de `NanobookModule`: `createNanobook`, `updateNanobook`, `setNanobookTheme`, `listNanobooks`, `listPublicNanobooks`, `resolveRoute`, `documentModule` y los controladores `createNanobookController`, `listNanobooksController`, `lifecycleController`.
 
 ```ts
 const app = await getApp();
 const created = await app.nanobookModule.createNanobook.execute(userId, { slug: "mi-libro", name: "Mi libro" });
-const read = await app.nanobookModule.getNanobookBySlug("mi-libro");   // Result<_, Nanobook | null>, con caché
 const upd = await app.nanobookModule.updateNanobook(userId, id, { visibility: "public" }); // autoriza "write"
 
 // En el frontmatter de una página, antes de renderizar (Astro fija status y cabeceras ahí):
@@ -98,7 +97,7 @@ const { nanobook, user } = access;
 - `resolveRoute(slug, "read" | "write", resolveSession)`: en `write` exige sesión antes de consultar el slug (no revela su existencia); en `read` no lee la sesión. No autoriza: la lectura y la escritura las pregunta `documents` (una sola vez por página) y traduce la decisión a HTTP. Recibe la sesión como función para no depender de `auth`.
 - `loadWritableNanobook` ejecuta `authorizer.require({ action: "write", resource: { type: "nanobook", id } })` antes de cargar; por eso `NanobookNotFoundError` solo aparece por carrera.
 - El borrado exige confirmación por nombre y el repositorio revalida id/propietario/nombre dentro de la transacción.
-- `Reading` (`getNanobookById/BySlug`, `listPublicNanobooks`) no autoriza: quien lo use para servir contenido debe aplicar el `Authorizer` (p. ej. `documents`).
+- `Reading` no autoriza, así que `getNanobookById` y `getNanobookBySlug` no se exponen: son piezas internas de `ReadableNanobooks` (que exige `read`) y de `NanobookRouteGuard`. Del módulo solo salen lecturas que autorizan o que no entregan nada protegido: `listNanobooks(ownerId)` (los del propio usuario) y `listPublicNanobooks` (nombre y slug de los públicos).
 
 ## Pruebas
 - Junto al código (`*.test.ts`): `domain/Nanobook(.Snapshot).test.ts`, `application/{CreateNanobook,LifeCycle,Reading,ReadableNanobooks,writableNanobook}.test.ts`, `infraestructure/access/NanobookAccessPolicy.test.ts`, `infraestructure/agents/registerNanobookAgentTools.test.ts`, `repository/DrizzleNanobookRepository.test.ts`, `cache/VercelNanobookReadCache.test.ts`, `documents/DocumentModuleRootDocument.test.ts`, `rest/*Controller.test.ts` y `server/index.test.ts`.
