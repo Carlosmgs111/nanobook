@@ -37,16 +37,17 @@ src/layouts/
 - Página típica (la mayoría recibe `theme` ya resuelto):
 ```astro
 <Layout title="Temas" description="..." session={session} theme={theme}
-        navigationContext={{ section: "project" }} headings={headings} hideToc>
+        headings={headings} hideToc>
   ...
 </Layout>
 ```
-Props de `Layout`: `title`, `description`, `headings`, `hideToc`, `loginHref` (`/login`), `canonicalHref`, `theme`, `navigationContext` (solo `section`: fuera de un libro, `project`, no hay barra lateral ni migas; `SidebarNav` y `Breadcrumb` resuelven su navegación por su cuenta a partir de la petición), `session` (si se pasa, incluso `null`, no se consulta la sesión).
+Props de `Layout`: `title`, `description`, `headings`, `hideToc`, `loginHref` (`/login`), `canonicalHref`, `theme`, `breadcrumbTrailing` (miga final de la pantalla actual dentro de un libro, p. ej. «Editar»; la nombra la página), `session` (si se pasa, incluso `null`, no se consulta la sesión).
+- El control de ancho del contenido (`ContentWidthToggle`) es del layout y se muestra en todas las páginas.
 - Usan `Layout`: `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro`, `auth/browser/ui/AuthForm.astro`, `nanobooks/browser/ui/NanobooksPage.astro`, `profiles/browser/ui/ProfilePage.astro`, `theme/browser/ui/ThemesPage.astro` y `pages/verify-email.astro`. Usa `LandingLayout`: `application/browser/ui/LandingPage.astro`.
 - Rutas HTTP: ninguna propia.
 
 ## Dependencias
-- **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`, `ColorModeToggle`, `ThemeNavigationController`), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `navigation` (`SidebarNav`, `Breadcrumb`, `OpenSidebar`, `NavigationContext`), `documents` (`TableOfContents`), `toast` (`ToastHost`), `shared` (estilos, iconos).
+- **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`, `ColorModeToggle`, `ThemeNavigationController`), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `navigation` (`SidebarNav`, `Breadcrumb`, `OpenSidebar`; los tres se resuelven solos a partir de la petición y no se dibujan fuera de un libro), `documents` (`TableOfContents`), `toast` (`ToastHost`), `shared` (estilos, iconos).
 - **Lo usan:** las páginas y componentes de presentación listados arriba.
 - Acoplamientos a vigilar: depende de muchos módulos a la vez (por naturaleza de composición) y varios de ellos importan `Layout` de vuelta (p. ej. `ThemesPage`); mantener la lógica fuera del shell y los `<script>` cliente sin importar valores de servidor. `Header.test.ts` lee archivos fuente con `readFileSync` (pruebas de contenido, no de comportamiento).
 

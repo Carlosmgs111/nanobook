@@ -1,12 +1,14 @@
 ---
-import type { NavigationContext } from "../NavigationContext";
 import { resolveNavigation } from "../resolveNavigation";
 
 interface Props {
-  mode?: NavigationContext["section"];
+  /** Miga final de la pantalla actual (p. ej. «Editar»): la nombra quien conoce la pantalla. */
+  trailing?: string;
+  class?: string;
 }
 
-const { mode = "read" } = Astro.props;
+// `class` y el resto de atributos llegan del padre, que coloca la franja (con su ámbito de estilos).
+const { trailing, class: className, ...rest } = Astro.props;
 const navigation = await resolveNavigation(Astro.request, Astro.params);
 
 const slug = Astro.params.slug || "index";
@@ -20,14 +22,14 @@ export interface Crumb {
 const baseCrumbs = (navigation?.service.getBreadcrumbs(slug) ?? []).map((crumb, index) =>
   index === 0 ? { ...crumb, title: navigation!.book.name } : crumb
 );
-const modeTitle = mode === "edit" ? "Editar" : mode === "new" ? "Nuevo documento" : mode === "preview" ? "Vista previa" : undefined;
-const crumbs = modeTitle
-  ? [...baseCrumbs.map((crumb) => ({ ...crumb, current: false })), { id: mode, title: modeTitle, href: Astro.url.pathname, current: true }]
+// Fuera de un libro, o si quien mira no puede leerlo, no hay migas: no se dibuja nada.
+const crumbs = navigation && trailing
+  ? [...baseCrumbs.map((crumb) => ({ ...crumb, current: false })), { id: "trailing", title: trailing, href: Astro.url.pathname, current: true }]
   : baseCrumbs;
-const display = Boolean(crumbs.length);
 ---
 
-<nav class="breadcrumb" aria-label="Breadcrumb" data-display={display}>
+{crumbs.length > 0 && (
+<nav class:list={["breadcrumb", className]} aria-label="Breadcrumb" {...rest}>
   <ol
     class="flex flex-nowrap items-center gap-2 overflow-x-auto font-[family-name:var(--theme-font-code)] text-xs text-[var(--theme-navigation-breadcrumb-text)]"
   >
@@ -60,9 +62,4 @@ const display = Boolean(crumbs.length);
     }
   </ol>
 </nav>
-
-<style>
-  .breadcrumb[data-display="false"] {
-    display: none;
-  }
-</style>
+)}

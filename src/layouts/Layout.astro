@@ -3,7 +3,6 @@ import "../shared/styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import LayoutShell from "./components/LayoutShell.astro";
 import { getApp } from "../application/server/Application";
-import type { NavigationContext } from "../navigation/browser/ui/NavigationContext";
 import {
   normalizeColorModePreference,
   type AppliedTheme,
@@ -24,7 +23,8 @@ interface Props {
   loginHref?: string;
   canonicalHref?: string;
   theme?: AppliedTheme;
-  navigationContext?: NavigationContext;
+  /** Miga final de la pantalla actual dentro de un libro (p. ej. «Editar»). */
+  breadcrumbTrailing?: string;
   session?: AuthenticatedUser | null;
 }
 
@@ -36,7 +36,7 @@ const {
   loginHref = "/login",
   canonicalHref,
   theme: suppliedTheme,
-  navigationContext = { section: "project" },
+  breadcrumbTrailing,
 } = Astro.props;
 const app = await getApp();
 const hasSuppliedSession = Object.hasOwn(Astro.props, "session");
@@ -84,7 +84,7 @@ const colorModePreference = normalizeColorModePreference(storedMode);
     headings={headings}
     hideToc={hideToc}
     loginHref={loginHref}
-    navigationContext={navigationContext}
+    breadcrumbTrailing={breadcrumbTrailing}
     userName={session?.name}
     signedIn={Boolean(session)}
   >

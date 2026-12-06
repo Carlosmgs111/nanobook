@@ -58,7 +58,7 @@ describe("navigation shell", () => {
       }
     }
     expect(read("src/layouts/components/LayoutShell.astro")).toContain("<SidebarNav />");
-    expect(read("src/layouts/components/Header.astro")).toContain("<Breadcrumb mode={navigationContext.section} />");
+    expect(read("src/layouts/components/Header.astro")).toContain("trailing={breadcrumbTrailing}");
     expect(read("src/navigation/browser/ui/resolveNavigation.ts")).toContain(
       "app.navigationModule.resolve(request, params.nanobookSlug)",
     );

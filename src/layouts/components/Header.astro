@@ -3,25 +3,22 @@ import Breadcrumb from "../../navigation/browser/ui/components/Breadcrumb.astro"
 import OpenSidebar from "../../navigation/browser/ui/components/SidebarNav/OpenSidebar.astro";
 import ColorModeToggle from "../../theme/browser/ui/components/ColorModeToggle.astro";
 import ContentWidthToggle from "./ContentWidthToggle.astro";
-import type { NavigationContext } from "../../navigation/browser/ui/NavigationContext";
 
 interface Props {
   loginHref?: string;
-  navigationContext: NavigationContext;
+  /** Miga final de la pantalla actual; la decide la página. */
+  breadcrumbTrailing?: string;
   userName?: string;
   signedIn: boolean;
 }
 
-const { loginHref, navigationContext, userName, signedIn } = Astro.props;
-// Dentro de un libro hay barra lateral, control de ancho y migas.
-const inBook = navigationContext.section !== "project";
+const { loginHref, breadcrumbTrailing, userName, signedIn } = Astro.props;
+// La barra lateral y las migas se resuelven desde la petición: fuera de un libro no se dibujan.
 ---
 
 <header class="sticky top-0 z-50 border-b border-[var(--theme-border)] bg-[var(--theme-page-bg)]">
   <div id="header-inner" class="header-inner mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:flex md:flex-wrap md:gap-x-5 md:px-6" data-content-mode="constrained">
-    {inBook && (
-      <OpenSidebar sidebarId="sidebar" backdropId="sidebar-backdrop" buttonId="sidebar-open" />
-    )}
+    <OpenSidebar sidebarId="sidebar" backdropId="sidebar-backdrop" buttonId="sidebar-open" />
     <a href="/" class="brand-link shrink-0 font-semibold tracking-tight text-[var(--theme-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--theme-focus-ring)]" aria-label="Nanobook, volver al inicio"><span class="brand-mark" aria-hidden="true"></span>nanobook</a>
 
     <nav class="hidden items-center gap-4 text-sm md:flex" aria-label="Proyecto">
@@ -44,7 +41,7 @@ const inBook = navigationContext.section !== "project";
         <summary class="menu-trigger">Vista</summary>
         <div class="menu-panel menu-panel-view" aria-label="Preferencias de lectura">
           <span>Modo de color</span><ColorModeToggle />
-          {inBook && <><span>Ancho del contenido</span><ContentWidthToggle /></>}
+          <span>Ancho del contenido</span><ContentWidthToggle />
         </div>
       </details>
 
@@ -58,11 +55,10 @@ const inBook = navigationContext.section !== "project";
       {loginHref && <a href={loginHref} class="menu-trigger account-menu" data-auth-anonymous hidden={signedIn}>Ingresar</a>}
     </div>
 
-    {inBook && (
-      <div class="book-breadcrumb w-full min-w-0 border-t border-[var(--theme-border-subtle)] pt-2 text-sm">
-        <Breadcrumb mode={navigationContext.section} />
-      </div>
-    )}
+    <Breadcrumb
+      class="book-breadcrumb w-full min-w-0 border-t border-[var(--theme-border-subtle)] pt-2 text-sm"
+      trailing={breadcrumbTrailing}
+    />
   </div>
 </header>
 

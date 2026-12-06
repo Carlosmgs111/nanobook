@@ -1,8 +1,13 @@
 ---
 import MenuSVG from "../../../../../shared/icons/menu.svg";
+import { resolveNavigation } from "../../resolveNavigation";
+
 const { sidebarId, backdropId, buttonId = "sidebar-open" } = Astro.props;
+// Sin barra lateral (fuera de un libro o sin permiso de lectura) no hay nada que abrir.
+const display = Boolean(await resolveNavigation(Astro.request, Astro.params));
 ---
 
+{display && (
 <button
   id={buttonId}
   type="button"
@@ -13,6 +18,7 @@ const { sidebarId, backdropId, buttonId = "sidebar-open" } = Astro.props;
 >
   <MenuSVG />
 </button>
+)}
 
 <script define:vars={{ sidebarId, backdropId, buttonId }}>
   (function () {

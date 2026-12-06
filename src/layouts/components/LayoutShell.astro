@@ -5,7 +5,6 @@ import Footer from "./Footer.astro";
 import SidebarNav from "../../navigation/browser/ui/components/SidebarNav/index.astro";
 import TableOfContents from "../../documents/browser/ui/components/TableOfContents/index.astro";
 import ToastHost from "../../toast/browser/ToastHost.astro";
-import type { NavigationContext } from "../../navigation/browser/ui/NavigationContext";
 import SignOutController from "../../profiles/browser/ui/SignOutController.astro";
 
 interface Heading {
@@ -20,7 +19,7 @@ interface Props {
   headings?: Heading[];
   hideToc?: boolean;
   loginHref?: string;
-  navigationContext: NavigationContext;
+  breadcrumbTrailing?: string;
   userName?: string;
   signedIn: boolean;
 }
@@ -29,7 +28,7 @@ const {
   headings,
   hideToc = false,
   loginHref,
-  navigationContext,
+  breadcrumbTrailing,
   userName,
   signedIn,
 } = Astro.props;
@@ -51,7 +50,7 @@ const {
   </div>
   <Header
     loginHref={loginHref}
-    navigationContext={navigationContext}
+    breadcrumbTrailing={breadcrumbTrailing}
     userName={userName}
     signedIn={signedIn}
   />

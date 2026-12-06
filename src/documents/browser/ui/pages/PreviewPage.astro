@@ -39,7 +39,7 @@ const viewHref = slug === "index" ? baseHref : `${baseHref}/${slug}/`;
 <Layout
   session={user}
   theme={theme}
-  navigationContext={{ section: "preview" }}
+  breadcrumbTrailing="Vista previa"
 >
   <div class="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--theme-border)] pb-6">
     <h1>Vista previa de {entry.title}</h1>
