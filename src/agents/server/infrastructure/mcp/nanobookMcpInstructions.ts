@@ -7,7 +7,7 @@ export const NANOBOOK_MCP_INSTRUCTIONS = `Nanobook organiza documentos Markdown 
 
 Antes de crear o escribir, consulta las instrucciones de uso con get_guide: sin tema lista las guías disponibles. Empieza por "documents" (y por "nanobooks" si vas a crear uno); si la conversación trata de datos financieros de una empresa (cifras, precios, noticias, fuentes), lee también "financial-blocks" y la guía de cada bloque que uses, y valida el contenido con validate_markdown_blocks antes de guardar.
 
-El documento índice (\`index\`) no muestra contenido: escribe la información en documentos propios (create_document), no en él.
+El documento índice (\`index\`) es la portada de su sección: lista sus documentos donde declara el bloque \`index-list\`, que nunca debes quitar. Escribe la información en documentos propios (create_document), no en él.
 
 Nunca inventes datos, fechas ni URLs: usa solo lo que obtuviste de tus fuentes en esta conversación, y cita la fuente en cada bloque. Los bloques son evidencia y contexto, no recomendaciones de inversión.
 

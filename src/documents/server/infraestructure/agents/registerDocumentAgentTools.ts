@@ -70,7 +70,7 @@ export function registerDocumentAgentTools(
   tools.register({
     name: "create_document",
     description:
-      "Crea un documento con la información. `content` es Markdown y admite bloques financieros; si los usas, consulta get_guide (tema financial-blocks) y valida con validate_markdown_blocks. No uses un path `index` ni que termine en `/index` para información: los índices no muestran su cuerpo, solo listan sus documentos.",
+      "Crea un documento con la información. `content` es Markdown y admite bloques financieros; si los usas, consulta get_guide (tema financial-blocks) y valida con validate_markdown_blocks. No uses un path `index` ni que termine en `/index` para información: los índices son portadas que listan sus documentos con el bloque `index-list` (guía documents).",
     scope: AGENT_SCOPES.write,
     input: documentInput,
     // CreateDocument autoriza `write` por dentro.
@@ -90,7 +90,7 @@ export function registerDocumentAgentTools(
   tools.register({
     name: "update_document",
     description:
-      "Reemplaza un documento existente. Envía su id y, para evitar pisar cambios ajenos, expectedRevision (de get_document). `content` admite los mismos bloques que create_document. En un documento índice (`index` o `…/index`) cambia solo el título y la descripción: su cuerpo no se muestra.",
+      "Reemplaza un documento existente. Envía su id y, para evitar pisar cambios ajenos, expectedRevision (de get_document). `content` admite los mismos bloques que create_document. En un documento índice (`index` o `…/index`) cambia como mucho el título, la descripción o una introducción breve, y conserva el bloque `index-list`: sin él no lista sus documentos.",
     scope: AGENT_SCOPES.write,
     input: documentInput.extend({
       id: z.string().min(1),

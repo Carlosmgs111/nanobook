@@ -39,7 +39,7 @@ describe("DocumentModuleRootDocument", () => {
         path: "index",
         title: "Architecture",
         description: "Architecture",
-        content: "# Architecture\n",
+        content: "```index-list\n```\n",
         author: "owner-1",
       },
       "owner-1",

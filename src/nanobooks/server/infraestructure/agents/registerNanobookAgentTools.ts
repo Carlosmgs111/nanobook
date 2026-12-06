@@ -37,7 +37,7 @@ export function registerNanobookAgentTools(
   tools.register({
     name: "create_nanobook",
     description:
-      "Crea un nanobook. Si no indicas visibilidad, usa private. Si ya tienes uno con ese slug, lo devuelve sin cambiarlo (comprueba el `id`); si el slug es de otra persona, falla con 409. Nace con un documento índice (`index`) que NO muestra contenido, solo título, descripción y la lista de sus documentos: crea después, siempre, al menos un documento con create_document y escribe ahí la información (guía `nanobooks` en get_guide).",
+      "Crea un nanobook. Si no indicas visibilidad, usa private. Si ya tienes uno con ese slug, lo devuelve sin cambiarlo (comprueba el `id`); si el slug es de otra persona, falla con 409. Nace con un documento índice (`index`) que es solo la portada: título, descripción y la lista de sus documentos (bloque `index-list`): crea después, siempre, al menos un documento con create_document y escribe ahí la información (guía `nanobooks` en get_guide).",
     scope: AGENT_SCOPES.write,
     input: z.object({
       name: z.string().min(1),

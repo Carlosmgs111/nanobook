@@ -11,7 +11,8 @@ describe("registerDocumentAgentGuides", () => {
     expect(guides.map((guide) => guide.topic)).toEqual(["documents"]);
     const [guide] = guides;
     expect(guide.summary).toContain("documento índice");
-    expect(guide.content).toContain("El documento índice no muestra contenido");
+    expect(guide.content).toContain("El documento índice: portada de su sección");
+    expect(guide.content).toContain("index-list");
     expect(guide.content).toContain("root-<nanobookId>");
     expect(guide.content).toContain("siempre además al menos un documento propio");
     expect(guide.content).toContain("create_document");

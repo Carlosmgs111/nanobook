@@ -19,7 +19,9 @@ export class DocumentModuleRootDocument implements NanobookRootDocument {
           path: "index",
           title: nanobook.getName(),
           description: nanobook.getName(),
-          content: `# ${nanobook.getName()}\n`,
+          // El índice raíz declara la lista de sus documentos (bloque `index-list` de navigation); el
+          // título ya lo pinta la página.
+          content: "```index-list\n```\n",
           author: nanobook.getOwnerId(),
         },
         nanobook.getOwnerId(),

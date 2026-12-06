@@ -200,7 +200,8 @@ describe("nanobook MCP server, as an agent sees it", () => {
     const text: string = result.instructions;
 
     expect(text).toContain("get_guide");
-    expect(text).toContain("El documento índice (`index`) no muestra contenido");
+    expect(text).toContain("El documento índice (`index`) es la portada de su sección");
+    expect(text).toContain("index-list");
     expect(text.length).toBeLessThan(1500);
   });
 
@@ -210,7 +211,8 @@ describe("nanobook MCP server, as an agent sees it", () => {
     const { result } = await rpc("tools/call", { name: "get_guide", arguments: { topic: "documents" } });
     const text: string = result.content[0].text;
 
-    expect(text).toContain("El documento índice no muestra contenido");
+    expect(text).toContain("El documento índice: portada de su sección");
+    expect(text).toContain("Nunca quites ese bloque");
     expect(text).toContain("root-<nanobookId>");
     expect(text).toContain("siempre además al menos un documento propio");
     expect(text).toContain("create_document");
@@ -234,10 +236,10 @@ describe("nanobook MCP server, as an agent sees it", () => {
     const description = (name: string): string =>
       result.tools.find((tool: { name: string }) => tool.name === name).description;
 
-    expect(description("create_nanobook")).toMatch(/NO muestra contenido/);
+    expect(description("create_nanobook")).toContain("index-list");
     expect(description("create_nanobook")).toContain("create_document");
     expect(description("create_document")).toContain("/index");
-    expect(description("update_document")).toMatch(/solo el título y la descripción/);
+    expect(description("update_document")).toContain("conserva el bloque `index-list`");
   });
 
   it("does not let an actor without the read scope fetch the guide", async () => {

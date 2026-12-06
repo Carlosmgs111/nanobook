@@ -4,12 +4,20 @@ const DOCUMENTS_GUIDE = `# Guía de documentos de un nanobook
 
 Un documento tiene metadatos (\`path\`, \`title\`, \`description\`, \`tags\`…) y un \`content\` en Markdown. El \`path\` lo identifica dentro del nanobook.
 
-## El documento índice no muestra contenido
+## El documento índice: portada de su sección
 
-Todo nanobook nace con un documento \`index\` (su id es \`root-<nanobookId>\`), y lo mismo vale para cualquier path que termine en \`/index\`. Su página solo muestra el título, la descripción y la lista de los documentos que cuelgan de él: **no muestra su cuerpo**. Nunca pongas información ahí.
+Todo nanobook nace con un documento \`index\` (su id es \`root-<nanobookId>\`), y lo mismo vale para cualquier path que termine en \`/index\`. Su página muestra el título, la descripción y su cuerpo, y en el cuerpo la lista de los documentos que cuelgan de él aparece donde está el bloque \`index-list\`, una fence vacía:
+
+\`\`\`\`markdown
+\`\`\`index-list
+\`\`\`
+\`\`\`\`
+
+**Nunca quites ese bloque**: sin él el índice no lista sus documentos. Úsalo como portada: como mucho una introducción breve antes del bloque; la información va en documentos propios.
 
 - Al crear un nanobook, crea siempre además al menos un documento propio con \`create_document\` (por ejemplo con path \`resumen\`) y escribe en él todo el contenido.
-- Usa \`update_document\` sobre el índice solo para ajustar su título y su descripción.
+- Si creas un índice (un path que termine en \`/index\`), su \`content\` debe incluir el bloque \`index-list\`.
+- Usa \`update_document\` sobre un índice para ajustar su título, su descripción o su introducción, conservando el bloque \`index-list\`.
 
 ## Modificar un documento existente
 
@@ -25,7 +33,7 @@ export function registerDocumentAgentGuides(guides: RegisterGuides) {
   guides.register({
     topic: "documents",
     summary:
-      "Cómo escribir y modificar documentos de un nanobook, y por qué el documento índice no muestra contenido. Léela antes de crear un nanobook o un documento.",
+      "Cómo escribir y modificar documentos de un nanobook, y cómo el documento índice lista sus documentos con el bloque index-list. Léela antes de crear un nanobook o un documento.",
     content: DOCUMENTS_GUIDE,
   });
 }

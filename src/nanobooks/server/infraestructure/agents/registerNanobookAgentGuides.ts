@@ -7,7 +7,7 @@ Un nanobook agrupa documentos Markdown. Tiene \`id\`, \`slug\`, nombre y visibil
 ## Crear un nanobook
 
 1. \`create_nanobook\` con su nombre. Si no indicas visibilidad, usa \`private\`.
-2. El nanobook nace solo con un documento índice (\`index\`), que NO muestra contenido. Crea después, siempre, al menos un documento propio con \`create_document\` y escribe ahí la información. Consulta la guía \`documents\`.
+2. El nanobook nace solo con un documento índice (\`index\`), que solo lista sus documentos (bloque \`index-list\`). Crea después, siempre, al menos un documento propio con \`create_document\` y escribe ahí la información. Consulta la guía \`documents\`.
 
 ## Modificarlo
 
