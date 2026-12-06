@@ -79,46 +79,60 @@ const newHref = entry.isIndex
         title={document.getTitle()}
         indexHref={baseHref}
       />
-    ) : entry.isIndex ? (
-      <IndexList
-        title={entry.title}
-        description={entry.description}
-        label="Índice"
-        editHref={canEdit ? editHref : undefined}
-        newHref={canEdit ? newHref : undefined}
-      />
     ) : (
       <Fragment>
         <div class="mb-10 border-b border-[var(--theme-border)] pb-8">
-          <span class="tech-label mb-3 block">Documento</span>
+          <span class="tech-label mb-3 block">
+            {entry.isIndex ? "Índice" : "Documento"}
+          </span>
           <div class="flex flex-wrap items-start justify-between gap-4">
             <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">
               {entry.title}
             </h1>
-            {canEdit && <DocumentActionLink href={editHref} label="Editar" />}
+            {canEdit && (
+              <div class="flex flex-wrap gap-2">
+                <DocumentActionLink href={editHref} label="Editar" />
+                {newHref && (
+                  <DocumentActionLink
+                    href={newHref}
+                    label="Nuevo en esta sección"
+                    primary
+                  />
+                )}
+              </div>
+            )}
           </div>
+          {entry.isIndex && entry.description && (
+            <p class="mt-4 text-[var(--theme-text-muted)]">{entry.description}</p>
+          )}
         </div>
 
-        <div class="mb-12 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-[var(--theme-border-subtle)] py-3 text-sm text-[var(--theme-text-muted)]">
-          {entry.metadata.author && <span>{entry.metadata.author}</span>}
-          {entry.metadata.author && entry.metadata.createdAt && (
-            <span aria-hidden="true">·</span>
-          )}
-          {entry.metadata.createdAt && (
-            <time datetime={entry.metadata.createdAt.toISOString()}>
-              {new Intl.DateTimeFormat("es", { dateStyle: "long" }).format(
-                entry.metadata.createdAt
+        {entry.isIndex ? (
+          <IndexList />
+        ) : (
+          <Fragment>
+            <div class="mb-12 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-[var(--theme-border-subtle)] py-3 text-sm text-[var(--theme-text-muted)]">
+              {entry.metadata.author && <span>{entry.metadata.author}</span>}
+              {entry.metadata.author && entry.metadata.createdAt && (
+                <span aria-hidden="true">·</span>
               )}
-            </time>
-          )}
-        </div>
-        <RenderedDocument
-          id="document-body"
-          data-document-id={entry.documentId}
-          html={renderedBody}
-          pieceResolver={app.renderingModule.pieceResolver}
-          context={canEdit ? { nanobookId, documentPath: slug } : undefined}
-        />
+              {entry.metadata.createdAt && (
+                <time datetime={entry.metadata.createdAt.toISOString()}>
+                  {new Intl.DateTimeFormat("es", { dateStyle: "long" }).format(
+                    entry.metadata.createdAt
+                  )}
+                </time>
+              )}
+            </div>
+            <RenderedDocument
+              id="document-body"
+              data-document-id={entry.documentId}
+              html={renderedBody}
+              pieceResolver={app.renderingModule.pieceResolver}
+              context={canEdit ? { nanobookId, documentPath: slug } : undefined}
+            />
+          </Fragment>
+        )}
       </Fragment>
     )
   }

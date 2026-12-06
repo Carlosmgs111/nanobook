@@ -1,19 +1,10 @@
 ---
 import DocumentIndex from "./DocumentIndex.astro"
 import { resolveNavigation } from "../../resolveNavigation";
-import DocumentActionLink from "../../../../../documents/browser/ui/components/DocumentActionLink.astro";
 
-interface Props {
-  title: string;
-  description?: string;
-  label?: string;
-  art?: string;
-  editHref?: string;
-  newHref?: string;
-}
+// Lista los hijos inmediatos del índice de la ruta. El encabezado y las acciones (editar, crear en la
+// sección) son del documento: los pinta la página de documents.
 const slug = Astro.params.slug || "index";
-
-const { title, description, label = "Index", editHref, newHref } = Astro.props;
 const navigationService = (await resolveNavigation(Astro.request, Astro.params))?.service;
 
 const sortedEntries = (navigationService?.getImmediateChildren(slug) ?? [])
@@ -25,18 +16,6 @@ const sortedEntries = (navigationService?.getImmediateChildren(slug) ?? [])
     return a.metadata.title.localeCompare(b.metadata.title);
   });
 ---
-
-<div class="mb-12 border-b border-[var(--theme-border)] pb-8">
-  <span class="tech-label mb-3 block">{label}</span>
-  <div class="flex flex-wrap items-start justify-between gap-4">
-    <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">{title}</h1>
-    {(editHref || newHref) && <div class="flex flex-wrap gap-2">
-      {editHref && <DocumentActionLink href={editHref} label="Editar" />}
-      {newHref && <DocumentActionLink href={newHref} label="Nuevo en esta sección" primary />}
-    </div>}
-  </div>
-  {description && <p class="mt-4 text-[var(--theme-text-muted)]">{description}</p>}
-</div>
 
 <div class="index-panel relative space-y-4">
   {sortedEntries.map((page) => (

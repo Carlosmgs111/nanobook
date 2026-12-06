@@ -41,7 +41,10 @@ describe("navigation shell", () => {
     expect(page).not.toContain("deferOwnerActions");
     expect(page).not.toContain("getOwnerId");
     expect(action).toContain("href={href}");
-    expect(index).toContain('label="Nuevo en esta sección"');
+    // Las acciones son del documento: la página las pinta; el índice de navigation solo lista los hijos.
+    expect(page).toContain('label="Nuevo en esta sección"');
+    expect(index).not.toContain("DocumentActionLink");
+    expect(index).not.toContain("Astro.props");
     expect(editor).toContain('label="Volver al documento"');
   });
 
