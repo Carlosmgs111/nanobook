@@ -49,9 +49,14 @@ export class Application {
       agentModule.registerTools,
       agentModule.registerGuides,
     );
+    // Navigation obtiene por petición quién mira (auth) y qué libro es (nanobooks); no depende de ellos.
     const navigationModule = await NavigationModule.create(
       nanobookModule.documentModule,
       eventBus,
+      {
+        viewerFor: (request) => authServerModule.viewerFor(request),
+        bookFor: nanobookModule.bookFor,
+      },
     );
     const spreadsheetsServerModule = SpreadsheetsServerModule.create(
       nanobookModule.documentModule,

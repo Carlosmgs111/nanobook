@@ -9,7 +9,7 @@
 - Ingreso social con GitHub, activo solo si hay credenciales (`GITHUB_OAUTH_CLIENT_ID`/`SECRET`, deben configurarse juntas).
 - Sesión: expira en 12 h, sin refresco, con cookie de caché cifrada (`jwe`, 60 s); rate limit en base de datos.
 - Servidor de autorización OAuth para agentes MCP (plugins `mcp`, `jwt`, `cimd`): scopes `nanobooks:read`, `nanobooks:write`, `offline_access`; tokens de acceso 15 min, refresco 30 días; clientes permitidos Claude y Codex por metadatos CIMD.
-- Expone la capacidad `RouteProtector.protect(handler)` y `getSession(...)` al resto de módulos.
+- Expone la capacidad `RouteProtector.protect(handler)`, `getSession(...)` y `viewerFor(request)` al resto de módulos. La sesión de cada petición se lee una sola vez.
 - Lado navegador: lectura de sesión en caché, formularios de login/registro, cierre de sesión.
 
 No hace: no decide permisos sobre recursos (eso es `authorization`), no define propiedad de documentos ni roles, no tiene capas `domain/` ni `application/` propias (solo infraestructura y composición).
@@ -44,7 +44,7 @@ auth/
 - **Librerías:** `better-auth`, `@better-auth/drizzle-adapter`, `@better-auth/mcp`, `@better-auth/cimd`, `@better-auth/oauth-provider`, `drizzle-orm`.
 
 ## Cómo se usa
-- **Servidor** (`auth/server/index.ts`): `AuthServerModule.create()`; expone `auth`, `authController`, `mcpResource`, `protect(handler)` y `getSession(request, responseHeaders?)`. `Application.create()` (server) lo crea una sola vez, lo guarda como `authServerModule` y lo pasa como `RouteProtector` a `ProfileModule` y `ThemeModule`.
+- **Servidor** (`auth/server/index.ts`): `AuthServerModule.create()`; expone `auth`, `authController`, `mcpResource`, `protect(handler)`, `getSession(request, responseHeaders?)` y `viewerFor(request)`. `getSession` se memoiza por petición (`WeakMap<Request, …>`): la ruta, el layout y los componentes comparten la lectura, y la primera decide si se reenvían las cookies de renovación (las rutas leen en su frontmatter, antes del render). `viewerFor` devuelve el `Subject` perezoso de la petición, siempre el mismo, para preguntar a `authorization`; solo lee, así que sirve durante el render (lo usan `navigation` y `DocumentPage`). `Application.create()` (server) lo crea una sola vez, lo guarda como `authServerModule` y lo pasa como `RouteProtector` a `ProfileModule` y `ThemeModule`.
 - **Navegador** (`auth/browser/index.ts`): `AuthModule.create()` con `getAuthenticatedSession.execute()` y `signOut.execute()`; lo compone `application/browser/Application.ts` como `authModule`.
 - Proteger una ruta:
   ```ts
@@ -56,7 +56,7 @@ auth/
 - Flujo OAuth del navegador: `OAuthSignedQuery.getSignedOAuthQuery` conserva solo los parámetros firmados (`sig`, `ba_param` y los que enumeran) y `HttpAuthApi` los reenvía como `oauth_query` en login/registro y en el callback social.
 
 ## Dependencias
-- **Depende de:** `shared` (`RouteProtector`, base de datos Drizzle). Para MCP, `application` conecta `auth` con `agents` (`auth` expone `auth` y `mcpResource`).
+- **Depende de:** `shared` (`RouteProtector`, base de datos Drizzle) y `authorization` (`Subject`, para `viewerFor`). Para MCP, `application` conecta `auth` con `agents` (`auth` expone `auth` y `mcpResource`).
 - **Lo usan:** `application` (composición en ambos entornos), `profiles` y `theme` (vía `RouteProtector`), `layouts` (sesión y `AuthStatusController`), `pages/*`, y `documents`, `nanobooks`, `profiles`, `theme`, `navigation`/`nanobooks` UI (tipo `AuthenticatedUser` desde `auth/shared`).
 - Acoplamientos a vigilar: `documents`, `nanobooks` y `profiles` importan `user` de `auth/server/infrastructure/better-auth/DrizzleAuthSchema` para las claves foráneas (esquema de otro módulo). Los scripts del navegador no deben importar `auth/server`.
 

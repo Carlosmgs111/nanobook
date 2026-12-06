@@ -23,7 +23,7 @@ type NavigationDocuments = Pick<DocumentModule, "viewDocuments">;
 
 /**
  * El libro cuya navegación se pide: su identidad, el slug de sus URLs públicas (`/n/<slug>`) y el nombre
- * que muestran las migas y la barra lateral. Lo aporta quien invoca, porque navigation no conoce nanobooks.
+ * que muestran las migas y la barra lateral.
  */
 export interface NavigationBook {
   id: string;
@@ -31,7 +31,24 @@ export interface NavigationBook {
   name: string;
 }
 
-export interface NavigationRequest {
+/**
+ * De dónde saca navigation las identidades de cada petición. Las aporta `Application` al componer, con
+ * capacidades de otros módulos: navigation no depende de `auth` ni de `nanobooks`, solo de este contrato.
+ */
+export interface NavigationIdentities {
+  /** Quien mira en la petición; siempre el mismo para una misma petición (`auth`). */
+  viewerFor(request: Request): Subject;
+  /** El libro del slug, solo si quien mira puede leerlo (`nanobooks`). Puede lanzar si no puede decidir. */
+  bookFor(request: Request, slug: string, viewer: Subject): Promise<NavigationBook | null>;
+}
+
+/** La navegación resuelta para la petición: el libro y el servicio que la recorre. */
+export interface ResolvedNavigation {
+  book: NavigationBook;
+  service: NavigationService;
+}
+
+interface NavigationRequest {
   nanobook: NavigationBook;
   /** Quien mira. Documents decide con él qué documentos ve y cuáles salen redactados. */
   viewer: Subject;
@@ -41,22 +58,24 @@ const ROOT_PATH = "index";
 
 export class NavigationModule {
   /**
-   * Navegaciones ya resueltas en cada petición, por quien mira y por libro. La clave es la propia
-   * petición: se libera con ella y nunca se comparte entre lectores.
+   * Navegaciones ya resueltas en cada petición, por libro. La clave es la propia petición: se libera
+   * con ella y nunca se comparte entre lectores (el lector es uno por petición).
    */
-  private readonly resolved = new WeakMap<Request, Map<Subject, Map<string, Promise<NavigationService>>>>();
+  private readonly resolved = new WeakMap<Request, Map<string, Promise<ResolvedNavigation | null>>>();
 
   private constructor(
     private readonly documents: NavigationDocuments,
+    private readonly identities: NavigationIdentities,
     private readonly graphCache: NavigationGraphCache,
   ) {}
 
   static async create(
     documents: NavigationDocuments,
     eventBus: EventBus,
+    identities: NavigationIdentities,
     graphCache: NavigationGraphCache = createNavigationGraphCache(),
   ) {
-    const module = new NavigationModule(documents, graphCache);
+    const module = new NavigationModule(documents, identities, graphCache);
     const handler: EventHandler<DocumentCreated> &
       EventHandler<DocumentUpdated> &
       EventHandler<DocumentDeleted> = {
@@ -81,29 +100,44 @@ export class NavigationModule {
   }
 
   /**
-   * Navegación del libro para quien mira, la única entrada del módulo: los componentes la piden con
-   * las identidades del libro y del lector, y navigation hace el resto.
+   * Navegación del libro de la ruta, la única entrada del módulo. Los componentes la piden con la
+   * petición y el slug de la URL (`Astro.params.nanobookSlug`): quién mira y qué libro es los obtiene
+   * navigation de sus `NavigationIdentities`.
    *
-   * - Se construye una sola vez por petición: los componentes de una página que piden el mismo libro
-   *   para el mismo lector reciben la misma promesa (y el mismo grafo).
-   * - Nunca falla: los componentes la resuelven durante el render, cuando la respuesta puede haber
-   *   empezado a enviarse, así que un fallo se registra y se entrega una navegación vacía en lugar de
-   *   cortar la página.
+   * - Sin slug, o si el libro no existe o quien mira no puede leerlo, devuelve `null`.
+   * - Se resuelve una sola vez por petición: los componentes de una página reciben la misma promesa.
+   * - Nunca falla: se resuelve durante el render, cuando la respuesta puede haber empezado a enviarse.
+   *   Si no se puede identificar el libro, registra el error y devuelve `null`; si falla el grafo,
+   *   registra el error y entrega una navegación vacía del libro.
    */
-  resolve(request: Request, { nanobook, viewer }: NavigationRequest): Promise<NavigationService> {
-    let byViewer = this.resolved.get(request);
-    if (!byViewer) this.resolved.set(request, (byViewer = new Map()));
-    let byBook = byViewer.get(viewer);
-    if (!byBook) byViewer.set(viewer, (byBook = new Map()));
-    let navigation = byBook.get(nanobook.id);
+  resolve(request: Request, nanobookSlug: string | undefined): Promise<ResolvedNavigation | null> {
+    if (!nanobookSlug) return Promise.resolve(null);
+    let bySlug = this.resolved.get(request);
+    if (!bySlug) this.resolved.set(request, (bySlug = new Map()));
+    let navigation = bySlug.get(nanobookSlug);
     if (!navigation) {
-      navigation = this.build({ nanobook, viewer }).catch((error: unknown) => {
-        console.error("No se pudo construir la navegación del nanobook", nanobook.id, error);
-        return this.serviceFor(nanobook, new DocumentsGraph([]));
-      });
-      byBook.set(nanobook.id, navigation);
+      navigation = this.resolveFor(request, nanobookSlug);
+      bySlug.set(nanobookSlug, navigation);
     }
     return navigation;
+  }
+
+  private async resolveFor(request: Request, nanobookSlug: string): Promise<ResolvedNavigation | null> {
+    const viewer = this.identities.viewerFor(request);
+    let book: NavigationBook | null;
+    try {
+      book = await this.identities.bookFor(request, nanobookSlug, viewer);
+    } catch (error) {
+      console.error("No se pudo identificar el nanobook de la navegación", nanobookSlug, error);
+      return null;
+    }
+    if (!book) return null;
+    const nanobook = book;
+    const service = await this.build({ nanobook, viewer }).catch((error: unknown) => {
+      console.error("No se pudo construir la navegación del nanobook", nanobook.id, error);
+      return this.serviceFor(nanobook, new DocumentsGraph([]));
+    });
+    return { book: nanobook, service };
   }
 
   /**

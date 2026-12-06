@@ -13,11 +13,13 @@ interface Props {
 }
 
 const { loginHref, navigationContext, userName, signedIn } = Astro.props;
+// Dentro de un libro hay barra lateral, control de ancho y migas.
+const inBook = navigationContext.section !== "project";
 ---
 
 <header class="sticky top-0 z-50 border-b border-[var(--theme-border)] bg-[var(--theme-page-bg)]">
   <div id="header-inner" class="header-inner mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:flex md:flex-wrap md:gap-x-5 md:px-6" data-content-mode="constrained">
-    {navigationContext.book && (
+    {inBook && (
       <OpenSidebar sidebarId="sidebar" backdropId="sidebar-backdrop" buttonId="sidebar-open" />
     )}
     <a href="/" class="brand-link shrink-0 font-semibold tracking-tight text-[var(--theme-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--theme-focus-ring)]" aria-label="Nanobook, volver al inicio"><span class="brand-mark" aria-hidden="true"></span>nanobook</a>
@@ -42,7 +44,7 @@ const { loginHref, navigationContext, userName, signedIn } = Astro.props;
         <summary class="menu-trigger">Vista</summary>
         <div class="menu-panel menu-panel-view" aria-label="Preferencias de lectura">
           <span>Modo de color</span><ColorModeToggle />
-          {navigationContext.book && <><span>Ancho del contenido</span><ContentWidthToggle /></>}
+          {inBook && <><span>Ancho del contenido</span><ContentWidthToggle /></>}
         </div>
       </details>
 
@@ -56,9 +58,9 @@ const { loginHref, navigationContext, userName, signedIn } = Astro.props;
       {loginHref && <a href={loginHref} class="menu-trigger account-menu" data-auth-anonymous hidden={signedIn}>Ingresar</a>}
     </div>
 
-    {navigationContext.book && (
+    {inBook && (
       <div class="book-breadcrumb w-full min-w-0 border-t border-[var(--theme-border-subtle)] pt-2 text-sm">
-        <Breadcrumb book={navigationContext.book} viewer={navigationContext.viewer} mode={navigationContext.section} />
+        <Breadcrumb mode={navigationContext.section} />
       </div>
     )}
   </div>

@@ -41,7 +41,7 @@ src/layouts/
   ...
 </Layout>
 ```
-Props de `Layout`: `title`, `description`, `headings`, `hideToc`, `loginHref` (`/login`), `canonicalHref`, `theme`, `navigationContext` (dentro de un libro lleva `book` y `viewer`, que `SidebarNav` y `Breadcrumb` usan para resolver su navegación), `deferSessionUi`, `session` (si se pasa, incluso `null`, no se consulta la sesión).
+Props de `Layout`: `title`, `description`, `headings`, `hideToc`, `loginHref` (`/login`), `canonicalHref`, `theme`, `navigationContext` (solo `section`: fuera de un libro, `project`, no hay barra lateral ni migas; `SidebarNav` y `Breadcrumb` resuelven su navegación por su cuenta a partir de la petición), `deferSessionUi`, `session` (si se pasa, incluso `null`, no se consulta la sesión).
 - Usan `Layout`: `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro`, `auth/browser/ui/AuthForm.astro`, `nanobooks/browser/ui/NanobooksPage.astro`, `profiles/browser/ui/ProfilePage.astro`, `theme/browser/ui/ThemesPage.astro` y `pages/verify-email.astro`. Usa `LandingLayout`: `application/browser/ui/LandingPage.astro`.
 - Rutas HTTP: ninguna propia.
 

@@ -1,7 +1,6 @@
 ---
 import Layout from "../../../../layouts/Layout.astro";
 import { getApp } from "../../../../application/server/Application";
-import { Subject } from "../../../../authorization/server";
 import type { Nanobook } from "../../../../nanobooks/server/domain/Nanobook";
 import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
 import type { Document } from "../../../server/domain/Document";
@@ -22,14 +21,10 @@ interface Props {
 
 const { nanobook, user, document } = Astro.props;
 const { renderingModule } = app;
-const nanobookId = nanobook.getId();
 const theme = await app.themeModule.resolveTheme.execute(
   nanobook.getSettings().theme,
   Astro.request,
 );
-// Las identidades del libro y de quien mira: con ellas navigation resuelve su barra lateral y sus migas.
-const navigationBook = { id: nanobookId, slug: nanobook.getSlug(), name: nanobook.getName() };
-const viewer = Subject.of(user?.id);
 if (!slug) return new Response("Document not found", { status: 404 });
 
 const renderedPage = await renderingModule.pageRenderer.renderDocument(document);
@@ -44,7 +39,7 @@ const viewHref = slug === "index" ? baseHref : `${baseHref}/${slug}/`;
 <Layout
   session={user}
   theme={theme}
-  navigationContext={{ section: "preview", book: navigationBook, viewer }}
+  navigationContext={{ section: "preview" }}
 >
   <div class="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--theme-border)] pb-6">
     <h1>Vista previa de {entry.title}</h1>

@@ -2,7 +2,6 @@
 import DocumentEditor from "../components/DocumentEditor.astro";
 import Layout from "../../../../layouts/Layout.astro";
 import { getApp } from "../../../../application/server/Application";
-import { Subject } from "../../../../authorization/server";
 import type { Nanobook } from "../../../../nanobooks/server/domain/Nanobook";
 import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
 import type { Document } from "../../../server/domain/Document";
@@ -25,9 +24,6 @@ const theme = await app.themeModule.resolveTheme.execute(
   nanobook.getSettings().theme,
   Astro.request
 );
-// Las identidades del libro y de quien mira: con ellas navigation resuelve su barra lateral y sus migas.
-const navigationBook = { id: nanobookId, slug: nanobook.getSlug(), name: nanobook.getName() };
-const viewer = Subject.of(user?.id);
 
 export const prerender = false;
 
@@ -53,7 +49,7 @@ const parentHref = entry.parentPath
   description={entry.description}
   hideToc={true}
   theme={theme}
-  navigationContext={{ section: "edit", book: navigationBook, viewer }}
+  navigationContext={{ section: "edit" }}
 >
   <div class="mb-10 border-b border-[var(--theme-border)] pb-8">
     <span class="tech-label mb-3 block">Editando documento</span>

@@ -1,11 +1,8 @@
-import type { Subject } from "../../../authorization/server";
-import type { NavigationBook } from "../../server";
-
 /**
- * Lo que una página entrega a la navegación: en qué sección está y, dentro de un libro, las dos
- * identidades que solo se conocen al atender la petición (el libro y quien mira). Con ellas cada
- * componente de navigation resuelve por su cuenta lo que necesita.
+ * En qué sección está la página: controla qué muestra el encabezado (fuera de un libro no hay barra
+ * lateral ni migas) y la última miga («Editar», «Nuevo documento», «Vista previa»). Es solo control de
+ * UI: el libro y quien mira los resuelve navigation a partir de la petición.
  */
-export type NavigationContext =
-  | { section: "project"; book?: undefined; viewer?: undefined }
-  | { section: "read" | "edit" | "new" | "preview"; book: NavigationBook; viewer: Subject };
+export interface NavigationContext {
+  section: "project" | "read" | "edit" | "new" | "preview";
+}

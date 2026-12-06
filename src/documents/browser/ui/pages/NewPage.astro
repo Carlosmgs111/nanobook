@@ -2,7 +2,6 @@
 import Layout from "../../../../layouts/Layout.astro";
 import NewDocumentPageController from "./NewDocumentPageController.astro";
 import { getApp } from "../../../../application/server/Application";
-import { Subject } from "../../../../authorization/server";
 import type { Nanobook } from "../../../../nanobooks/server/domain/Nanobook";
 import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
 import type { Document } from "../../../server/domain/Document";
@@ -24,9 +23,6 @@ const theme = await app.themeModule.resolveTheme.execute(
   nanobook.getSettings().theme,
   Astro.request,
 );
-// Las identidades del libro y de quien mira: con ellas navigation resuelve su barra lateral y sus migas.
-const navigationBook = { id: nanobookId, slug: nanobook.getSlug(), name: nanobook.getName() };
-const viewer = Subject.of(user?.id);
 
 export const prerender = false;
 
@@ -50,7 +46,7 @@ const baseHref = `/n/${nanobook.getSlug()}`;
   description="Crear un nuevo documento"
   hideToc={true}
   theme={theme}
-  navigationContext={{ section: "new", book: navigationBook, viewer }}
+  navigationContext={{ section: "new" }}
 >
   <div class="mb-10 border-b border-[var(--theme-border)] pb-8">
     <span class="tech-label mb-3 block">Nuevo documento</span>

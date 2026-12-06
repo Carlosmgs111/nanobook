@@ -1,7 +1,5 @@
 ---
 import DocumentIndex from "./DocumentIndex.astro"
-import type { Subject } from "../../../../../authorization/server";
-import type { NavigationBook } from "../../../../server";
 import { resolveNavigation } from "../../resolveNavigation";
 import DocumentActionLink from "../../../../../documents/browser/ui/components/DocumentActionLink.astro";
 
@@ -10,18 +8,16 @@ interface Props {
   description?: string;
   label?: string;
   art?: string;
-  book: NavigationBook;
-  viewer: Subject;
   editHref?: string;
   newHref?: string;
   ownerId?: string;
 }
 const slug = Astro.params.slug || "index";
 
-const { title, description, label = "Index", book, viewer, editHref, newHref, ownerId } = Astro.props;
-const navigationService = await resolveNavigation(Astro.request, book, viewer);
+const { title, description, label = "Index", editHref, newHref, ownerId } = Astro.props;
+const navigationService = (await resolveNavigation(Astro.request, Astro.params))?.service;
 
-const sortedEntries = navigationService.getImmediateChildren(slug)
+const sortedEntries = (navigationService?.getImmediateChildren(slug) ?? [])
   .filter((page) => !page.metadata.draft)
   .sort((a, b) => {
     const posA = a.metadata.position ?? 0;
@@ -47,7 +43,7 @@ const sortedEntries = navigationService.getImmediateChildren(slug)
   {sortedEntries.map((page) => (
     <DocumentIndex
       page={page}
-      navigationService={navigationService}
+      navigationService={navigationService!}
     />
   ))}
 </div>

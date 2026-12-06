@@ -1,16 +1,15 @@
-import type { Subject } from "../../../authorization/server";
 import { getApp } from "../../../application/server/Application";
-import type { NavigationBook, NavigationService } from "../../server";
+import type { ResolvedNavigation } from "../../server";
 
 /**
- * Para los componentes de navigation (en su frontmatter, en el servidor): piden la navegación con las
- * identidades del libro y del lector. El módulo la construye una vez por petición y nunca falla.
+ * Para los componentes de navigation (en su frontmatter, en el servidor): piden la navegación de la
+ * ruta con lo que ya trae la petición. El módulo identifica el libro y a quien mira, la construye una
+ * vez por petición y nunca falla; `null` fuera de un libro o si quien mira no puede leerlo.
  */
 export async function resolveNavigation(
   request: Request,
-  book: NavigationBook,
-  viewer: Subject,
-): Promise<NavigationService> {
+  params: Record<string, string | undefined>,
+): Promise<ResolvedNavigation | null> {
   const app = await getApp();
-  return app.navigationModule.resolve(request, { nanobook: book, viewer });
+  return app.navigationModule.resolve(request, params.nanobookSlug);
 }

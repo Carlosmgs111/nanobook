@@ -25,7 +25,7 @@ describe("navigation shell", () => {
     expect(header).not.toContain("newHref");
   });
 
-  it("keeps document actions beside the content and checks owner permission", () => {
+  it("keeps document actions beside the content and lets documents decide who can edit", () => {
     const page = read("src/documents/browser/ui/pages/DocumentPage.astro");
     const index = read("src/navigation/browser/ui/components/IndexList/index.astro");
     const editor = read("src/documents/browser/ui/pages/EditPage.astro");
@@ -35,26 +35,32 @@ describe("navigation shell", () => {
     expect(page).toContain("documentModule.canWriteDocuments.execute");
     expect(page).not.toContain("app.authorizer");
     expect(page).toContain("session={user}");
-    expect(page).toContain("canEdit || deferOwnerActions");
-    expect(page).toContain("deferSessionUi={deferOwnerActions}");
-    expect(action).toContain("data-auth-owner-only");
+    // La página conoce al lector real también en un nanobook público: ya no aplaza las acciones al
+    // navegador ni entrega el id del propietario en el HTML.
+    expect(page).toContain("app.authServerModule.viewerFor(Astro.request)");
+    expect(page).not.toContain("deferOwnerActions");
+    expect(page).not.toContain("getOwnerId");
+    expect(action).toContain("href={href}");
     expect(index).toContain('label="Nuevo en esta sección"');
     expect(editor).toContain('label="Volver al documento"');
   });
 
-  it("hands navigation only the book and viewer identities, never a built service", () => {
+  it("lets navigation resolve itself from the request: pages and layouts pass no identities", () => {
     const layouts = ["src/layouts/Layout.astro", "src/layouts/components/LayoutShell.astro", "src/layouts/components/Header.astro"];
     const pages = ["DocumentPage", "EditPage", "NewPage", "PreviewPage"].map(
       (name) => `src/documents/browser/ui/pages/${name}.astro`,
     );
 
     for (const path of [...layouts, ...pages]) {
-      expect(read(path), path).not.toContain("navigationService");
-      expect(read(path), path).not.toContain("getNavigation");
+      const source = read(path);
+      for (const term of ["navigationService", "getNavigation", "navigationBook", "viewer={"]) {
+        expect(source, `${path} · ${term}`).not.toContain(term);
+      }
     }
-    for (const path of pages) expect(read(path), path).toContain("book: navigationBook, viewer");
-    expect(read("src/layouts/components/LayoutShell.astro")).toContain(
-      "<SidebarNav book={navigationContext.book} viewer={navigationContext.viewer} />",
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain("<SidebarNav />");
+    expect(read("src/layouts/components/Header.astro")).toContain("<Breadcrumb mode={navigationContext.section} />");
+    expect(read("src/navigation/browser/ui/resolveNavigation.ts")).toContain(
+      "app.navigationModule.resolve(request, params.nanobookSlug)",
     );
   });
 

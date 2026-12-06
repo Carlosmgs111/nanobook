@@ -1,31 +1,23 @@
 ---
 import SidebarHeader from "./SidebarHeader.astro";
 import SidebarList from "./SidebarList.astro";
-import type { Subject } from "../../../../../authorization/server";
-import type { NavigationBook } from "../../../../server";
 import { resolveNavigation } from "../../resolveNavigation";
-
-interface Props {
-  /** Sin libro (páginas del proyecto) la barra lateral no se muestra. */
-  book?: NavigationBook;
-  viewer?: Subject;
-}
-
-const { book, viewer } = Astro.props;
 
 const slug = Astro.params.slug || "index";
 
-const navigation = book && viewer ? await resolveNavigation(Astro.request, book, viewer) : undefined;
+// Fuera de un libro (páginas del proyecto), o si quien mira no puede leerlo, no hay navegación.
+const resolved = await resolveNavigation(Astro.request, Astro.params);
+const navigation = resolved?.service;
 const entries = navigation?.getSidebarEntries(slug) ?? [];
 const parentEntry = navigation?.getParentEntry(slug) ?? null;
-const bookLink = book && navigation ? { name: book.name, href: navigation.getHref("index") } : undefined;
+const bookLink = resolved ? { name: resolved.book.name, href: resolved.service.getHref("index") } : undefined;
 
 const sortedEntries = entries
   .filter((page) => !page.metadata.draft)
   .sort((a, b) => a.title.localeCompare(b.title));
 
 const toggleId = "sidebar-mode-toggle";
-const display = Boolean(book);
+const display = Boolean(resolved);
 ---
 
 <div

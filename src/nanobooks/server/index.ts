@@ -4,6 +4,7 @@ import type { Authorization } from "../../authorization/server";
 import type { EventBus } from "../../shared/domain/bus/EventBus";
 import type { RegisterGuides, RegisterTools } from "../../agents/server";
 import { ReadableNanobooks } from "./application/ReadableNanobooks";
+import { IdentifyNanobook } from "./application/IdentifyNanobook";
 import { registerNanobookAgentGuides } from "./infraestructure/agents/registerNanobookAgentGuides";
 import { registerNanobookAgentTools } from "./infraestructure/agents/registerNanobookAgentTools";
 import { NanobookAccessPolicy } from "./infraestructure/access/NanobookAccessPolicy";
@@ -26,6 +27,7 @@ export type {
 } from "./domain/types";
 export { NanobookNotFoundError } from "./domain/errors";
 export type { ResolvedNanobookRoute } from "./infraestructure/rest/NanobookRouteGuard";
+export type { NanobookIdentity } from "./application/IdentifyNanobook";
 
 export class NanobookModule {
   private constructor(
@@ -38,7 +40,9 @@ export class NanobookModule {
     public readonly lifecycleController: NanobookLifecycleController,
     public readonly listPublicNanobooks: Reading["listPublicNanobooks"],
     public readonly setNanobookTheme: LifeCycle["setNanobookTheme"],
-    public readonly resolveRoute: NanobookRouteGuard["resolve"]
+    public readonly resolveRoute: NanobookRouteGuard["resolve"],
+    /** Identidad (`id`, `slug`, `name`) del nanobook de un slug, solo si quien mira puede leerlo. */
+    public readonly bookFor: IdentifyNanobook["execute"]
   ) {}
 
   static async create(
@@ -75,7 +79,8 @@ export class NanobookModule {
       new NanobookLifecycleController(lifeCycle.update, lifeCycle.delete),
       reading.listPublicNanobooks,
       lifeCycle.setNanobookTheme,
-      new NanobookRouteGuard(reading.getNanobookBySlug).resolve
+      new NanobookRouteGuard(reading.getNanobookBySlug).resolve,
+      new IdentifyNanobook(reading, authorization).execute
     );
   }
 }

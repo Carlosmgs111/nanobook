@@ -5,9 +5,8 @@ import { getApp } from "../../../../application/server/Application";
 export const prerender = false;
 
 const app = await getApp();
-// La sesión se lee como mucho una vez, y solo si una política la necesita.
-let session: ReturnType<typeof app.authServerModule.getSession> | undefined;
-const getSession = () => (session ??= app.authServerModule.getSession(Astro.request, Astro.response.headers));
+// auth lee la sesión una sola vez por petición; la primera lectura, aquí, reenvía sus cookies.
+const getSession = () => app.authServerModule.getSession(Astro.request, Astro.response.headers);
 
 const access = await app.nanobookModule.resolveRoute(Astro.params.nanobookSlug, "read", getSession);
 if (access instanceof Response) return access;
@@ -22,8 +21,9 @@ const read = await app.nanobookModule.documentModule.resolveDocumentRoute({
   userId: async () => (await getSession())?.id,
 });
 if (read instanceof Response) return read;
-// Public nanobooks skip the session read; a private one already read it to authorize.
-const user = nanobook.getVisibility() === "public" ? null : await getSession();
+// La sesión se lee una vez por petición (auth la memoiza): la página, la navegación y las acciones de
+// edición ven al mismo lector, también en un nanobook público.
+const user = await getSession();
 ---
 
 <DocumentPage nanobook={nanobook} user={user} document={read.document} challenged={read.challenged} />

@@ -7,7 +7,7 @@ import { DocumentDeleted } from "../../../documents/server/domain/events/Documen
 import type { DocumentModule, DocumentsVisibility } from "../../../documents/server";
 import { InMemoryEventBus } from "../../../shared/infrastructure/InMemoryEventBus";
 import { InMemoryNavigationGraphCache } from "../infraestructure/InMemoryNavigationGraphCache";
-import { NavigationModule } from "../index";
+import { NavigationModule, type NavigationIdentities } from "../index";
 import type { NavigationGraphCache } from "./NavigationGraphCache";
 
 type NavigationDocuments = Pick<DocumentModule, "viewDocuments">;
@@ -43,15 +43,34 @@ const book = (id: string) => ({ id, slug: `slug-${id}`, name: `Libro ${id}` });
 const viewer = Subject.anonymous();
 const request = () => new Request("https://nanobook.test/n/libro");
 
+/** Identidades de prueba: el lector se fija por petición y el libro se deduce del slug (`slug-<id>`). */
+const viewers = new WeakMap<Request, Subject>();
+function identities(
+  bookFor: NavigationIdentities["bookFor"] = async (_request, slug) => book(slug.replace(/^slug-/, "")),
+) {
+  return { viewerFor: (r: Request) => viewers.get(r) ?? viewer, bookFor: vi.fn(bookFor) };
+}
+
+function create(
+  documents: NavigationDocuments,
+  eventBus = new InMemoryEventBus(),
+  ids: NavigationIdentities = identities(),
+  cache?: NavigationGraphCache,
+) {
+  return NavigationModule.create(documents, eventBus, ids, cache);
+}
+
 /** Cada consulta en su propia petición: estas pruebas miran la caché del grafo, no la memoización. */
-function navigate(module: NavigationModule, query: Parameters<NavigationModule["resolve"]>[1]) {
-  return module.resolve(request(), query);
+async function navigate(module: NavigationModule, query: { nanobook: { slug: string }; viewer: Subject }) {
+  const page = request();
+  viewers.set(page, query.viewer);
+  return (await module.resolve(page, query.nanobook.slug))!.service;
 }
 
 describe("NavigationModule", () => {
   it("builds links from the nanobook slug and asks documents with the viewer", async () => {
     const { documents, execute } = documentsOf(async () => [document("index", "book-a-root", "Book A")]);
-    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const module = await create(documents);
 
     const navigation = await navigate(module, { nanobook: book("book-a"), viewer });
 
@@ -62,7 +81,7 @@ describe("NavigationModule", () => {
   it("reuses a built graph for repeated queries with the same visibility", async () => {
     const load = vi.fn(async () => [document("index", "book-a-root", "Book A")]);
     const { documents } = documentsOf(load);
-    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const module = await create(documents);
 
     await navigate(module, { nanobook: book("book-a"), viewer });
     const second = await navigate(module, { nanobook: book("book-a"), viewer });
@@ -78,7 +97,7 @@ describe("NavigationModule", () => {
     const { documents } = documentsOf(load, async (subject) =>
       (await subject.userId()) === "owner" ? "full" : "restricted",
     );
-    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const module = await create(documents);
 
     const owner = await navigate(module, { nanobook: book("book-a"), viewer: Subject.of("owner") });
     const visitor = await navigate(module, { nanobook: book("book-a"), viewer: Subject.of("visitor") });
@@ -95,7 +114,7 @@ describe("NavigationModule", () => {
     });
     const load = vi.fn(() => pendingDocuments);
     const { documents } = documentsOf(load);
-    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const module = await create(documents);
 
     const first = navigate(module, { nanobook: book("book-a"), viewer });
     const second = navigate(module, { nanobook: book("book-a"), viewer });
@@ -117,7 +136,7 @@ describe("NavigationModule", () => {
         (await subject.userId()) === "owner" ? "full" : "restricted",
       );
       const eventBus = new InMemoryEventBus();
-      const module = await NavigationModule.create(documents, eventBus);
+      const module = await create(documents, eventBus);
 
       await navigate(module, { nanobook: book("book-a"), viewer: Subject.of("owner") });
       await navigate(module, { nanobook: book("book-a"), viewer });
@@ -137,7 +156,7 @@ describe("NavigationModule", () => {
     const load = vi.fn(async (id: string) => [document("index", `${id}-root`, id)]);
     const { documents } = documentsOf(load);
     const eventBus = new InMemoryEventBus();
-    const module = await NavigationModule.create(documents, eventBus);
+    const module = await create(documents, eventBus);
 
     await navigate(module, { nanobook: book("a"), viewer });
     await navigate(module, { nanobook: book("b"), viewer });
@@ -149,7 +168,7 @@ describe("NavigationModule", () => {
 
   it("keeps concurrent navigation queries isolated by nanobook", async () => {
     const { documents } = documentsOf(async (id) => [document("index", `${id}-root`, id)]);
-    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const module = await create(documents);
     const [a, b] = await Promise.all([
       navigate(module, { nanobook: book("a"), viewer }),
       navigate(module, { nanobook: book("b"), viewer }),
@@ -158,49 +177,76 @@ describe("NavigationModule", () => {
     expect(b.getBreadcrumbs("index")[0]).toMatchObject({ title: "b", href: "/n/slug-b" });
   });
 
-  it("builds the navigation once per request for every component that asks for it", async () => {
+  it("resolves the book and the viewer from the request, and builds once per request", async () => {
     const { documents, execute } = documentsOf(async () => [document("index", "book-a-root", "Book A")]);
-    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const ids = identities();
+    const module = await create(documents, new InMemoryEventBus(), ids);
     const page = request();
+    const reader = Subject.of("reader");
+    viewers.set(page, reader);
 
     const [sidebar, breadcrumb, index] = await Promise.all([
-      module.resolve(page, { nanobook: book("book-a"), viewer }),
-      module.resolve(page, { nanobook: book("book-a"), viewer }),
-      module.resolve(page, { nanobook: book("book-a"), viewer }),
+      module.resolve(page, "slug-book-a"),
+      module.resolve(page, "slug-book-a"),
+      module.resolve(page, "slug-book-a"),
     ]);
 
+    expect(sidebar?.book).toEqual(book("book-a"));
     expect(breadcrumb).toBe(sidebar);
     expect(index).toBe(sidebar);
-    expect(execute).toHaveBeenCalledOnce();
+    expect(ids.bookFor).toHaveBeenCalledExactlyOnceWith(page, "slug-book-a", reader);
+    expect(execute).toHaveBeenCalledExactlyOnceWith("book-a", reader);
   });
 
-  it("asks documents again for another request, another viewer or another nanobook", async () => {
+  it("resolves again for another request or another nanobook", async () => {
     const { documents, execute } = documentsOf(async (id) => [document("index", `${id}-root`, id)]);
-    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const module = await create(documents);
     const page = request();
-    const other = Subject.of("other");
 
-    await module.resolve(page, { nanobook: book("a"), viewer });
-    await module.resolve(request(), { nanobook: book("a"), viewer });
-    await module.resolve(page, { nanobook: book("a"), viewer: other });
-    await module.resolve(page, { nanobook: book("b"), viewer });
+    await module.resolve(page, "slug-a");
+    await module.resolve(request(), "slug-a");
+    await module.resolve(page, "slug-b");
 
-    expect(execute).toHaveBeenCalledTimes(4);
+    expect(execute).toHaveBeenCalledTimes(3);
   });
 
-  it("logs a failure and renders an empty navigation instead of breaking the page", async () => {
+  it("has no navigation outside a nanobook, or for one the viewer cannot read", async () => {
+    const { documents, execute } = documentsOf(async () => []);
+    const ids = identities(async () => null);
+    const module = await create(documents, new InMemoryEventBus(), ids);
+
+    expect(await module.resolve(request(), undefined)).toBeNull();
+    expect(await module.resolve(request(), "slug-private")).toBeNull();
+    expect(ids.bookFor).toHaveBeenCalledOnce();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("logs a failure to identify the nanobook and renders no navigation", async () => {
+    const error = new Error("nanobooks unavailable");
+    const { documents, execute } = documentsOf(async () => []);
+    const module = await create(documents, new InMemoryEventBus(), identities(async () => { throw error; }));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(await module.resolve(request(), "slug-a")).toBeNull();
+    expect(log).toHaveBeenCalledExactlyOnceWith(expect.any(String), "slug-a", error);
+    expect(execute).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it("logs a failure to build the graph and renders an empty navigation of the book", async () => {
     const error = new Error("authorization unavailable");
     const execute = vi.fn(async () => { throw error; });
     const documents = { viewDocuments: { execute } } as unknown as NavigationDocuments;
-    const module = await NavigationModule.create(documents, new InMemoryEventBus());
+    const module = await create(documents);
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const page = request();
 
-    const navigation = await module.resolve(page, { nanobook: book("book-a"), viewer });
-    await module.resolve(page, { nanobook: book("book-a"), viewer });
+    const navigation = await module.resolve(page, "slug-book-a");
+    await module.resolve(page, "slug-book-a");
 
-    expect(navigation.getSidebarEntries("index")).toEqual([]);
-    expect(navigation.getHref("index")).toBe("/n/slug-book-a");
+    expect(navigation?.book).toEqual(book("book-a"));
+    expect(navigation?.service.getSidebarEntries("index")).toEqual([]);
+    expect(navigation?.service.getHref("index")).toBe("/n/slug-book-a");
     expect(log).toHaveBeenCalledExactlyOnceWith(expect.any(String), "book-a", error);
     expect(execute).toHaveBeenCalledOnce();
     log.mockRestore();
@@ -213,7 +259,7 @@ describe("NavigationModule", () => {
     };
     const { documents } = documentsOf(async () => []);
     const bus = new InMemoryEventBus();
-    await NavigationModule.create(documents, bus, failingCache);
+    await create(documents, bus, identities(), failingCache);
     expect((await bus.publish(new DocumentUpdated("doc", "book"))).isSuccess).toBe(false);
   });
 });

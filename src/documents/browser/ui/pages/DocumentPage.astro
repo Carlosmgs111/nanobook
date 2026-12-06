@@ -3,7 +3,6 @@ import IndexList from "../../../../navigation/browser/ui/components/IndexList/in
 import Layout from "../../../../layouts/Layout.astro";
 import { getApp } from "../../../../application/server/Application";
 import RenderedDocument from "../../../../rendering/browser/ui/RenderedDocument.astro";
-import { Subject } from "../../../../authorization/server";
 import type { Nanobook } from "../../../../nanobooks/server/domain/Nanobook";
 import type { Document } from "../../../server";
 import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
@@ -25,14 +24,12 @@ interface Props {
 const { nanobook, user } = Astro.props;
 const { themeModule, renderingModule } = app;
 const nanobookId = nanobook.getId();
-const viewer = Subject.of(user?.id);
-// documents decide si el lector puede escribir sus documentos (acciones de edición).
-const canEdit = await app.nanobookModule.documentModule.canWriteDocuments.execute(nanobookId, viewer);
-const deferOwnerActions = nanobook.getVisibility() === "public" && !canEdit;
-// Las identidades del libro y de quien mira: con ellas navigation resuelve su barra lateral, sus migas
-// y el índice. Documents decide qué ve el lector: quien escribe, todo; el resto, los protegidos redactados.
-const navigationBook = { id: nanobookId, slug: nanobook.getSlug(), name: nanobook.getName() };
-const navigationContext = { section: "read" as const, book: navigationBook, viewer };
+// documents decide si quien mira puede escribir sus documentos (acciones de edición), con el mismo
+// lector de la petición que usan la ruta y la navegación.
+const canEdit = await app.nanobookModule.documentModule.canWriteDocuments.execute(
+  nanobookId,
+  app.authServerModule.viewerFor(Astro.request),
+);
 const theme = await themeModule.resolveTheme.execute(
   nanobook.getSettings().theme,
   Astro.request
@@ -68,13 +65,12 @@ const newHref = entry.isIndex
 
 <Layout
   session={user}
-  deferSessionUi={deferOwnerActions}
   title={entry.title}
   description={challenged ? undefined : entry.description}
   headings={challenged ? [] : headings}
   hideToc={challenged}
   theme={theme}
-  navigationContext={navigationContext}
+  navigationContext={{ section: "read" }}
 >
   {
     challenged ? (
@@ -89,11 +85,8 @@ const newHref = entry.isIndex
         title={entry.title}
         description={entry.description}
         label="Índice"
-        book={navigationBook}
-        viewer={viewer}
-        editHref={canEdit || deferOwnerActions ? editHref : undefined}
-        newHref={canEdit || deferOwnerActions ? newHref : undefined}
-        ownerId={deferOwnerActions ? nanobook.getOwnerId() : undefined}
+        editHref={canEdit ? editHref : undefined}
+        newHref={canEdit ? newHref : undefined}
       />
     ) : (
       <Fragment>
@@ -103,13 +96,7 @@ const newHref = entry.isIndex
             <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">
               {entry.title}
             </h1>
-            {(canEdit || deferOwnerActions) && (
-              <DocumentActionLink
-                href={editHref}
-                label="Editar"
-                ownerId={deferOwnerActions ? nanobook.getOwnerId() : undefined}
-              />
-            )}
+            {canEdit && <DocumentActionLink href={editHref} label="Editar" />}
           </div>
         </div>
 
@@ -131,7 +118,7 @@ const newHref = entry.isIndex
           data-document-id={entry.documentId}
           html={renderedBody}
           pieceResolver={app.renderingModule.pieceResolver}
-          context={canEdit || deferOwnerActions ? { nanobookId, documentPath: slug, ...(deferOwnerActions ? { ownerId: nanobook.getOwnerId() } : {}) } : undefined}
+          context={canEdit ? { nanobookId, documentPath: slug } : undefined}
         />
       </Fragment>
     )
