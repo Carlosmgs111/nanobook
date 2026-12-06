@@ -32,7 +32,7 @@ auth/
         AuthController.ts            # handler de /api/auth/*; convierte {redirect,url} en 302 en navegación
         withAuthenticatedSession.ts  # decorador de rutas protegidas
   browser/
-    index.ts                         # AuthModule, GetAuthenticatedSession, Signout
+    index.ts                         # AuthModule, Signout
     infrastructure/http/             # HttpAuthApi, HttpAuthSessionReader, OAuthSignedQuery
     infrastructure/session/          # CachedAuthSessionReader, SessionCachingAuthApi
     ui/                              # AuthForm, AuthFormController (.astro)
@@ -45,7 +45,7 @@ auth/
 
 ## Cómo se usa
 - **Servidor** (`auth/server/index.ts`): `AuthServerModule.create()`; expone `auth`, `authController`, `mcpResource`, `protect(handler)`, `getSession(request, responseHeaders?)` y `viewerFor(request)`. `getSession` se memoiza por petición (`WeakMap<Request, …>`): la ruta, el layout y los componentes comparten la lectura, y la primera decide si se reenvían las cookies de renovación (las rutas leen en su frontmatter, antes del render). `viewerFor` devuelve el `Subject` perezoso de la petición, siempre el mismo, para preguntar a `authorization`; solo lee, así que sirve durante el render (lo usan `navigation` y `DocumentPage`). `Application.create()` (server) lo crea una sola vez, lo guarda como `authServerModule` y lo pasa como `RouteProtector` a `ProfileModule` y `ThemeModule`.
-- **Navegador** (`auth/browser/index.ts`): `AuthModule.create()` con `getAuthenticatedSession.execute()` y `signOut.execute()`; lo compone `application/browser/Application.ts` como `authModule`.
+- **Navegador** (`auth/browser/index.ts`): `AuthModule.create()` con `signOut.execute()` (la sesión llega resuelta desde el servidor; el navegador no la consulta); lo compone `application/browser/Application.ts` como `authModule`.
 - Proteger una ruta:
   ```ts
   export const POST = routeProtector.protect(async ({ locals }) => { /* locals.currentUserId */ });

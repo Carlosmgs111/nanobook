@@ -20,7 +20,6 @@ describe("sign-out navigation", () => {
     await app.signOut.execute();
     expect(fetch).toHaveBeenCalledWith("/api/auth/sign-out", expect.objectContaining({ method: "POST" }));
     expect(replace).toHaveBeenCalledWith("/?signed-out=1792080000000");
-    expect(await app.getAuthenticatedSession.execute()).toBeNull();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
