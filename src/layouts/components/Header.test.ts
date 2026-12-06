@@ -20,7 +20,7 @@ describe("navigation shell", () => {
     expect(header).toContain("Ingresar");
     expect(header).toContain("data-auth-required");
     expect(header).toContain("data-auth-anonymous");
-    expect(shell).toContain("AuthStatusController");
+    expect(shell).not.toContain("AuthStatusController");
     expect(header).not.toContain("editHref");
     expect(header).not.toContain("newHref");
   });

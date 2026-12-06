@@ -25,7 +25,6 @@ interface Props {
   canonicalHref?: string;
   theme?: AppliedTheme;
   navigationContext?: NavigationContext;
-  deferSessionUi?: boolean;
   session?: AuthenticatedUser | null;
 }
 
@@ -38,7 +37,6 @@ const {
   canonicalHref,
   theme: suppliedTheme,
   navigationContext = { section: "project" },
-  deferSessionUi = false,
 } = Astro.props;
 const app = await getApp();
 const hasSuppliedSession = Object.hasOwn(Astro.props, "session");
@@ -89,7 +87,6 @@ const colorModePreference = normalizeColorModePreference(storedMode);
     navigationContext={navigationContext}
     userName={session?.name}
     signedIn={Boolean(session)}
-    deferSessionUi={deferSessionUi}
   >
     <slot />
   </LayoutShell>

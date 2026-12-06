@@ -41,17 +41,17 @@ src/layouts/
   ...
 </Layout>
 ```
-Props de `Layout`: `title`, `description`, `headings`, `hideToc`, `loginHref` (`/login`), `canonicalHref`, `theme`, `navigationContext` (solo `section`: fuera de un libro, `project`, no hay barra lateral ni migas; `SidebarNav` y `Breadcrumb` resuelven su navegación por su cuenta a partir de la petición), `deferSessionUi`, `session` (si se pasa, incluso `null`, no se consulta la sesión).
+Props de `Layout`: `title`, `description`, `headings`, `hideToc`, `loginHref` (`/login`), `canonicalHref`, `theme`, `navigationContext` (solo `section`: fuera de un libro, `project`, no hay barra lateral ni migas; `SidebarNav` y `Breadcrumb` resuelven su navegación por su cuenta a partir de la petición), `session` (si se pasa, incluso `null`, no se consulta la sesión).
 - Usan `Layout`: `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro`, `auth/browser/ui/AuthForm.astro`, `nanobooks/browser/ui/NanobooksPage.astro`, `profiles/browser/ui/ProfilePage.astro`, `theme/browser/ui/ThemesPage.astro` y `pages/verify-email.astro`. Usa `LandingLayout`: `application/browser/ui/LandingPage.astro`.
 - Rutas HTTP: ninguna propia.
 
 ## Dependencias
-- **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`, `ColorModeToggle`, `ThemeNavigationController`), `auth` (`AuthenticatedUser`, `AuthStatusController`), `profiles` (`SignOutController`), `navigation` (`SidebarNav`, `Breadcrumb`, `OpenSidebar`, `NavigationContext`), `documents` (`TableOfContents`), `toast` (`ToastHost`), `shared` (estilos, iconos).
+- **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`, `ColorModeToggle`, `ThemeNavigationController`), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `navigation` (`SidebarNav`, `Breadcrumb`, `OpenSidebar`, `NavigationContext`), `documents` (`TableOfContents`), `toast` (`ToastHost`), `shared` (estilos, iconos).
 - **Lo usan:** las páginas y componentes de presentación listados arriba.
 - Acoplamientos a vigilar: depende de muchos módulos a la vez (por naturaleza de composición) y varios de ellos importan `Layout` de vuelta (p. ej. `ThemesPage`); mantener la lógica fuera del shell y los `<script>` cliente sin importar valores de servidor. `Header.test.ts` lee archivos fuente con `readFileSync` (pruebas de contenido, no de comportamiento).
 
 ## Seguridad y autorización
-- No autoriza: solo muestra u oculta enlaces según `signedIn` (`hidden`, `data-auth-required`, `data-auth-anonymous`); la autorización real ocurre en las rutas y casos de uso. Con `deferSessionUi` el estado de sesión se completa en el cliente (`data-auth-deferred`).
+- No autoriza: solo muestra u oculta enlaces según `signedIn` (`hidden`, `data-auth-required`, `data-auth-anonymous`); la autorización real ocurre en las rutas y casos de uso. El estado de sesión siempre llega resuelto desde el servidor.
 - El JSON de variables del tema se serializa en `data-theme-variables` desde `CompileTheme`, no desde entrada del usuario sin validar (los tokens se validan en `theme`).
 
 ## Pruebas

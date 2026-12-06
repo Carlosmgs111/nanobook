@@ -9,7 +9,7 @@
 - `spreadsheet`: tabla interactiva (isla React sobre TanStack Table) con orden por columna y, con `readOnly: false`, edición de celdas en el navegador.
 - `spreadsheet-totals`: componente `.astro` solo de servidor que calcula `sum`, `average`, `min`, `max`, `count` por columna sin JavaScript en cliente.
 - Guarda en el documento las celdas editadas: `PATCH /api/nanobooks/:nanobookId/spreadsheets` localiza la fence por su contenido y reescribe solo las celdas cambiadas, conservando comentarios y estilo del YAML.
-- Decide en el cliente si mostrar el botón de guardar (`canSaveSpreadsheet`); el servidor siempre exige permiso de escritura.
+- Muestra el botón de guardar solo si la página entrega un `context` de escritura; el servidor siempre exige permiso de escritura.
 - NO añade ni quita filas; NO es dueño del documento: lee y escribe solo a través de `documents`.
 
 ## Cómo está construido
@@ -22,7 +22,6 @@ spreadsheets/
     components/Spreadsheet/          # .astro + SpreadsheetIsland.tsx + .schema.ts
     components/SpreadsheetTotals/    # .astro (servidor) + .schema.ts
     saveSpreadsheet.ts       # cliente HTTP del guardado (nunca lanza)
-    canSaveSpreadsheet.ts    # ¿puede ver el botón guardar el visitante?
     ui/styles/spreadsheets.css
   server/
     index.ts                 # SpreadsheetsServerModule (compositor)
@@ -66,7 +65,7 @@ rows:
 - `spreadsheet-totals`: `title?`, `columns` (obligatorias), `rows`, `functions` (1 a 5, por defecto `[sum]`); una columna sin números no tiene resultado (`count` da 0).
 - **Composición.** `src/application/server/Application.ts`: `SpreadsheetsModule.create(renderingModule.blocks)` y `SpreadsheetsServerModule.create(nanobookModule.documentModule, agentModule.registerGuides)`, que registra sus guías de uso para agentes (`spreadsheet` y `spreadsheet-totals`, consultables con `get_guide`); expuesto como `app.spreadsheetsServerModule`. El Worker de vista previa (`worker-entry.ts`) llama `SpreadsheetsModule.create(blocks)`. Estilos: `global.css` importa `spreadsheets/browser/ui/styles/spreadsheets.css`.
 - **Endpoint:** `PATCH /api/nanobooks/[nanobookId]/spreadsheets` (`src/pages/api/nanobooks/[nanobookId]/spreadsheets.ts`, `prerender = false`, protegido con `app.routeProtector.protect`). Cuerpo: `{ documentPath, original, next }` (filas validadas con `sheetRows`). Respuestas: 200 `{ok:true}`, 400, 401, 403 (acceso), 404, 409 (hoja ya no coincide o conflicto de revisión), 422, 500.
-- **Flujo del botón guardar.** `DocumentPage.astro` pasa a `RenderedDocument` un `context` `{ nanobookId, documentPath }` solo cuando `canEdit` (la página conoce siempre al lector real); `rendering` lo reenvía opaco (`BlockHost`) a la isla. Sin `ownerId` la barra se muestra directamente; con `ownerId`, `canSaveSpreadsheet` consulta `/api/auth/get-session` y solo la muestra si el id coincide. `saveSpreadsheet` envía las filas originales y las nuevas y devuelve `"saved" | "stale" | "error"`. Sin `context`, lo editado queda solo en la pantalla del lector.
+- **Flujo del botón guardar.** `DocumentPage.astro` pasa a `RenderedDocument` un `context` `{ nanobookId, documentPath }` solo cuando `canEdit` (la página conoce siempre al lector real); `rendering` lo reenvía opaco (`BlockHost`) a la isla. Con `context` la barra se muestra directamente; la isla no consulta la sesión. `saveSpreadsheet` envía las filas originales y las nuevas y devuelve `"saved" | "stale" | "error"`. Sin `context`, lo editado queda solo en la pantalla del lector.
 
 **Cómo quitarla.** (1) Eliminar `SpreadsheetsModule.create(...)` y `SpreadsheetsServerModule.create(...)` (y el campo `spreadsheetsServerModule` del constructor de `Application`) en `application/server/Application.ts`; (2) quitar `SpreadsheetsModule.create(blocks)` de `worker-entry.ts`; (3) borrar la ruta `src/pages/api/nanobooks/[nanobookId]/spreadsheets.ts`; (4) quitar el `@import` de `global.css`; (5) borrar `src/spreadsheets/` y revisar las pruebas que lo importan (`Application.test.ts`, `SpreadsheetsIntegration.test.ts`); (6) opcional: retirar `@tanstack/react-table` de `package.json`. `rendering` y `documents` no dependen del módulo; el `context` que `DocumentPage` entrega a los bloques es genérico y puede quedarse. Los documentos con estas fences se publicarían como código normal.
 
@@ -78,7 +77,7 @@ rows:
 ## Seguridad y autorización
 - El módulo no define política propia: `SaveSpreadsheet` solo consume `Authorizer` y `Subject` (`action: "write"`, `resource: { type: "document", id: documentPath, nanobookId }`). Las políticas que deciden (p. ej. `NanobookAccessPolicy`, `DocumentPasswordPolicy`) las registran los compositores de `nanobooks` y `documents`.
 - Se lee el documento almacenado; `expectedRevision` evita pisar cambios concurrentes.
-- Ocultar el botón (`canSaveSpreadsheet`) es solo conveniencia de UI; la autoridad es el servidor.
+- Ocultar el botón (sin `context`) es solo conveniencia de UI; la autoridad es el servidor.
 
 ## Pruebas
 Junto al código: `shared/sheet.test.ts`, `browser/*.test.ts`, `SpreadsheetTotals.astro.test.ts`, `server/domain/replaceSheetCells.test.ts`, `server/application/SaveSpreadsheet.test.ts` (con `createAuthorizer` y una `Policy` falsa), el adaptador y el controlador, e integración en `shared/test/SpreadsheetsIntegration.test.ts`.

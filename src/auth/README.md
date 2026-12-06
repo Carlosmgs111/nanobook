@@ -35,7 +35,7 @@ auth/
     index.ts                         # AuthModule, GetAuthenticatedSession, Signout
     infrastructure/http/             # HttpAuthApi, HttpAuthSessionReader, OAuthSignedQuery
     infrastructure/session/          # CachedAuthSessionReader, SessionCachingAuthApi
-    ui/                              # AuthForm, AuthFormController, AuthStatusController (.astro)
+    ui/                              # AuthForm, AuthFormController (.astro)
 ```
 - **Capas:** solo infraestructura y el compositor `index.ts`. Los contratos puros de sesión están en `shared/`.
 - **Puertos y adaptadores:** `RouteProtector` (`shared/server/capabilities/RouteProtector.ts`) implementado por `AuthServerModule`; `AuthenticatedSessionReader` (shared) implementado en navegador por `HttpAuthSessionReader` y `CachedAuthSessionReader`; `AuthApi` (navegador) implementado por `HttpAuthApi`, decorado por `SessionCachingAuthApi`.
@@ -57,7 +57,7 @@ auth/
 
 ## Dependencias
 - **Depende de:** `shared` (`RouteProtector`, base de datos Drizzle) y `authorization` (`Subject`, para `viewerFor`). Para MCP, `application` conecta `auth` con `agents` (`auth` expone `auth` y `mcpResource`).
-- **Lo usan:** `application` (composición en ambos entornos), `profiles` y `theme` (vía `RouteProtector`), `layouts` (sesión y `AuthStatusController`), `pages/*`, y `documents`, `nanobooks`, `profiles`, `theme`, `navigation`/`nanobooks` UI (tipo `AuthenticatedUser` desde `auth/shared`).
+- **Lo usan:** `application` (composición en ambos entornos), `profiles` y `theme` (vía `RouteProtector`), `layouts` (sesión), `pages/*`, y `documents`, `nanobooks`, `profiles`, `theme`, `navigation`/`nanobooks` UI (tipo `AuthenticatedUser` desde `auth/shared`).
 - Acoplamientos a vigilar: `documents`, `nanobooks` y `profiles` importan `user` de `auth/server/infrastructure/better-auth/DrizzleAuthSchema` para las claves foráneas (esquema de otro módulo). Los scripts del navegador no deben importar `auth/server`.
 
 ## Seguridad y autorización
