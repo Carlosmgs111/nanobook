@@ -1,6 +1,4 @@
 ---
-import IndexList from "../../../../navigation/browser/components/IndexList/IndexList.astro";
-import { indexListBlock } from "../../../../navigation/browser";
 import Layout from "../../../../layouts/Layout.astro";
 import { getApp } from "../../../../application/server/Application";
 import RenderedDocument from "../../../../rendering/browser/ui/RenderedDocument.astro";
@@ -52,14 +50,6 @@ const headings = renderedPage?.headings ?? [];
 // When challenged, only the title is used; no content reaches the response.
 const entry = renderedPage?.rendered.entry ?? document.parse();
 const renderedBody = renderedPage?.rendered.renderedBody ?? "";
-
-// Un índice que declara el bloque `index-list` se pinta como cualquier documento: la lista aparece
-// donde el documento la pone. Los índices que aún no lo declaran conservan la vista anterior (solo la
-// lista, sin cuerpo) hasta migrarlos; su cuerpo podía traer contenido que nunca se mostró.
-const declaresIndexList = renderingModule.pieceResolver
-  .resolve(renderedBody)
-  .some((piece) => piece.kind === "island" && piece.name === indexListBlock.name);
-const legacyIndex = entry.isIndex && !declaresIndexList;
 
 const baseHref = `/n/${nanobook.getSlug()}`;
 const editHref = slug ? `${baseHref}/${slug}/edit` : `${baseHref}/edit`;
@@ -132,17 +122,14 @@ const newHref = entry.isIndex
           </div>
         )}
 
-        {legacyIndex ? (
-          <IndexList />
-        ) : (
-          <RenderedDocument
-            id="document-body"
-            data-document-id={entry.documentId}
-            html={renderedBody}
-            pieceResolver={app.renderingModule.pieceResolver}
-            context={canEdit ? { nanobookId, documentPath: slug } : undefined}
-          />
-        )}
+        {/* Un índice lista sus documentos con el bloque `index-list` que declara su cuerpo. */}
+        <RenderedDocument
+          id="document-body"
+          data-document-id={entry.documentId}
+          html={renderedBody}
+          pieceResolver={app.renderingModule.pieceResolver}
+          context={canEdit ? { nanobookId, documentPath: slug } : undefined}
+        />
       </Fragment>
     )
   }

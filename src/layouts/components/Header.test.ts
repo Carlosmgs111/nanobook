@@ -45,6 +45,8 @@ describe("navigation shell", () => {
     expect(page).toContain('label="Nuevo en esta sección"');
     expect(index).not.toContain("DocumentActionLink");
     expect(index).not.toContain("Astro.props");
+    // La página no conoce a navigation: el índice lista sus documentos con el bloque `index-list` de su cuerpo.
+    expect(page).not.toContain("navigation/");
     expect(editor).toContain('label="Volver al documento"');
   });
 
