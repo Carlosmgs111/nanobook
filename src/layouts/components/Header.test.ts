@@ -27,7 +27,7 @@ describe("navigation shell", () => {
 
   it("keeps document actions beside the content and lets documents decide who can edit", () => {
     const page = read("src/documents/browser/ui/pages/DocumentPage.astro");
-    const index = read("src/navigation/browser/ui/components/IndexList/index.astro");
+    const index = read("src/navigation/browser/components/IndexList/IndexList.astro");
     const editor = read("src/documents/browser/ui/pages/EditPage.astro");
     const action = read("src/documents/browser/ui/components/DocumentActionLink.astro");
 

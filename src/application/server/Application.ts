@@ -8,6 +8,7 @@ import { RenderingModule } from "../../rendering/server";
 import { ProfileModule } from "../../profiles/server";
 import { NanobookModule } from "../../nanobooks/server";
 import { NavigationModule } from "../../navigation/server";
+import { NavigationBlocksModule } from "../../navigation/browser";
 import type { RouteProtector } from "../../shared/server/capabilities/RouteProtector";
 import { InMemoryEventBus } from "../../shared/infrastructure/InMemoryEventBus";
 import { ThemeModule } from "../../theme/server";
@@ -42,6 +43,7 @@ export class Application {
     const renderingModule = RenderingModule.create(eventBus, agentModule.registerTools, agentModule.registerGuides);
     FinancialContentServerModule.create(renderingModule.blocks, agentModule.registerGuides);
     SpreadsheetsModule.create(renderingModule.blocks);
+    NavigationBlocksModule.create(renderingModule.blocks);
     renderingModule.blocks.register([counterDemoBlock]);
     const nanobookModule = await NanobookModule.create(
       eventBus,

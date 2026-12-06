@@ -1,5 +1,6 @@
 ---
-import IndexList from "../../../../navigation/browser/ui/components/IndexList/index.astro";
+import IndexList from "../../../../navigation/browser/components/IndexList/IndexList.astro";
+import { indexListBlock } from "../../../../navigation/browser";
 import Layout from "../../../../layouts/Layout.astro";
 import { getApp } from "../../../../application/server/Application";
 import RenderedDocument from "../../../../rendering/browser/ui/RenderedDocument.astro";
@@ -51,6 +52,14 @@ const headings = renderedPage?.headings ?? [];
 // When challenged, only the title is used; no content reaches the response.
 const entry = renderedPage?.rendered.entry ?? document.parse();
 const renderedBody = renderedPage?.rendered.renderedBody ?? "";
+
+// Un índice que declara el bloque `index-list` se pinta como cualquier documento: la lista aparece
+// donde el documento la pone. Los índices que aún no lo declaran conservan la vista anterior (solo la
+// lista, sin cuerpo) hasta migrarlos; su cuerpo podía traer contenido que nunca se mostró.
+const declaresIndexList = renderingModule.pieceResolver
+  .resolve(renderedBody)
+  .some((piece) => piece.kind === "island" && piece.name === indexListBlock.name);
+const legacyIndex = entry.isIndex && !declaresIndexList;
 
 const baseHref = `/n/${nanobook.getSlug()}`;
 const editHref = slug ? `${baseHref}/${slug}/edit` : `${baseHref}/edit`;
@@ -107,31 +116,32 @@ const newHref = entry.isIndex
           )}
         </div>
 
-        {entry.isIndex ? (
+        {!entry.isIndex && (
+          <div class="mb-12 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-[var(--theme-border-subtle)] py-3 text-sm text-[var(--theme-text-muted)]">
+            {entry.metadata.author && <span>{entry.metadata.author}</span>}
+            {entry.metadata.author && entry.metadata.createdAt && (
+              <span aria-hidden="true">·</span>
+            )}
+            {entry.metadata.createdAt && (
+              <time datetime={entry.metadata.createdAt.toISOString()}>
+                {new Intl.DateTimeFormat("es", { dateStyle: "long" }).format(
+                  entry.metadata.createdAt
+                )}
+              </time>
+            )}
+          </div>
+        )}
+
+        {legacyIndex ? (
           <IndexList />
         ) : (
-          <Fragment>
-            <div class="mb-12 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-[var(--theme-border-subtle)] py-3 text-sm text-[var(--theme-text-muted)]">
-              {entry.metadata.author && <span>{entry.metadata.author}</span>}
-              {entry.metadata.author && entry.metadata.createdAt && (
-                <span aria-hidden="true">·</span>
-              )}
-              {entry.metadata.createdAt && (
-                <time datetime={entry.metadata.createdAt.toISOString()}>
-                  {new Intl.DateTimeFormat("es", { dateStyle: "long" }).format(
-                    entry.metadata.createdAt
-                  )}
-                </time>
-              )}
-            </div>
-            <RenderedDocument
-              id="document-body"
-              data-document-id={entry.documentId}
-              html={renderedBody}
-              pieceResolver={app.renderingModule.pieceResolver}
-              context={canEdit ? { nanobookId, documentPath: slug } : undefined}
-            />
-          </Fragment>
+          <RenderedDocument
+            id="document-body"
+            data-document-id={entry.documentId}
+            html={renderedBody}
+            pieceResolver={app.renderingModule.pieceResolver}
+            context={canEdit ? { nanobookId, documentPath: slug } : undefined}
+          />
         )}
       </Fragment>
     )

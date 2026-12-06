@@ -25,8 +25,8 @@ const businessPresentationFiles = [
   "src/documents/browser/ui/pages/EditPage.astro",
   "src/documents/browser/ui/pages/NewPage.astro",
   "src/navigation/browser/ui/components/Breadcrumb.astro",
-  "src/navigation/browser/ui/components/IndexList/DocumentIndex.astro",
-  "src/navigation/browser/ui/components/IndexList/index.astro",
+  "src/navigation/browser/components/IndexList/DocumentIndex.astro",
+  "src/navigation/browser/components/IndexList/IndexList.astro",
   "src/navigation/browser/ui/components/SidebarNav/CloseSidebar.astro",
   "src/navigation/browser/ui/components/SidebarNav/index.astro",
   "src/navigation/browser/ui/components/SidebarNav/OpenSidebar.astro",
@@ -171,7 +171,7 @@ describe("official theme styles", () => {
     const tocSource = read("src/documents/browser/ui/components/TableOfContents/TocNav.astro");
     const sidebar = read("src/navigation/browser/ui/components/SidebarNav/index.astro");
     const tooltip = read("src/navigation/browser/ui/components/SidebarNav/ToolTip.astro");
-    const documentIndex = read("src/navigation/browser/ui/components/IndexList/DocumentIndex.astro");
+    const documentIndex = read("src/navigation/browser/components/IndexList/DocumentIndex.astro");
 
     for (const variable of [
       "--theme-cover-radius",
