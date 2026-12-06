@@ -2,13 +2,11 @@
 import { resolveNavigation } from "../resolveNavigation";
 
 interface Props {
-  /** Miga final de la pantalla actual (p. ej. «Editar»): la nombra quien conoce la pantalla. */
-  trailing?: string;
   class?: string;
 }
 
 // `class` y el resto de atributos llegan del padre, que coloca la franja (con su ámbito de estilos).
-const { trailing, class: className, ...rest } = Astro.props;
+const { class: className, ...rest } = Astro.props;
 const navigation = await resolveNavigation(Astro.request, Astro.params);
 
 const slug = Astro.params.slug || "index";
@@ -19,13 +17,10 @@ export interface Crumb {
   href: string;
   current: boolean;
 }
-const baseCrumbs = (navigation?.service.getBreadcrumbs(slug) ?? []).map((crumb, index) =>
+const crumbs = (navigation?.service.getBreadcrumbs(slug) ?? []).map((crumb, index) =>
   index === 0 ? { ...crumb, title: navigation!.book.name } : crumb
 );
 // Fuera de un libro, o si quien mira no puede leerlo, no hay migas: no se dibuja nada.
-const crumbs = navigation && trailing
-  ? [...baseCrumbs.map((crumb) => ({ ...crumb, current: false })), { id: "trailing", title: trailing, href: Astro.url.pathname, current: true }]
-  : baseCrumbs;
 ---
 
 {crumbs.length > 0 && (

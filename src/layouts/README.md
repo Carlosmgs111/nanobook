@@ -41,7 +41,7 @@ src/layouts/
   ...
 </Layout>
 ```
-Props de `Layout`: `title`, `description`, `headings`, `hideToc`, `loginHref` (`/login`), `canonicalHref`, `theme`, `breadcrumbTrailing` (miga final de la pantalla actual dentro de un libro, p. ej. «Editar»; la nombra la página), `session` (si se pasa, incluso `null`, no se consulta la sesión).
+Props de `Layout`: `title`, `description`, `headings`, `hideToc`, `loginHref` (`/login`), `canonicalHref`, `theme`, `session` (si se pasa, incluso `null`, no se consulta la sesión).
 - El control de ancho del contenido (`ContentWidthToggle`) es del layout y se muestra en todas las páginas.
 - Usan `Layout`: `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro`, `auth/browser/ui/AuthForm.astro`, `nanobooks/browser/ui/NanobooksPage.astro`, `profiles/browser/ui/ProfilePage.astro`, `theme/browser/ui/ThemesPage.astro` y `pages/verify-email.astro`. Usa `LandingLayout`: `application/browser/ui/LandingPage.astro`.
 - Rutas HTTP: ninguna propia.

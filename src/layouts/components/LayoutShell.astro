@@ -19,7 +19,6 @@ interface Props {
   headings?: Heading[];
   hideToc?: boolean;
   loginHref?: string;
-  breadcrumbTrailing?: string;
   userName?: string;
   signedIn: boolean;
 }
@@ -28,7 +27,6 @@ const {
   headings,
   hideToc = false,
   loginHref,
-  breadcrumbTrailing,
   userName,
   signedIn,
 } = Astro.props;
@@ -50,7 +48,6 @@ const {
   </div>
   <Header
     loginHref={loginHref}
-    breadcrumbTrailing={breadcrumbTrailing}
     userName={userName}
     signedIn={signedIn}
   />

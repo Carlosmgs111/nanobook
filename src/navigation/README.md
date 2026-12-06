@@ -9,7 +9,7 @@
 - Cachea el grafo por nanobook y por la visibilidad que decidió documents (`full` / `restricted`), en memoria local o en la Runtime Cache de Vercel, y descarta los grafos del nanobook al recibir `DocumentCreated`, `DocumentUpdated` o `DocumentDeleted`.
 - Entrega un `NavigationService` por petición con `getHref`, `getBreadcrumbs`, `getSidebarEntries`, `getParentEntry`, `getImmediateChildren`, `getDocumentIdByPath` y `getInvalidatedIds`.
 - Calcula la invalidación en cascada por el grafo (tipos de arista `parent-child`, `sibling-order`, `internal-link`).
-- Aporta la UI: `SidebarNav`, `Breadcrumb` `OpenSidebar` e `IndexList`/`DocumentIndex`, que se resuelven solos a partir de la petición (el libro de la URL y quien mira) y no se dibujan fuera de un libro. `Breadcrumb` acepta una miga final opcional (`trailing`) que nombra quien conoce la pantalla; navigation no conoce las pantallas de sus consumidores.
+- Aporta la UI: `SidebarNav`, `Breadcrumb`, `OpenSidebar` e `IndexList`/`DocumentIndex`, que se resuelven solos a partir de la petición (el libro de la URL y quien mira) y no se dibujan fuera de un libro.
 - NO hace: persistir documentos, decidir acceso ni redactar documentos protegidos (lo hace `documents`; navigation no conoce `secured` más allá de mostrar el candado), renderizar Markdown ni la tabla de contenidos (el TOC vive en `documents/browser/ui/components/TableOfContents/`).
 
 ## Cómo está construido
@@ -28,7 +28,7 @@ navigation/
       createNavigationGraphCache.ts   # VERCEL === "1" -> Vercel; si no, memoria
   browser/ui/
     resolveNavigation.ts              # lo usan los componentes en su frontmatter: getApp().navigationModule.resolve(Astro.request, Astro.params.nanobookSlug)
-    components/Breadcrumb.astro       # props: trailing? (miga final), class (la coloca el padre)
+    components/Breadcrumb.astro       # props: class (la coloca el padre); la última miga es el documento
     components/SidebarNav/            # index, SidebarList, SidebarHeader, SidebarModeToggle, OpenSidebar, CloseSidebar, ToolTip
     components/IndexList/             # index.astro, DocumentIndex.astro
 ```
@@ -42,10 +42,10 @@ navigation/
 
 ## Cómo se usa
 - Punto de entrada: `server/index.ts`. `Application` hace `NavigationModule.create(nanobookModule.documentModule, eventBus, { viewerFor, bookFor })`: de documents solo necesita `viewDocuments`; `viewerFor` lo aporta `auth` (`authServerModule.viewerFor`) y `bookFor`, `nanobooks` (`nanobookModule.bookFor`, que solo identifica un libro que quien mira puede leer). Navigation no importa `auth` ni `nanobooks`: depende del contrato `NavigationIdentities`. Puede recibir una caché distinta como cuarto argumento.
-- Las páginas no le pasan identidades a navigation. Si su pantalla necesita una miga final, la nombran ellas:
+- Las páginas no le pasan nada a navigation: colocan sus componentes y estos se resuelven solos.
 
 ```astro
-<Layout breadcrumbTrailing="Editar">
+<Layout>
   <IndexList title={…} … />
 </Layout>
 ```
@@ -55,7 +55,7 @@ navigation/
 
 ## Dependencias
 - **Depende de:** `documents` (`DocumentModule.viewDocuments`, entidad `Document`, `DocumentMetadata` y eventos de documento); `authorization` (solo el tipo `Subject`, que reenvía a documents); `shared` (`Result`, `EventBus`, `EventBusError`).
-- **Lo usan:** `application` (composición), `layouts` (`Layout`, `LayoutShell`, `Header`), `documents/browser/ui/pages` (colocan `IndexList` y nombran la miga final de su pantalla) y `theme` (pruebas de estilos de sus componentes).
+- **Lo usan:** `application` (composición), `layouts` (`Layout`, `LayoutShell`, `Header`), `documents/browser/ui/pages` (colocan `IndexList`) y `theme` (pruebas de estilos de sus componentes).
 - Acoplamientos a vigilar: `domain/types.ts`, `DocumentsGraph` y los eventos importan tipos y clases del dominio de `documents` (el módulo depende de la capa de dominio de otro); los componentes `.astro` de `navigation/browser/ui` acceden al módulo solo desde su frontmatter, a través de `resolveNavigation` (que usa `getApp`: un *service locator*, porque Astro no inyecta dependencias en los componentes); sus `<script>` de cliente no deben importar valores de servidor.
 
 ## Seguridad y autorización

@@ -6,13 +6,11 @@ import ContentWidthToggle from "./ContentWidthToggle.astro";
 
 interface Props {
   loginHref?: string;
-  /** Miga final de la pantalla actual; la decide la página. */
-  breadcrumbTrailing?: string;
   userName?: string;
   signedIn: boolean;
 }
 
-const { loginHref, breadcrumbTrailing, userName, signedIn } = Astro.props;
+const { loginHref, userName, signedIn } = Astro.props;
 // La barra lateral y las migas se resuelven desde la petición: fuera de un libro no se dibujan.
 ---
 
@@ -57,7 +55,6 @@ const { loginHref, breadcrumbTrailing, userName, signedIn } = Astro.props;
 
     <Breadcrumb
       class="book-breadcrumb w-full min-w-0 border-t border-[var(--theme-border-subtle)] pt-2 text-sm"
-      trailing={breadcrumbTrailing}
     />
   </div>
 </header>
