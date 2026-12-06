@@ -10,6 +10,7 @@
 - Define el contrato (`Subject`, `Resource`, `Action`, `Decision`, `Policy`) y los errores (`AccessDeniedError`, `AccessCheckFailedError`).
 - Traduce cualquier error de acceso a una respuesta HTTP única (`accessErrorResponse`), da a las guardas de páginas una respuesta de denegación en texto plano neutra y común a todos los módulos (`accessDeniedPageResponse`) y, para los agentes, a un `AgentToolError` con los mismos mensajes fijos (`accessToolError`).
 - Resuelve la sesión del `Subject` de forma perezosa: solo si una política la necesita.
+- Memoiza las decisiones por `Subject`: la misma pregunta (acción, tipo, id, `nanobookId`, `attributes`) del mismo sujeto se evalúa una vez. **Regla: un `Subject` vive una sola petición**; se crea por petición (`authServerModule.viewerFor`) o en cada `execute` de un caso de uso, nunca se guarda entre peticiones (p. ej. por sesión de agente), porque recibiría decisiones obsoletas. Un fallo técnico no se memoiza y `register` descarta lo memoizado.
 
 No hace: no conoce reglas de negocio (dueño, visibilidad, contraseñas viven en políticas de otros módulos), no autentica (eso es `auth`), no importa módulos de negocio (solo `shared/domain/Result`).
 
@@ -30,7 +31,7 @@ authorization/server/
 - **application:** `createAuthorizer(initialPolicies = [])` devuelve `Authorization` (= `Authorizer` + `register(policy)`). Reglas de `combine`: cualquier `deny` gana; sin `deny`, `challenge` gana sobre `allow`; conceder exige al menos un `allow`; sin políticas aplicables o todas en `abstain` es `deny(forbidden)`; decisión malformada, `reason` desconocido o `kind` distinto de `password` se normalizan a `deny(forbidden)`. Un fallo técnico de una política lanza `AccessCheckFailedError` (nunca concede).
 - **infrastructure:** `accessErrorResponse` (401/403/404, 401 con `challenge: "password"`, 500 sin exponer la causa) y `accessDeniedPageResponse(reason)` (texto plano: 401 «Autenticación requerida», 403 «No tienes permiso sobre este recurso», 404 «Recurso no encontrado»; motivo desconocido → 403).
 - **Puertos:** el puerto de extensión es `Policy` (`appliesTo`, `evaluate(request, authorize)`); `authorize` permite consultar otra acción sobre el mismo recurso (una política no debe llevar de vuelta a sí misma).
-- **Eventos / persistencia / servicios externos / librerías:** no aplica (estado solo en memoria: la lista de políticas).
+- **Eventos / persistencia / servicios externos / librerías:** no aplica (estado solo en memoria: la lista de políticas y las decisiones memoizadas, en un `WeakMap` por `Subject` que se libera con él).
 
 ## Cómo se usa
 - Punto de entrada `authorization/server/index.ts`; exporta `createAuthorizer`, tipos `Authorization`/`Authorizer`, `Subject`, tipos del contrato, los dos errores, `accessErrorResponse`, `accessDeniedPageResponse` y `accessToolError`.
@@ -49,7 +50,7 @@ authorization/server/
   });
   ```
   Ejemplos reales: `CreateDocument`, `UpdateDocument`, `DeleteDocument`, `ReadDocument` (usa `Subject.of(viewer.userId, viewer.grantFor)`), `ListReadableDocuments`, `SaveSpreadsheet`, `LifeCycle` / `writableNanobook`, `ReadableNanobooks`, `ListDocumentsForActor` y `ReadDocumentForActor` (herramientas de agente, `Subject.of(actor.actorId)`).
-- Borde HTTP: los controladores traducen con `accessErrorResponse(error)` (p. ej. `SaveSpreadsheetController`, `DocumentAccessAdminController`, `NanobookLifecycleController`); el desbloqueo usa `Subject.anonymous()` (`pages/api/nanobooks/[nanobookId]/document-access/unlock.ts`). En páginas SSR: `nanobookModule.resolveRoute` y `DocumentPage.astro` usan `Subject.of(user?.id)`; las guardas de páginas (`NanobookRouteGuard`, `DocumentRouteGuard`) responden con `accessDeniedPageResponse`, así un nanobook inexistente y uno ilegible dan el mismo 404 sin que un módulo copie el texto de otro.
+- Borde HTTP: los controladores traducen con `accessErrorResponse(error)` (p. ej. `SaveSpreadsheetController`, `DocumentAccessAdminController`, `NanobookLifecycleController`); el desbloqueo usa `Subject.anonymous()` (`pages/api/nanobooks/[nanobookId]/document-access/unlock.ts`). En páginas SSR: `DocumentPage.astro` y `navigation` usan el `Subject` de la petición (`authServerModule.viewerFor`), así comparten las decisiones memoizadas; las guardas de páginas (`NanobookRouteGuard`, `DocumentRouteGuard`) responden con `accessDeniedPageResponse`, así un nanobook inexistente y uno ilegible dan el mismo 404 sin que un módulo copie el texto de otro.
 - No expone rutas propias.
 
 ### Políticas registradas hoy
@@ -67,7 +68,7 @@ authorization/server/
 Este módulo es el mecanismo. Principios: falla cerrado (sin política registrada no se concede nada), `deny` > `challenge` > `allow`, los `attributes` del `Resource` los calcula solo código de servidor del módulo dueño (nunca el cliente), un fallo técnico nunca equivale a conceder y `accessErrorResponse` nunca filtra la causa. Los `deny(not-found)` de nanobooks privados evitan revelar su existencia.
 
 ## Pruebas
-Junto al código que verifican: `server/domain/types.test.ts`, `server/application/createAuthorizer.test.ts`, `server/infrastructure/http.test.ts`. Ejecutar: `npx vitest run src/authorization`. Cubren las fábricas de `Subject`, la combinación de decisiones (fail-closed, normalización), el registro de políticas y las respuestas HTTP. Las políticas concretas se prueban en sus módulos.
+Junto al código que verifican: `server/domain/types.test.ts`, `server/application/createAuthorizer.test.ts`, `server/infrastructure/http.test.ts`. Ejecutar: `npx vitest run src/authorization`. Cubren las fábricas de `Subject`, la combinación de decisiones (fail-closed, normalización), el registro de políticas, la memoización por `Subject` y las respuestas HTTP. Las políticas concretas se prueban en sus módulos.
 
 ## Decisiones y límites conocidos
 - Límite conocido: el único tipo de `challenge` soportado es `password`; añadir otro exige ampliar `Decision`, `combine` y `accessErrorResponse`.

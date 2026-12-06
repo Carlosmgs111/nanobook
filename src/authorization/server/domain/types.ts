@@ -1,4 +1,10 @@
-/** Quién pide el acceso. La sesión se resuelve de forma perezosa: solo si una política la necesita. */
+/**
+ * Quién pide el acceso. La sesión se resuelve de forma perezosa: solo si una política la necesita.
+ *
+ * Regla: un `Subject` vive una sola petición. El autorizador memoiza sus decisiones por `Subject`,
+ * así que guardarlo entre peticiones (p. ej. uno por sesión de agente) entregaría decisiones
+ * obsoletas. Créalo por petición (`viewerFor`) o en cada `execute` de un caso de uso.
+ */
 export type Subject = {
   userId(): Promise<string | undefined>;
   /** Credencial presentada para un recurso concreto (p. ej. token de desbloqueo de un documento). */

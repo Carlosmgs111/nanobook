@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { AccessCheckFailedError, AccessDeniedError } from "../domain/errors";
 import { Subject, type AccessRequest, type Decision, type Policy } from "../domain/types";
@@ -189,5 +189,111 @@ describe("createAuthorizer · require", () => {
 
     expect(result.isSuccess).toBe(false);
     expect(result.getError()).toBeInstanceOf(AccessCheckFailedError);
+  });
+});
+
+describe("createAuthorizer · memoización por Subject", () => {
+  const counting = (decision: Decision = allow) => {
+    const evaluate = vi.fn(async () => decision);
+    return { evaluate, policy: { appliesTo: ["thing"], evaluate } satisfies Policy };
+  };
+
+  it("evalúa una sola vez la misma pregunta del mismo Subject, también en paralelo", async () => {
+    const { evaluate, policy: counted } = counting();
+    const authorizer = createAuthorizer([counted]);
+    const subject = Subject.of("u-1");
+
+    await Promise.all([authorizer.authorize(request({ subject })), authorizer.authorize(request({ subject }))]);
+    await authorizer.require(request({ subject }));
+
+    expect(evaluate).toHaveBeenCalledTimes(1);
+  });
+
+  it("vuelve a evaluar con otro Subject, otra acción, otro recurso u otros atributos", async () => {
+    const { evaluate, policy: counted } = counting();
+    const authorizer = createAuthorizer([counted]);
+    const subject = Subject.of("u-1");
+
+    await authorizer.authorize(request({ subject }));
+    await authorizer.authorize(request({ subject: Subject.of("u-1") }));
+    await authorizer.authorize(request({ subject, action: "write" }));
+    await authorizer.authorize(request({ subject, resource: { type: "thing", id: "t-2" } }));
+    await authorizer.authorize(request({ subject, resource: { type: "thing", id: "t-1", nanobookId: "b" } }));
+    await authorizer.authorize(request({ subject, resource: { type: "thing", id: "t-1", attributes: { secured: true } } }));
+
+    expect(evaluate).toHaveBeenCalledTimes(6);
+  });
+
+  it("identifica los atributos sin depender del orden de sus claves", async () => {
+    const { evaluate, policy: counted } = counting();
+    const authorizer = createAuthorizer([counted]);
+    const subject = Subject.of("u-1");
+    const resource = (attributes: Record<string, unknown>) => ({ type: "thing", id: "t-1", attributes });
+
+    await authorizer.authorize(request({ subject, resource: resource({ a: 1, b: 2 }) }));
+    await authorizer.authorize(request({ subject, resource: resource({ b: 2, a: 1 }) }));
+
+    expect(evaluate).toHaveBeenCalledTimes(1);
+  });
+
+  it("evalúa sin memoizar cuando los atributos no se pueden serializar", async () => {
+    const { evaluate, policy: counted } = counting();
+    const authorizer = createAuthorizer([counted]);
+    const subject = Subject.of("u-1");
+    const attributes = { big: 1n };
+
+    await authorizer.authorize(request({ subject, resource: { type: "thing", id: "t-1", attributes } }));
+    await authorizer.authorize(request({ subject, resource: { type: "thing", id: "t-1", attributes } }));
+
+    expect(evaluate).toHaveBeenCalledTimes(2);
+  });
+
+  it("entrega una copia memoizada: mutarla no afecta a la siguiente llamada", async () => {
+    const authorizer = createAuthorizer([]);
+    const subject = Subject.of("u-1");
+
+    const first = await authorizer.authorize(request({ subject }));
+    (first as { effect: string }).effect = "allow";
+
+    expect(await authorizer.authorize(request({ subject }))).toEqual(deny("forbidden"));
+  });
+
+  it("no memoiza un fallo técnico: la siguiente llamada vuelve a evaluar", async () => {
+    const evaluate = vi.fn<() => Promise<Decision>>()
+      .mockRejectedValueOnce(new Error("db caída"))
+      .mockResolvedValue(allow);
+    const authorizer = createAuthorizer([{ appliesTo: ["thing"], evaluate }]);
+    const subject = Subject.of("u-1");
+
+    await expect(authorizer.authorize(request({ subject }))).rejects.toBeInstanceOf(AccessCheckFailedError);
+    expect(await authorizer.authorize(request({ subject }))).toEqual(allow);
+    expect(evaluate).toHaveBeenCalledTimes(2);
+  });
+
+  it("descarta lo memoizado al registrar una política", async () => {
+    const authorizer = createAuthorizer([policy(allow)]);
+    const subject = Subject.of("u-1");
+
+    expect(await authorizer.authorize(request({ subject }))).toEqual(allow);
+    authorizer.register(policy(deny("forbidden")));
+
+    expect(await authorizer.authorize(request({ subject }))).toEqual(deny("forbidden"));
+  });
+
+  it("memoiza también las consultas que una política hace con authorize", async () => {
+    const writes = vi.fn(async (req: AccessRequest) => (req.action === "write" ? allow : abstain));
+    const readers: Policy = {
+      appliesTo: ["thing"],
+      evaluate: async (req, authorize) =>
+        req.action === "read" && (await authorize({ ...req, action: "write" })).effect === "allow" ? allow : abstain,
+    };
+    const authorizer = createAuthorizer([{ appliesTo: ["thing"], evaluate: writes }, readers]);
+    const subject = Subject.of("u-1");
+
+    await authorizer.authorize(request({ subject }));
+    await authorizer.authorize(request({ subject, action: "write" }));
+
+    // read (1) + write anidado (1); el write directo reutiliza el anidado.
+    expect(writes).toHaveBeenCalledTimes(2);
   });
 });
