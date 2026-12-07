@@ -15,6 +15,8 @@ interface Props {
   canonicalHref?: string;
   theme?: AppliedTheme;
   session?: AuthenticatedUser | null;
+  /** Lo que la página sabe de la ruta, para las piezas de las regiones; el layout no lo lee. */
+  context?: unknown;
 }
 
 const {
@@ -23,6 +25,7 @@ const {
   loginHref = "/login",
   canonicalHref,
   theme: suppliedTheme,
+  context,
 } = Astro.props;
 const app = await getApp();
 const hasSuppliedSession = Object.hasOwn(Astro.props, "session");
@@ -56,6 +59,7 @@ const { theme, colorModePreference } = pageTheme;
     loginHref={loginHref}
     userName={session?.name}
     signedIn={Boolean(session)}
+    context={context}
   >
     <slot />
   </LayoutShell>

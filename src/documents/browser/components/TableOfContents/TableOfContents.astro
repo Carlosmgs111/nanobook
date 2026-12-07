@@ -1,13 +1,17 @@
 ---
 import TocIndicator from "./TocIndicator.astro";
 import TocNav from "./TocNav.astro";
-import { documentOutline } from "../../ui/documentOutline";
+import type { DocumentPageContext } from "../../../server";
 
-// Ocupa la región `right-side` del layout: no recibe props. Lee los títulos que publicó la página del
-// documento en esta misma petición; sin ellos (otras páginas o un documento protegido) no se dibuja.
+interface Props {
+  context?: DocumentPageContext;
+}
+
+// Ocupa la región `right-side` del layout: su único prop es el contexto de la página de documents, que
+// trae los títulos; sin ellos (otras páginas o un documento protegido) no se dibuja.
 // En vista angosta el layout la muestra en un panel y la lista lo llena; el modo compacto es solo de la
 // columna en vistas anchas.
-const headings = [...documentOutline(Astro.request)];
+const headings = [...(Astro.props.context?.headings ?? [])];
 
 const tocRootId = "toc-root";
 const tocNavId = "toc-nav";

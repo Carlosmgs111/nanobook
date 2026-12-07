@@ -1,11 +1,18 @@
 ---
 import DocumentIndex from "./DocumentIndex.astro"
 import { resolveNavigation } from "../../ui/resolveNavigation";
+import type { DocumentPageContext } from "../../../../documents/server";
+
+interface Props {
+  /** El cuerpo del documento reenvía a sus bloques el contexto de la página. */
+  context?: DocumentPageContext;
+}
 
 // Lista los hijos inmediatos del índice de la ruta. El encabezado y las acciones (editar, crear en la
 // sección) son del documento: los pinta la página de documents.
-const slug = Astro.params.slug || "index";
-const navigationService = (await resolveNavigation(Astro.request, Astro.params))?.service;
+const { context } = Astro.props;
+const slug = context?.documentPath ?? "index";
+const navigationService = (await resolveNavigation(Astro.request, context))?.service;
 
 const sortedEntries = (navigationService?.getImmediateChildren(slug) ?? [])
   .filter((page) => !page.metadata.draft)

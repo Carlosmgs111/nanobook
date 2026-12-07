@@ -44,13 +44,15 @@ describe("navigation shell", () => {
     // Las acciones son del documento: la página las pinta; el índice de navigation solo lista los hijos.
     expect(page).toContain('label="Nuevo en esta sección"');
     expect(index).not.toContain("DocumentActionLink");
-    expect(index).not.toContain("Astro.props");
+    // El índice recibe del cuerpo del documento el contexto de la página, no identidades sueltas.
+    expect(index).toContain("resolveNavigation(Astro.request, context)");
+    expect(page).toContain("context={context}");
     // La página no conoce a navigation: el índice lista sus documentos con el bloque `index-list` de su cuerpo.
     expect(page).not.toContain("navigation/");
     expect(editor).toContain('label="Volver al documento"');
   });
 
-  it("lets navigation resolve itself from the request: pages and layouts pass no identities", () => {
+  it("hands pieces the opaque page context: pages and layouts pass no identities", () => {
     const layouts = ["src/layouts/Layout.astro", "src/layouts/components/LayoutShell.astro", "src/layouts/components/Header.astro"];
     const pages = ["DocumentPage", "EditPage", "NewPage", "PreviewPage"].map(
       (name) => `src/documents/browser/ui/pages/${name}.astro`,
@@ -64,24 +66,27 @@ describe("navigation shell", () => {
     }
     // Los layouts reservan regiones; navigation las ocupa al componerse y los layouts no la importan.
     // Los laterales y sus disparadores en vista angosta son del layout.
-    expect(read("src/layouts/components/LayoutShell.astro")).toContain('<SidePanel side="left" />');
-    expect(read("src/layouts/components/LayoutShell.astro")).toContain('<SidePanel side="right" />');
-    expect(read("src/layouts/components/SidePanel.astro")).toContain("<LayoutRegion name={region} />");
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain('<SidePanel side="left" context={context} />');
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain('<SidePanel side="right" context={context} />');
+    expect(read("src/layouts/components/SidePanel.astro")).toContain("<LayoutRegion name={region} context={context} />");
     expect(read("src/layouts/components/Header.astro")).toContain('<SidePanelToggle side="left" />');
     expect(read("src/layouts/components/Header.astro")).toContain('<SidePanelToggle side="right" />');
-    expect(read("src/layouts/components/Header.astro")).toContain('<LayoutRegion name="header-bottom" />');
+    expect(read("src/layouts/components/Header.astro")).toContain('<LayoutRegion name="header-bottom" context={context} />');
     // La tabla de contenidos es una pieza de documents en el lateral derecho: los layouts no conocen sus títulos.
     // El pie y el fondo también son regiones: la línea del proyecto y el patrón del tema son lo único fijo.
-    expect(read("src/layouts/components/Footer.astro")).toContain('<LayoutRegion name="footer" />');
+    expect(read("src/layouts/components/Footer.astro")).toContain('<LayoutRegion name="footer" context={context} />');
     expect(read("src/layouts/components/Footer.astro")).not.toContain("Rendered with");
-    expect(read("src/layouts/components/Background.astro")).toContain('<LayoutRegion name="background" />');
-    expect(read("src/layouts/components/LayoutShell.astro")).toContain("<Background />");
-    for (const path of layouts) {
-      expect(read(path), path).not.toMatch(/headings|hideToc|documents\//);
+    expect(read("src/layouts/components/Background.astro")).toContain('<LayoutRegion name="background" context={context} />');
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain("<Background context={context} />");
+    // El layout reenvía el contexto sin leerlo: cada pieza lo recibe como su único prop.
+    expect(read("src/layouts/components/LayoutRegion.astro")).toContain("<Piece context={context} />");
+    for (const path of pages) expect(read(path), path).toMatch(/const context: DocumentPageContext = \{\n  nanobookSlug: nanobook\.getSlug\(\),/);
+    for (const path of [...layouts, "src/layouts/components/LayoutRegion.astro"]) {
+      expect(read(path), path).not.toMatch(/headings|hideToc|documents\/|context\./);
     }
     for (const path of layouts) expect(read(path), path).not.toContain("navigation/");
     expect(read("src/navigation/browser/ui/resolveNavigation.ts")).toContain(
-      "app.navigationModule?.resolve(request, params.nanobookSlug) ?? null",
+      "app.navigationModule?.resolve(request, context.nanobookSlug) ?? null",
     );
   });
 

@@ -1,11 +1,17 @@
 ---
 import LayoutRegion from "./LayoutRegion.astro";
 
+interface Props {
+  context?: unknown;
+}
+
+const { context } = Astro.props;
+
 // El fondo, detrás de todo. Si un módulo ocupa la región `background`, su pieza reemplaza el patrón del
 // tema; el layout la envuelve sin eventos de puntero ni lectura accesible, así que solo decora.
 ---
 
-<div class="grid-overlay layout-background" aria-hidden="true"><LayoutRegion name="background" /></div>
+<div class="grid-overlay layout-background" aria-hidden="true"><LayoutRegion name="background" context={context} /></div>
 
 <style>
   :global(.layout-background:has(> :not(script, style))) { background-image: none; }

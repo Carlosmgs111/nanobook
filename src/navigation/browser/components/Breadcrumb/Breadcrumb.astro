@@ -1,10 +1,16 @@
 ---
 import { resolveNavigation } from "../../ui/resolveNavigation";
+import type { DocumentPageContext } from "../../../../documents/server";
 
-// Ocupa una región del layout: no recibe props. El layout coloca y da estilo a la franja que la contiene.
-const navigation = await resolveNavigation(Astro.request, Astro.params);
+interface Props {
+  context?: DocumentPageContext;
+}
 
-const slug = Astro.params.slug || "index";
+// Ocupa una región del layout: su único prop es el contexto de la página de documents. El layout coloca
+// y da estilo a la franja que la contiene.
+const { context } = Astro.props;
+const navigation = await resolveNavigation(Astro.request, context);
+const slug = context?.documentPath ?? "index";
 
 export interface Crumb {
   id: string;

@@ -1,4 +1,5 @@
 ---
+import type { DocumentPageContext } from "../../../server";
 import Layout from "../../../../layouts/Layout.astro";
 import { getApp } from "../../../../application/server/Application";
 import type { Nanobook } from "../../../../nanobooks/server/domain/Nanobook";
@@ -34,11 +35,18 @@ const { entry } = rendered;
 const documentId = entry.documentId;
 const baseHref = `/n/${nanobook.getSlug()}`;
 const viewHref = slug === "index" ? baseHref : `${baseHref}/${slug}/`;
+// Lo que las piezas del layout saben de esta página: el libro y el documento, sin títulos.
+const context: DocumentPageContext = {
+  nanobookSlug: nanobook.getSlug(),
+  documentPath: slug,
+  headings: [],
+};
 ---
 
 <Layout
   session={user}
   theme={theme}
+  context={context}
 >
   <div class="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--theme-border)] pb-6">
     <h1>Vista previa de {entry.title}</h1>

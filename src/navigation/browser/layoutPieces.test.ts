@@ -18,7 +18,7 @@ describe("navigation layout pieces", () => {
     ]);
   });
 
-  it("registers components that exist, take no props and do not open or close the drawer", () => {
+  it("registers components that exist, take only the page context and do not open or close the drawer", () => {
     const regions = createLayoutRegions();
     NavigationLayoutModule.create(regions);
     for (const region of ["header-bottom", "left-side"] as const) {
@@ -26,7 +26,9 @@ describe("navigation layout pieces", () => {
         const path = component.slice(1);
         expect(existsSync(path), path).toBe(true);
         const source = readFileSync(path, "utf8");
-        expect(source, path).not.toContain("Astro.props");
+        expect(source, path).toContain("context?: DocumentPageContext;");
+        expect(source, path).toContain("resolveNavigation(Astro.request, context)");
+        expect(source, path).not.toContain("Astro.params");
         expect(source, path).not.toMatch(/backdrop|isHidden|is-hidden/);
       }
     }

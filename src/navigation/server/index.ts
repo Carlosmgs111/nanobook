@@ -101,7 +101,7 @@ export class NavigationModule {
 
   /**
    * Navegación del libro de la ruta, la única entrada del módulo. Los componentes la piden con la
-   * petición y el slug de la URL (`Astro.params.nanobookSlug`): quién mira y qué libro es los obtiene
+   * petición y el slug del libro (`DocumentPageContext.nanobookSlug`, que arma la página de documents): quién mira y qué libro es los obtiene
    * navigation de sus `NavigationIdentities`.
    *
    * - Sin slug, o si el libro no existe o quien mira no puede leerlo, devuelve `null`.

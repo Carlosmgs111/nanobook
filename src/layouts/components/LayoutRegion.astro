@@ -5,12 +5,15 @@ import { loadLayoutPiece } from "../regions/loadLayoutPiece";
 
 interface Props {
   name: LayoutRegionName;
+  /** Lo que la página sabe de la ruta; opaco aquí, cada pieza lo recibe como su único prop. */
+  context?: unknown;
 }
 
-// Dibuja las piezas que los módulos compuestos registraron en esta región; sin piezas, nada.
-const { name } = Astro.props;
+// Dibuja las piezas que los módulos compuestos registraron en esta región, pasándole a cada una el
+// contexto de la página; sin piezas, nada.
+const { name, context } = Astro.props;
 const app = await getApp();
 const pieces = await Promise.all(app.layoutRegions.componentsFor(name).map(loadLayoutPiece));
 ---
 
-{pieces.map((Piece) => <Piece />)}
+{pieces.map((Piece) => <Piece context={context} />)}

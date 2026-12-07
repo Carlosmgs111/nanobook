@@ -1,16 +1,18 @@
 import { getApp } from "../../../application/server/Application";
 import type { ResolvedNavigation } from "../../server";
+import type { DocumentPageContext } from "../../../documents/server";
 
 /**
- * Para los componentes de navigation (en su frontmatter, en el servidor): piden la navegación de la
- * ruta con lo que ya trae la petición. El módulo identifica el libro y a quien mira, la construye una
- * vez por petición y nunca falla; `null` fuera de un libro, si quien mira no puede leerlo o si la
- * aplicación no compone navigation.
+ * Para los componentes de navigation (en su frontmatter, en el servidor): piden la navegación del libro
+ * que nombra el contexto de la página de documents. El módulo identifica a quien mira con la petición,
+ * la construye una vez por petición y nunca falla; `null` sin contexto (fuera de una página de
+ * documents), si quien mira no puede leer el libro o si la aplicación no compone navigation.
  */
 export async function resolveNavigation(
   request: Request,
-  params: Record<string, string | undefined>,
+  context: DocumentPageContext | undefined,
 ): Promise<ResolvedNavigation | null> {
+  if (!context) return null;
   const app = await getApp();
-  return app.navigationModule?.resolve(request, params.nanobookSlug) ?? null;
+  return app.navigationModule?.resolve(request, context.nanobookSlug) ?? null;
 }

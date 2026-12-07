@@ -1,4 +1,5 @@
 ---
+import type { DocumentPageContext } from "../../../server";
 import Layout from "../../../../layouts/Layout.astro";
 import NewDocumentPageController from "./NewDocumentPageController.astro";
 import { getApp } from "../../../../application/server/Application";
@@ -38,6 +39,12 @@ const { rendered } = renderedPage;
 const { entry } = rendered;
 const basePath = slug === "index" ? "" : `${slug}/`;
 const baseHref = `/n/${nanobook.getSlug()}`;
+// Lo que las piezas del layout saben de esta página: el libro y el documento, sin títulos.
+const context: DocumentPageContext = {
+  nanobookSlug: nanobook.getSlug(),
+  documentPath: slug,
+  headings: [],
+};
 ---
 
 <Layout
@@ -45,6 +52,7 @@ const baseHref = `/n/${nanobook.getSlug()}`;
   title={`Nuevo documento en ${entry.title}`}
   description="Crear un nuevo documento"
   theme={theme}
+  context={context}
 >
   <div class="mb-10 border-b border-[var(--theme-border)] pb-8">
     <span class="tech-label mb-3 block">Nuevo documento</span>

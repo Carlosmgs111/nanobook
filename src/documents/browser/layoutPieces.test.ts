@@ -4,7 +4,7 @@ import { createLayoutRegions } from "../../layouts/regions";
 import { DocumentsLayoutModule } from "./layoutPieces";
 
 describe("documents layout pieces", () => {
-  it("places the table of contents on the right side, with no props from the layout", () => {
+  it("places the table of contents on the right side, fed by the page context", () => {
     const regions = createLayoutRegions();
     DocumentsLayoutModule.create(regions);
 
@@ -12,7 +12,7 @@ describe("documents layout pieces", () => {
     expect(toc).toBe("/src/documents/browser/components/TableOfContents/TableOfContents.astro");
     const source = readFileSync(toc.slice(1), "utf8");
     expect(existsSync(toc.slice(1))).toBe(true);
-    expect(source).not.toContain("Astro.props");
-    expect(source).toContain("documentOutline(Astro.request)");
+    expect(source).toContain("context?: DocumentPageContext;");
+    expect(source).toContain("Astro.props.context?.headings ?? []");
   });
 });

@@ -2,13 +2,19 @@
 import SidebarHeader from "./SidebarHeader.astro";
 import SidebarList from "./SidebarList.astro";
 import { resolveNavigation } from "../../ui/resolveNavigation";
+import type { DocumentPageContext } from "../../../../documents/server";
 
-const slug = Astro.params.slug || "index";
+interface Props {
+  context?: DocumentPageContext;
+}
 
-// Fuera de un libro (páginas del proyecto), o si quien mira no puede leerlo, no hay navegación y no se
+const { context } = Astro.props;
+const slug = context?.documentPath ?? "index";
+
+// Sin contexto de documents (páginas del proyecto), o si quien mira no puede leerlo, no hay navegación y no se
 // dibuja nada: el lateral del layout queda vacío y su disparador no aparece. Desplegarlo en vista angosta
 // es del layout; aquí solo está el contenido, que llena el panel.
-const resolved = await resolveNavigation(Astro.request, Astro.params);
+const resolved = await resolveNavigation(Astro.request, context);
 const navigation = resolved?.service;
 const entries = navigation?.getSidebarEntries(slug) ?? [];
 const parentEntry = navigation?.getParentEntry(slug) ?? null;

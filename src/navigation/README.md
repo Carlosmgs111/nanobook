@@ -30,10 +30,10 @@ navigation/
     index.ts                          # NavigationBlocksModule (bloque index-list) y NavigationLayoutModule (regiones del layout)
     blocks.ts                         # indexListBlock
     layoutPieces.ts                   # header-bottom: Breadcrumb · left-side: SidebarNav
-    ui/resolveNavigation.ts           # lo usan los componentes en su frontmatter: getApp().navigationModule.resolve(Astro.request, Astro.params.nanobookSlug)
-    components/Breadcrumb/            # Breadcrumb.astro (sin props; el layout coloca la franja)
-    components/SidebarNav/            # SidebarNav (sin props; no se dibuja fuera de un libro), SidebarList, SidebarHeader, SidebarModeToggle (modo contraído), ToolTip
-    components/IndexList/             # IndexList.astro (bloque, sin props), DocumentIndex.astro
+    ui/resolveNavigation.ts           # lo usan los componentes en su frontmatter: getApp().navigationModule?.resolve(Astro.request, context.nanobookSlug)
+    components/Breadcrumb/            # Breadcrumb.astro (prop `context`; el layout coloca la franja)
+    components/SidebarNav/            # SidebarNav (prop `context`; no se dibuja sin él), SidebarList, SidebarHeader, SidebarModeToggle (modo contraído), ToolTip
+    components/IndexList/             # IndexList.astro (bloque; recibe `context` del cuerpo del documento), DocumentIndex.astro
 ```
 
 - **Domain:** solo tipos. `NavigationNode` separa identidad estable (`id`) de ruta pública mutable (`path`).
@@ -52,7 +52,7 @@ navigation/
 ```
 ````
 
-- Cada componente (`SidebarNav`, `Breadcrumb`, `IndexList`) llama a `resolveNavigation(Astro.request, Astro.params)`; los tres reciben la misma navegación (`{ book, service }` o `null`) y documents, nanobooks y la sesión se consultan una vez por página. Sin libro en la URL (páginas del proyecto) o si quien mira no puede leerlo, no hay navegación y ni `SidebarNav` ni `Breadcrumb` se dibujan (sin `SidebarNav`, el layout tampoco muestra el disparador del lateral). `DocumentIndex` y `SidebarList` reciben el servicio de su componente padre.
+- Cada componente (`SidebarNav`, `Breadcrumb`, `IndexList`) recibe el `DocumentPageContext` de documents como prop `context` (los dos primeros desde las regiones del layout; `IndexList`, desde el cuerpo del documento, que lo reenvía a sus bloques) y llama a `resolveNavigation(Astro.request, context)`; los tres reciben la misma navegación (`{ book, service }` o `null`) y documents, nanobooks y la sesión se consultan una vez por página. Toman el documento de `context.documentPath`. Sin contexto (páginas del proyecto) o si quien mira no puede leer el libro, no hay navegación y ni `SidebarNav` ni `Breadcrumb` se dibujan (sin `SidebarNav`, el layout tampoco muestra el disparador del lateral). `DocumentIndex` y `SidebarList` reciben el servicio de su componente padre.
 - Rutas HTTP propias: ninguna; la navegación se resuelve en SSR dentro de las páginas.
 
 ## Dependencias
