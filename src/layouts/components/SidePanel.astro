@@ -70,7 +70,7 @@ const label = (await getApp()).layoutRegions.labelFor(region) ?? "panel lateral"
   .side-panel-backdrop,
   .side-panel-close { display: none; }
 
-  @variant max-md {
+  @media (width < theme(--breakpoint-md)) {
     .side-panel {
       position: fixed;
       top: 0;
@@ -100,7 +100,7 @@ const label = (await getApp()).layoutRegions.labelFor(region) ?? "panel lateral"
     [data-side-panel="right"] .side-panel-close { right: calc(min(80vw, 20rem) + 0.75rem); }
   }
 
-  @variant md {
+  @media (width >= theme(--breakpoint-md)) {
     .side-panel { display: contents; }
   }
 </style>

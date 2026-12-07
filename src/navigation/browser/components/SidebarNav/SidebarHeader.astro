@@ -90,7 +90,7 @@ const { parentEntry, toggleId, book } = Astro.props;
     pointer-events: all;
   }
 
-  @variant md {
+  @media (width >= theme(--breakpoint-md)) {
     :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-header {
       flex-direction: column-reverse;
       align-items: center;

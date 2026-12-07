@@ -84,7 +84,7 @@ const display = Boolean(resolved);
     min-height: 0;
   }
 
-  @variant max-md {
+  @media (width < theme(--breakpoint-md)) {
     .sidebar-scroll {
       scrollbar-width: none;
       -ms-overflow-style: none;
@@ -94,7 +94,7 @@ const display = Boolean(resolved);
     }
   }
 
-  @variant md {
+  @media (width >= theme(--breakpoint-md)) {
     .sidebar-root {
       position: sticky;
       z-index: 40;

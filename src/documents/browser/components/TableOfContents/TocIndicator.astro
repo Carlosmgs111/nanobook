@@ -97,7 +97,7 @@ const indicatorId = `${tocRootId}-indicator`;
   }
 
   /* El indicador es del modo compacto, que solo existe en la columna de vistas anchas. */
-  @variant md {
+  @media (width >= theme(--breakpoint-md)) {
     :global(#toc-root[data-toc-mode="compact"]) .toc-indicator {
       display: block;
     }

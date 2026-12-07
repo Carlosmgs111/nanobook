@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OfficialThemeCatalog } from "../../../shared/OfficialThemeCatalog";
 import { InMemoryThemeRepository } from "../../../server/infraestructure/repository/InMemoryThemeRepository";
@@ -98,6 +98,17 @@ describe("official theme styles", () => {
         expect(css).toContain(`--theme-${mode}-${token}:`);
       }
     }
+  });
+
+  it("writes width cuts in component styles as @media over the theme breakpoint, never @variant", () => {
+    // Astro no entra en `@variant` al dar ámbito: deja `:global(...)` literal y el navegador descarta la regla.
+    const astroFiles = (readdirSync("src", { recursive: true }) as string[])
+      .filter((path) => path.endsWith(".astro"))
+      .map((path) => `src/${path.replaceAll("\\", "/")}`);
+    for (const path of astroFiles) {
+      expect(read(path), path).not.toMatch(/@variant\s/);
+    }
+    expect(read("src/layouts/components/SidePanelToggle.astro")).toContain("@media (width < theme(--breakpoint-md))");
   });
 
   it("applies resolved theme attributes and variables in both layouts", () => {

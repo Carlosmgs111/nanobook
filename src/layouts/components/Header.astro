@@ -111,12 +111,12 @@ const { loginHref, userName, signedIn, context } = Astro.props;
   /* Sin piezas en la región (fuera de un libro o sin navigation) la franja no ocupa sitio, salvo que en
      vista angosta haga falta para el disparador del lateral derecho. */
   :global(.book-breadcrumb:not(:has(> :not(.side-panel-toggle)))) { display: none; }
-  @variant max-md {
+  @media (width < theme(--breakpoint-md)) {
     :global(body:has(#right-side > :not(script, style))) .book-breadcrumb { display: flex; }
   }
   .account-menu > .menu-trigger { max-width: 8rem; }
   .project-menu .menu-panel { left: 0; right: auto; }
-  @variant md {
+  @media (width >= theme(--breakpoint-md)) {
     .brand-link, .view-menu, .account-menu, .book-breadcrumb { grid-column: auto; grid-row: auto; }
     .header-actions { display: flex; }
     .account-menu > .menu-trigger { max-width: 9rem; }
