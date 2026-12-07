@@ -5,14 +5,21 @@
  * El contrato es la petición: una pieza no recibe props. Lee `Astro.request` y `Astro.params` y decide
  * si se dibuja (por ejemplo, la navegación no se dibuja fuera de un libro).
  *
- * - `header-bottom`: franja de ancho completo bajo la cabecera; se oculta si queda vacía.
+ * - `header-bottom`: franja de ancho completo bajo la cabecera; se oculta si queda vacía. Admite varias
+ *   piezas, en línea.
  * - `left-side` / `right-side`: laterales. Columna en vistas anchas; en las angostas, panel que despliega
  *   el layout desde su lado, con su propio disparador (el izquierdo en la cabecera, el derecho al final de
- *   la franja `header-bottom`). La pieza solo aporta el contenido y llena el panel.
+ *   la franja `header-bottom`). La pieza solo aporta el contenido y llena el panel, por eso admiten una sola.
  */
-export const LAYOUT_REGIONS = ["header-bottom", "left-side", "right-side"] as const;
+export const LAYOUT_REGION_CARDINALITY = {
+  "header-bottom": "many",
+  "left-side": "one",
+  "right-side": "one",
+} as const satisfies Record<string, "one" | "many">;
 
-export type LayoutRegionName = (typeof LAYOUT_REGIONS)[number];
+export type LayoutRegionName = keyof typeof LAYOUT_REGION_CARDINALITY;
+
+export const LAYOUT_REGIONS = Object.keys(LAYOUT_REGION_CARDINALITY) as readonly LayoutRegionName[];
 
 export interface LayoutPiece {
   region: LayoutRegionName;
@@ -45,6 +52,11 @@ export function createLayoutRegions(): LayoutRegions {
         const registered = regions.get(region) ?? [];
         if (registered.some((other) => other.component === component)) {
           throw new Error(`Pieza duplicada en "${region}": ${component}`);
+        }
+        if (LAYOUT_REGION_CARDINALITY[region] === "one" && registered.length > 0) {
+          throw new Error(
+            `La región "${region}" admite una sola pieza y ya la ocupa ${registered[0].component}: ${component}`,
+          );
         }
         regions.set(region, [...registered, piece]);
       }
