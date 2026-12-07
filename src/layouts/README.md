@@ -7,6 +7,7 @@
 ## Qué hace
 - `Layout.astro`: documento completo para páginas autenticadas y de lectura. Obtiene la sesión (o usa la que recibe vía prop `session`), resuelve y compila el tema, lee la cookie `nanobook-color-mode`, y escribe `<html data-theme data-theme-key data-color-mode>`, `<style data-nanobook-theme>` y `<meta data-theme-state>`; activa `ClientRouter`.
 - `LandingLayout.astro`: documento para la landing pública; mismo mecanismo de tema, sin shell. Usa `monocromo` salvo `?theme=nanobook`.
+- `theme/resolvePageTheme.ts` y `theme/ThemeHead.astro`: lo que ambos documentos comparten del tema. `resolvePageTheme` toma el tema que trae la ruta (o resuelve el oficial indicado), lo compila y lee el modo de color de la cookie `nanobook-color-mode`; `ThemeHead` instala en el `<head>` las variables (`<style data-nanobook-theme>`) y el estado (`<meta data-theme-state>`).
 - `components/LayoutShell.astro`: estructura de la página (cabecera, `SidePanel` izquierdo, `main` con prosa, `SidePanel` derecho, footer, `ToastHost`, controladores de cierre de sesión y estado de autenticación) y coordina el ancho de contenido entre `#content-wrapper` y `#header-inner`.
 - `components/Header.astro`: marca, navegación del proyecto (Explorar, Mis nanobooks, Temas), menú «Vista» (modo de color y ancho), menú de cuenta/«Ingresar», migas del nanobook, y cierre de menús con Escape/clic fuera. Los enlaces dependientes de sesión llevan `data-auth-required` / `data-auth-anonymous`.
 - `components/ContentWidthToggle.astro`: botón de ancho constreñido/completo (`localStorage` `content-width-mode`).
@@ -22,6 +23,9 @@
 src/layouts/
   Layout.astro
   LandingLayout.astro
+  theme/
+    resolvePageTheme.ts
+    ThemeHead.astro
   components/
     LayoutShell.astro
     Header.astro
@@ -70,4 +74,4 @@ Props de `Layout`: `title`, `description`, `loginHref` (`/login`), `canonicalHre
 `npx vitest run src/layouts` (`Header.test.ts`: contenido de Layout/LayoutShell/Header, enlaces del encabezado y reutilización de la sesión suministrada). `themeStyles.test.ts` de `theme` también lee `LandingLayout.astro`.
 
 ## Decisiones y límites conocidos
-- Pendientes: `Layout.astro` y `LandingLayout.astro` duplican la lógica de resolver/compilar/instalar tema y el bloque `<head>` del tema; la documentación del layout existe duplicada en `layout/` e `interfaz/layout/` con contenido distinto.
+- Pendientes: la documentación del layout existe duplicada en `layout/` e `interfaz/layout/` con contenido distinto.

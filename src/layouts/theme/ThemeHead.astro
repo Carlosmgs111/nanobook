@@ -1,0 +1,17 @@
+---
+import type { PageTheme } from "./resolvePageTheme";
+
+type Props = PageTheme;
+
+// Instala el tema en el <head>: sus variables CSS y el estado que leen los controles del navegador.
+const { theme, installation, colorModePreference } = Astro.props;
+---
+
+<style data-nanobook-theme is:inline set:html={installation.cssText}></style>
+<meta
+  data-theme-state
+  data-theme={theme.baseId}
+  data-theme-key={theme.key}
+  data-color-mode={colorModePreference}
+  data-theme-variables={JSON.stringify(installation.variables)}
+/>
