@@ -5,7 +5,9 @@ import { resolveNavigation } from "../../ui/resolveNavigation";
 
 const slug = Astro.params.slug || "index";
 
-// Fuera de un libro (páginas del proyecto), o si quien mira no puede leerlo, no hay navegación.
+// Fuera de un libro (páginas del proyecto), o si quien mira no puede leerlo, no hay navegación y no se
+// dibuja nada: el lateral del layout queda vacío y su disparador no aparece. Desplegarlo en vista angosta
+// es del layout; aquí solo está el contenido, que llena el panel.
 const resolved = await resolveNavigation(Astro.request, Astro.params);
 const navigation = resolved?.service;
 const entries = navigation?.getSidebarEntries(slug) ?? [];
@@ -20,52 +22,23 @@ const toggleId = "sidebar-mode-toggle";
 const display = Boolean(resolved);
 ---
 
-<div
-  id="sidebar-backdrop"
-  class="sidebar-backdrop"
-  data-is-hidden="true"
-  aria-hidden="true"
->
-</div>
-
+{display && navigation && (
 <aside
   id="sidebar"
   class="sidebar-root"
   data-sidebar-mode="expanded"
-  data-is-hidden="true"
-  data-display={display}
 >
   <SidebarHeader toggleId={toggleId} parentEntry={parentEntry} book={bookLink} />
-  {navigation && (
-    <SidebarList
-      entries={sortedEntries}
-      navigationService={navigation}
-    />
-  )}
+  <SidebarList
+    entries={sortedEntries}
+    navigationService={navigation}
+  />
 </aside>
+)}
 
 <style>
-  .sidebar-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    background-color: var(--theme-navigation-sidebar-backdrop);
-    display: none;
-  }
-
-  .sidebar-backdrop[data-is-hidden="false"] {
-    display: block;
-  }
-
-  .sidebar-root[data-display="false"] {
-    display: none;
-  }
-
   .sidebar-root {
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 60;
+    position: relative;
     border-right-width: 1px;
     border-color: var(--theme-navigation-sidebar-border);
     background-color: var(--theme-navigation-sidebar-bg);
@@ -74,9 +47,9 @@ const display = Boolean(resolved);
     padding: 1.5rem;
     transition-property: width, padding;
     transition-duration: 200ms;
-    display: none;
-    transform: translateX(-100%);
-    width: min(80vw, 20rem);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
     overflow: hidden;
     height: 100%;
   }
@@ -96,12 +69,6 @@ const display = Boolean(resolved);
     z-index: 2;
   }
 
-  .sidebar-root[data-is-hidden="false"] {
-    display: flex;
-    flex-direction: column;
-    transform: translateX(0);
-  }
-
   .sidebar-scroll {
     overflow-y: auto;
     flex: 1 1 0%;
@@ -119,9 +86,6 @@ const display = Boolean(resolved);
   }
 
   @media (min-width: 768px) {
-    .sidebar-backdrop {
-      display: none;
-    }
     .sidebar-root {
       position: sticky;
       z-index: 40;
@@ -131,7 +95,6 @@ const display = Boolean(resolved);
       height: calc(100vh - 9rem);
       max-height: calc(100vh - 9rem);
       flex-shrink: 0;
-      transform: translateX(0);
       border-width: 1px;
       border-color: var(--theme-navigation-sidebar-border);
       background-color: var(--theme-navigation-sidebar-bg-raised);
@@ -186,17 +149,4 @@ const display = Boolean(resolved);
     restoreSidebar();
     document.addEventListener("astro:after-swap", restoreSidebar);
   })();
-</script>
-
-<script type="module">
-  document.addEventListener("astro:page-load", function () {
-    const sidebar = document.getElementById("sidebar");
-    const backdrop = document.getElementById("sidebar-backdrop");
-    if (!sidebar || !backdrop) return;
-
-    backdrop.addEventListener("click", () => {
-      sidebar.dataset.isHidden = "true";
-      backdrop.dataset.isHidden = "true";
-    });
-  });
 </script>

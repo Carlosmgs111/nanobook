@@ -9,7 +9,7 @@
 - Cachea el grafo por nanobook y por la visibilidad que decidió documents (`full` / `restricted`), en memoria local o en la Runtime Cache de Vercel, y descarta los grafos del nanobook al recibir `DocumentCreated`, `DocumentUpdated` o `DocumentDeleted`.
 - Entrega un `NavigationService` por petición con `getHref`, `getBreadcrumbs`, `getSidebarEntries`, `getParentEntry`, `getImmediateChildren`, `getDocumentIdByPath` y `getInvalidatedIds`.
 - Calcula la invalidación en cascada por el grafo (tipos de arista `parent-child`, `sibling-order`, `internal-link`).
-- Aporta la UI, que se resuelve sola a partir de la petición (el libro de la URL y quien mira) y no se dibuja fuera de un libro: `OpenSidebar`, `Breadcrumb` y `SidebarNav` ocupan regiones del layout (`NavigationLayoutModule`) e `IndexList` es el bloque `index-list` del documento (`NavigationBlocksModule`). Es opcional: solo lo importan las raíces de composición (`Application.ts` y el `worker-entry.ts` de la vista previa; lo vigila `boundary.test.ts`). Sin componerlo, `app.navigationModule` es `null`, `resolveNavigation` devuelve `null`, las regiones quedan vacías y una cerca `index-list` se ve como un bloque de código.
+- Aporta la UI, que se resuelve sola a partir de la petición (el libro de la URL y quien mira) y no se dibuja fuera de un libro: `Breadcrumb` y `SidebarNav` ocupan regiones del layout (`header-bottom` y `left-side`; desplegar el lateral en vista angosta es del layout) (`NavigationLayoutModule`) e `IndexList` es el bloque `index-list` del documento (`NavigationBlocksModule`). Es opcional: solo lo importan las raíces de composición (`Application.ts` y el `worker-entry.ts` de la vista previa; lo vigila `boundary.test.ts`). Sin componerlo, `app.navigationModule` es `null`, `resolveNavigation` devuelve `null`, las regiones quedan vacías y una cerca `index-list` se ve como un bloque de código.
 - NO hace: persistir documentos, decidir acceso ni redactar documentos protegidos (lo hace `documents`; navigation no conoce `secured` más allá de mostrar el candado), renderizar Markdown ni la tabla de contenidos (el TOC vive en `documents/browser/ui/components/TableOfContents/`).
 
 ## Cómo está construido
@@ -29,10 +29,10 @@ navigation/
   browser/
     index.ts                          # NavigationBlocksModule (bloque index-list) y NavigationLayoutModule (regiones del layout)
     blocks.ts                         # indexListBlock
-    layoutPieces.ts                   # header-start: OpenSidebar · header-bottom: Breadcrumb · sidebar: SidebarNav
+    layoutPieces.ts                   # header-bottom: Breadcrumb · left-side: SidebarNav
     ui/resolveNavigation.ts           # lo usan los componentes en su frontmatter: getApp().navigationModule.resolve(Astro.request, Astro.params.nanobookSlug)
     components/Breadcrumb/            # Breadcrumb.astro (sin props; el layout coloca la franja)
-    components/SidebarNav/            # SidebarNav, OpenSidebar (sin props), SidebarList, SidebarHeader, SidebarModeToggle, CloseSidebar, ToolTip
+    components/SidebarNav/            # SidebarNav (sin props; no se dibuja fuera de un libro), SidebarList, SidebarHeader, SidebarModeToggle (modo contraído), ToolTip
     components/IndexList/             # IndexList.astro (bloque, sin props), DocumentIndex.astro
 ```
 
@@ -52,7 +52,7 @@ navigation/
 ```
 ````
 
-- Cada componente (`SidebarNav`, `OpenSidebar`, `Breadcrumb`, `IndexList`) llama a `resolveNavigation(Astro.request, Astro.params)`; los tres reciben la misma navegación (`{ book, service }` o `null`) y documents, nanobooks y la sesión se consultan una vez por página. Sin libro en la URL (páginas del proyecto) o si quien mira no puede leerlo, no hay navegación y ni `SidebarNav`, ni `OpenSidebar`, ni `Breadcrumb` se dibujan. `DocumentIndex` y `SidebarList` reciben el servicio de su componente padre.
+- Cada componente (`SidebarNav`, `Breadcrumb`, `IndexList`) llama a `resolveNavigation(Astro.request, Astro.params)`; los tres reciben la misma navegación (`{ book, service }` o `null`) y documents, nanobooks y la sesión se consultan una vez por página. Sin libro en la URL (páginas del proyecto) o si quien mira no puede leerlo, no hay navegación y ni `SidebarNav` ni `Breadcrumb` se dibujan (sin `SidebarNav`, el layout tampoco muestra el disparador del lateral). `DocumentIndex` y `SidebarList` reciben el servicio de su componente padre.
 - Rutas HTTP propias: ninguna; la navegación se resuelve en SSR dentro de las páginas.
 
 ## Dependencias

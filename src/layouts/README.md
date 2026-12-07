@@ -12,7 +12,8 @@
 - `components/ContentWidthToggle.astro`: botón de ancho constreñido/completo (`localStorage` `content-width-mode`).
 - `components/StateRestoreScripts.astro`: migra `localStorage.theme` a la cookie `nanobook-color-mode`, instala `ThemeNavigationController` y restaura el ancho de contenido tras `astro:after-swap`/`astro:page-load`.
 - `components/Footer.astro`.
-- `components/LayoutRegion.astro` y `regions/`: regiones con nombre (`header-start`, `header-bottom`, `sidebar`) que ocupan los módulos compuestos. `Application` crea el registro (`createLayoutRegions`) y cada módulo registra sus piezas (`{ region, component }`, con la ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`); `LayoutRegion` las carga con `import.meta.glob` y las dibuja sin props. El contrato es la petición: cada pieza lee `Astro.request`/`Astro.params` y decide si se dibuja. Una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`).
+- `components/LayoutRegion.astro` y `regions/`: regiones con nombre (`header-bottom`, `left-side`) que ocupan los módulos compuestos. `Application` crea el registro (`createLayoutRegions`) y cada módulo registra sus piezas (`{ region, component }`, con la ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`); `LayoutRegion` las carga con `import.meta.glob` y las dibuja sin props. El contrato es la petición: cada pieza lee `Astro.request`/`Astro.params` y decide si se dibuja. Una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`).
+- `components/LeftSide.astro` y `components/LeftSideToggle.astro`: el lateral izquierdo es columna en vistas anchas y panel desplegable bajo 768px. El despliegue es del layout: el disparador (en el Header, solo si alguna pieza ocupa `left-side`, con `body:has(#left-side > …)`), el botón de cierre junto al borde del panel, el fondo y Escape; el estado vive en `[data-left-side][data-open]`. La pieza solo aporta el contenido y llena el panel; el modo contraído de la columna sigue siendo de la pieza.
 - NO contiene reglas de negocio, resolución de temas (la hace `theme`), autenticación (la hace `auth`) ni datos de navegación (los obtiene `navigation`).
 
 ## Cómo está construido
@@ -27,6 +28,8 @@ src/layouts/
     ContentWidthToggle.astro
     StateRestoreScripts.astro
     LayoutRegion.astro
+    LeftSide.astro
+    LeftSideToggle.astro
     Header.test.ts
   regions/
     LayoutRegions.ts        # createLayoutRegions, LAYOUT_REGIONS

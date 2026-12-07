@@ -1,5 +1,6 @@
 ---
 import LayoutRegion from "./LayoutRegion.astro";
+import LeftSideToggle from "./LeftSideToggle.astro";
 import ColorModeToggle from "../../theme/browser/ui/components/ColorModeToggle.astro";
 import ContentWidthToggle from "./ContentWidthToggle.astro";
 
@@ -10,12 +11,13 @@ interface Props {
 }
 
 const { loginHref, userName, signedIn } = Astro.props;
-// Las regiones las ocupan los módulos compuestos (p. ej. navigation: botón de la barra lateral y migas).
+// Las regiones las ocupan los módulos compuestos (p. ej. las migas de navigation). El disparador del
+// lateral izquierdo es del layout: aparece en vista angosta si alguna pieza ocupa el lateral.
 ---
 
 <header class="sticky top-0 z-50 border-b border-[var(--theme-border)] bg-[var(--theme-page-bg)]">
   <div id="header-inner" class="header-inner mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:flex md:flex-wrap md:gap-x-5 md:px-6" data-content-mode="constrained">
-    <LayoutRegion name="header-start" />
+    <LeftSideToggle />
     <a href="/" class="brand-link shrink-0 font-semibold tracking-tight text-[var(--theme-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--theme-focus-ring)]" aria-label="Nanobook, volver al inicio"><span class="brand-mark" aria-hidden="true"></span>nanobook</a>
 
     <nav class="hidden items-center gap-4 text-sm md:flex" aria-label="Proyecto">

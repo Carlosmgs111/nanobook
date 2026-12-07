@@ -4,31 +4,30 @@ import { createLayoutRegions } from "../../layouts/regions";
 import { NavigationLayoutModule } from ".";
 
 describe("navigation layout pieces", () => {
-  it("fills the layout regions only when the module is composed", () => {
+  it("fills the layout regions only when the module is composed, and leaves the drawer to the layout", () => {
     const regions = createLayoutRegions();
-    expect(regions.componentsFor("sidebar")).toEqual([]);
+    expect(regions.componentsFor("left-side")).toEqual([]);
 
     NavigationLayoutModule.create(regions);
 
-    expect(regions.componentsFor("header-start")).toEqual([
-      "/src/navigation/browser/components/SidebarNav/OpenSidebar.astro",
-    ]);
     expect(regions.componentsFor("header-bottom")).toEqual([
       "/src/navigation/browser/components/Breadcrumb/Breadcrumb.astro",
     ]);
-    expect(regions.componentsFor("sidebar")).toEqual([
+    expect(regions.componentsFor("left-side")).toEqual([
       "/src/navigation/browser/components/SidebarNav/SidebarNav.astro",
     ]);
   });
 
-  it("registers components that exist and take no props from the layout", () => {
+  it("registers components that exist, take no props and do not open or close the drawer", () => {
     const regions = createLayoutRegions();
     NavigationLayoutModule.create(regions);
-    for (const region of ["header-start", "header-bottom", "sidebar"] as const) {
+    for (const region of ["header-bottom", "left-side"] as const) {
       for (const component of regions.componentsFor(region)) {
         const path = component.slice(1);
         expect(existsSync(path), path).toBe(true);
-        expect(readFileSync(path, "utf8"), path).not.toContain("Astro.props");
+        const source = readFileSync(path, "utf8");
+        expect(source, path).not.toContain("Astro.props");
+        expect(source, path).not.toMatch(/backdrop|isHidden|is-hidden/);
       }
     }
   });

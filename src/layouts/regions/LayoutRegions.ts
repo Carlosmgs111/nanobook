@@ -5,7 +5,12 @@
  * El contrato es la petición: una pieza no recibe props. Lee `Astro.request` y `Astro.params` y decide
  * si se dibuja (por ejemplo, la navegación no se dibuja fuera de un libro).
  */
-export const LAYOUT_REGIONS = ["header-start", "header-bottom", "sidebar"] as const;
+/**
+ * - `header-bottom`: franja de ancho completo bajo la cabecera; se oculta si queda vacía.
+ * - `left-side`: lateral izquierdo. Columna en vistas anchas; en las angostas, panel que despliega el layout
+ *   con su propio disparador. La pieza solo aporta el contenido y llena el panel.
+ */
+export const LAYOUT_REGIONS = ["header-bottom", "left-side"] as const;
 
 export type LayoutRegionName = (typeof LAYOUT_REGIONS)[number];
 

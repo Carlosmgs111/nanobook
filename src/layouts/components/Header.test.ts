@@ -63,8 +63,10 @@ describe("navigation shell", () => {
       }
     }
     // Los layouts reservan regiones; navigation las ocupa al componerse y los layouts no la importan.
-    expect(read("src/layouts/components/LayoutShell.astro")).toContain('<LayoutRegion name="sidebar" />');
-    expect(read("src/layouts/components/Header.astro")).toContain('<LayoutRegion name="header-start" />');
+    // El lateral izquierdo y su disparador en vista angosta son del layout.
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain("<LeftSide />");
+    expect(read("src/layouts/components/LeftSide.astro")).toContain('<LayoutRegion name="left-side" />');
+    expect(read("src/layouts/components/Header.astro")).toContain("<LeftSideToggle />");
     expect(read("src/layouts/components/Header.astro")).toContain('<LayoutRegion name="header-bottom" />');
     for (const path of layouts) expect(read(path), path).not.toContain("navigation/");
     expect(read("src/navigation/browser/ui/resolveNavigation.ts")).toContain(
