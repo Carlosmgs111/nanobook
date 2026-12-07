@@ -10,6 +10,9 @@ const { id } = Astro.props;
 </div>
 
 <style>
+  /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
+  @reference "../../../../shared/styles/global.css";
+
   .tooltip-container {
     position: relative;
     display: flex;
@@ -23,7 +26,7 @@ const { id } = Astro.props;
     min-width: 0;
   }
 
-  @media (min-width: 768px) {
+  @variant md {
     :global(#sidebar[data-sidebar-mode="collapsed"]) .tool-label {
       position: absolute;
       top: 50%;

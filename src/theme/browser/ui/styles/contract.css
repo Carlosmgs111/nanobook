@@ -56,6 +56,9 @@
   --theme-border-medium: color-mix(in srgb, var(--theme-text) 25%, transparent);
   --theme-border-strong: color-mix(in srgb, var(--theme-text) 45%, transparent);
 
+  /* Layout: fondo que oscurece la página tras un panel lateral desplegado */
+  --theme-drawer-backdrop: color-mix(in srgb, var(--theme-text) 60%, transparent);
+
   /* Navigation */
   --theme-navigation-breadcrumb-text: var(--theme-text-muted);
   --theme-navigation-breadcrumb-current: var(--theme-text);
@@ -63,7 +66,6 @@
   --theme-navigation-breadcrumb-hover: var(--theme-accent);
   --theme-navigation-sidebar-bg: var(--theme-page-bg);
   --theme-navigation-sidebar-bg-raised: color-mix(in srgb, var(--theme-page-bg) 94%, var(--theme-text) 6%);
-  --theme-navigation-sidebar-backdrop: color-mix(in srgb, var(--theme-text) 60%, transparent);
   --theme-navigation-sidebar-border: var(--theme-border);
   --theme-navigation-index-card-bg: var(--theme-surface-bg);
   --theme-navigation-index-card-hover: color-mix(in srgb, var(--theme-surface-bg) 92%, var(--theme-accent) 8%);

@@ -90,6 +90,9 @@ const { loginHref, userName, signedIn } = Astro.props;
 </script>
 
 <style>
+  /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
+  @reference "../../shared/styles/global.css";
+
   :global(html) { scroll-padding-top: calc(var(--site-header-height, 6rem) + 1rem); }
   .header-inner { max-width: 72rem; }
   .header-inner[data-content-mode="full"] { max-width: none; }
@@ -107,12 +110,12 @@ const { loginHref, userName, signedIn } = Astro.props;
   /* Sin piezas en la región (fuera de un libro o sin navigation) la franja no ocupa sitio, salvo que en
      vista angosta haga falta para el disparador del lateral derecho. */
   :global(.book-breadcrumb:not(:has(> :not(.side-panel-toggle)))) { display: none; }
-  @media (max-width: 767px) {
+  @variant max-md {
     :global(body:has(#right-side > :not(script, style))) .book-breadcrumb { display: flex; }
   }
   .account-menu > .menu-trigger { max-width: 8rem; }
   .project-menu .menu-panel { left: 0; right: auto; }
-  @media (min-width: 768px) {
+  @variant md {
     .brand-link, .view-menu, .account-menu, .book-breadcrumb { grid-column: auto; grid-row: auto; }
     .header-actions { display: flex; }
     .account-menu > .menu-trigger { max-width: 9rem; }

@@ -8,7 +8,7 @@ interface Props {
 }
 
 // Un lateral del layout: columna en vistas anchas y panel desplegable desde su lado en las angostas
-// (< 768px). El despliegue es del layout (disparador `SidePanelToggle`, cierre, fondo y Escape); las piezas
+// (bajo el corte `md` del tema). El despliegue es del layout (disparador `SidePanelToggle`, cierre, fondo y Escape); las piezas
 // de la región `<side>-side` solo aportan el contenido, que en vista angosta llena el panel.
 const { side } = Astro.props;
 const region = side === "left" ? "left-side" : "right-side";
@@ -62,11 +62,14 @@ const label = (await getApp()).layoutRegions.labelFor(region) ?? "panel lateral"
 </script>
 
 <style>
+  /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
+  @reference "../../shared/styles/global.css";
+
   .side-panel-frame { display: contents; }
   .side-panel-backdrop,
   .side-panel-close { display: none; }
 
-  @media (max-width: 767px) {
+  @variant max-md {
     .side-panel {
       position: fixed;
       top: 0;
@@ -83,7 +86,7 @@ const label = (await getApp()).layoutRegions.labelFor(region) ?? "panel lateral"
       inset: 0;
       z-index: 50;
       display: block;
-      background-color: var(--theme-navigation-sidebar-backdrop);
+      background-color: var(--theme-drawer-backdrop);
     }
     /* El cierre queda sobre el fondo, junto al borde del panel: no compite con el contenido de la pieza. */
     .side-panel-frame[data-open="true"] .side-panel-close {
@@ -96,7 +99,7 @@ const label = (await getApp()).layoutRegions.labelFor(region) ?? "panel lateral"
     [data-side-panel="right"] .side-panel-close { right: calc(min(80vw, 20rem) + 0.75rem); }
   }
 
-  @media (min-width: 768px) {
+  @variant md {
     .side-panel { display: contents; }
   }
 </style>

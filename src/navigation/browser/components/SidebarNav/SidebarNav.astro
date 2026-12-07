@@ -37,6 +37,9 @@ const display = Boolean(resolved);
 )}
 
 <style>
+  /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
+  @reference "../../../../shared/styles/global.css";
+
   .sidebar-root {
     position: relative;
     border-right-width: 1px;
@@ -75,7 +78,7 @@ const display = Boolean(resolved);
     min-height: 0;
   }
 
-  @media (max-width: 767px) {
+  @variant max-md {
     .sidebar-scroll {
       scrollbar-width: none;
       -ms-overflow-style: none;
@@ -85,7 +88,7 @@ const display = Boolean(resolved);
     }
   }
 
-  @media (min-width: 768px) {
+  @variant md {
     .sidebar-root {
       position: sticky;
       z-index: 40;

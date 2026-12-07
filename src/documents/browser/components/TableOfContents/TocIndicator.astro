@@ -82,6 +82,9 @@ const indicatorId = `${tocRootId}-indicator`;
 </script>
 
 <style>
+  /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
+  @reference "../../../../shared/styles/global.css";
+
   .toc-indicator {
     position: relative;
     height: 100%;
@@ -94,7 +97,7 @@ const indicatorId = `${tocRootId}-indicator`;
   }
 
   /* El indicador es del modo compacto, que solo existe en la columna de vistas anchas. */
-  @media (min-width: 768px) {
+  @variant md {
     :global(#toc-root[data-toc-mode="compact"]) .toc-indicator {
       display: block;
     }

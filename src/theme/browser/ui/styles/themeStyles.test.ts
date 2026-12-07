@@ -45,6 +45,9 @@ describe("official theme styles", () => {
     expect(contract).toContain("--theme-action-hover:");
     expect(contract).toContain("--theme-action-active:");
     expect(contract).toContain("--theme-navigation-selected-bg:");
+    // El fondo de los paneles laterales es del layout, no de navigation.
+    expect(contract).toContain("--theme-drawer-backdrop:");
+    expect(contract).not.toContain("--theme-navigation-sidebar-backdrop");
     expect(base).toContain("::selection");
     expect(base).toContain("--theme-focus-ring");
   });

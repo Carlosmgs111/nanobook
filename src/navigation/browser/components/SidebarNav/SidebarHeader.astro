@@ -54,6 +54,9 @@ const { parentEntry, toggleId, book } = Astro.props;
 </div>
 
 <style>
+  /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
+  @reference "../../../../shared/styles/global.css";
+
   .sidebar-header {
     display: flex;
     flex-wrap: wrap;
@@ -87,7 +90,7 @@ const { parentEntry, toggleId, book } = Astro.props;
     pointer-events: all;
   }
 
-  @media screen and (min-width: 768px) {
+  @variant md {
     :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-header {
       flex-direction: column-reverse;
       align-items: center;
