@@ -89,8 +89,15 @@ const indicatorId = `${tocRootId}-indicator`;
     border: 1px solid var(--theme-border);
   }
 
-  :global(#toc-root[data-toc-mode="standard"]) .toc-indicator {
+  .toc-indicator {
     display: none;
+  }
+
+  /* El indicador es del modo compacto, que solo existe en la columna de vistas anchas. */
+  @media (min-width: 768px) {
+    :global(#toc-root[data-toc-mode="compact"]) .toc-indicator {
+      display: block;
+    }
   }
 
   .toc-indicator-line {

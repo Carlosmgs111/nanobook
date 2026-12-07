@@ -45,7 +45,7 @@ documents/
   browser/
     index.ts                    # EditionModule (compositor) + export de DocumentChanged
     layoutPieces.ts             # DocumentsLayoutModule: la tabla de contenidos ocupa la región `right-side` del layout
-    components/TableOfContents/ # TableOfContents (sin props; lee los títulos de `ui/documentOutline`), TocNav, TocIndicator, TocToggle
+    components/TableOfContents/ # TableOfContents (sin props; lee los títulos de `ui/documentOutline`; en vista angosta llena el panel derecho del layout), TocNav, TocIndicator, TocToggle (modo compacto, solo en la columna)
     domain/                     # model/StagedDocument, protectedFrontmatterFields, ports, errors, events/DocumentChanged
     application/                # RenderPreview, InitializeEditor, HandleEditorChange, SaveDocument, RenameDocument,
                                 # DeleteDocument, CreateDocument, GetRenderedDocument, protectedFrontmatter, ports/DocumentWriter

@@ -31,3 +31,15 @@ describe("LayoutRegions", () => {
     ).toThrow(/components/);
   });
 });
+
+describe("LayoutRegions labels", () => {
+  it("names a region after the first piece that gives a label", () => {
+    const regions = createLayoutRegions();
+    expect(regions.labelFor("right-side")).toBeUndefined();
+    regions.register([
+      { region: "right-side", component: "/src/a/browser/components/A/A.astro" },
+      { region: "right-side", component: "/src/b/browser/components/B/B.astro", label: "En esta página" },
+    ]);
+    expect(regions.labelFor("right-side")).toBe("En esta página");
+  });
+});

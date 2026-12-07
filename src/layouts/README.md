@@ -7,13 +7,13 @@
 ## Qué hace
 - `Layout.astro`: documento completo para páginas autenticadas y de lectura. Obtiene la sesión (o usa la que recibe vía prop `session`), resuelve y compila el tema, lee la cookie `nanobook-color-mode`, y escribe `<html data-theme data-theme-key data-color-mode>`, `<style data-nanobook-theme>` y `<meta data-theme-state>`; activa `ClientRouter`.
 - `LandingLayout.astro`: documento para la landing pública; mismo mecanismo de tema, sin shell. Usa `monocromo` salvo `?theme=nanobook`.
-- `components/LayoutShell.astro`: estructura de la página (cabecera, lateral izquierdo, `main` con prosa, región `right-side` (la ocupa la tabla de contenidos de documents), footer, `ToastHost`, controladores de cierre de sesión y estado de autenticación) y coordina el ancho de contenido entre `#content-wrapper` y `#header-inner`.
+- `components/LayoutShell.astro`: estructura de la página (cabecera, `SidePanel` izquierdo, `main` con prosa, `SidePanel` derecho, footer, `ToastHost`, controladores de cierre de sesión y estado de autenticación) y coordina el ancho de contenido entre `#content-wrapper` y `#header-inner`.
 - `components/Header.astro`: marca, navegación del proyecto (Explorar, Mis nanobooks, Temas), menú «Vista» (modo de color y ancho), menú de cuenta/«Ingresar», migas del nanobook, y cierre de menús con Escape/clic fuera. Los enlaces dependientes de sesión llevan `data-auth-required` / `data-auth-anonymous`.
 - `components/ContentWidthToggle.astro`: botón de ancho constreñido/completo (`localStorage` `content-width-mode`).
 - `components/StateRestoreScripts.astro`: migra `localStorage.theme` a la cookie `nanobook-color-mode`, instala `ThemeNavigationController` y restaura el ancho de contenido tras `astro:after-swap`/`astro:page-load`.
 - `components/Footer.astro`.
-- `components/LayoutRegion.astro` y `regions/`: regiones con nombre (`header-bottom`, `left-side`, `right-side`) que ocupan los módulos compuestos. `Application` crea el registro (`createLayoutRegions`) y cada módulo registra sus piezas (`{ region, component }`, con la ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`); `LayoutRegion` las carga con `import.meta.glob` y las dibuja sin props. El contrato es la petición: cada pieza lee `Astro.request`/`Astro.params` y decide si se dibuja. Una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`).
-- `components/LeftSide.astro` y `components/LeftSideToggle.astro`: el lateral izquierdo es columna en vistas anchas y panel desplegable bajo 768px. El despliegue es del layout: el disparador (en el Header, solo si alguna pieza ocupa `left-side`, con `body:has(#left-side > …)`), el botón de cierre junto al borde del panel, el fondo y Escape; el estado vive en `[data-left-side][data-open]`. La pieza solo aporta el contenido y llena el panel; el modo contraído de la columna sigue siendo de la pieza.
+- `components/LayoutRegion.astro` y `regions/`: regiones con nombre (`header-bottom`, `left-side`, `right-side`) que ocupan los módulos compuestos. `Application` crea el registro (`createLayoutRegions`) y cada módulo registra sus piezas (`{ region, component, label? }`; `label` nombra el contenido para el disparador y el cierre del panel, con la ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`); `LayoutRegion` las carga con `import.meta.glob` y las dibuja sin props. El contrato es la petición: cada pieza lee `Astro.request`/`Astro.params` y decide si se dibuja. Una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`).
+- `components/SidePanel.astro` (`side: "left" | "right"`) y `components/SidePanelToggle.astro`: cada lateral es columna en vistas anchas y panel desplegable desde su lado bajo 768px. El despliegue es del layout: el disparador (solo si alguna pieza ocupa la región, con `body:has(#<side>-side > …)`; el izquierdo es un ícono junto a la marca, el derecho lleva el `label` de la región al final de la franja de migas), el botón de cierre junto al borde del panel, el fondo, Escape y cerrar al elegir un enlace del panel; el estado vive en `[data-side-panel][data-open]`. La pieza solo aporta el contenido y llena el panel; los modos propios de la columna (contraída, compacta) siguen siendo de la pieza.
 - NO contiene reglas de negocio, resolución de temas (la hace `theme`), autenticación (la hace `auth`) ni datos de navegación (los obtiene `navigation`).
 
 ## Cómo está construido
@@ -28,8 +28,8 @@ src/layouts/
     ContentWidthToggle.astro
     StateRestoreScripts.astro
     LayoutRegion.astro
-    LeftSide.astro
-    LeftSideToggle.astro
+    SidePanel.astro
+    SidePanelToggle.astro
     Header.test.ts
   regions/
     LayoutRegions.ts        # createLayoutRegions, LAYOUT_REGIONS

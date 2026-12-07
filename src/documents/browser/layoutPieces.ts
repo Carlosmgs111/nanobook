@@ -2,7 +2,11 @@ import type { LayoutPiece, LayoutRegions } from "../../layouts/regions";
 
 /** Piezas que aporta `documents` al layout. La tabla de contenidos lee los títulos que publica su página. */
 export const documentsLayoutPieces: readonly LayoutPiece[] = [
-  { region: "right-side", component: "/src/documents/browser/components/TableOfContents/TableOfContents.astro" },
+  {
+    region: "right-side",
+    component: "/src/documents/browser/components/TableOfContents/TableOfContents.astro",
+    label: "En esta página",
+  },
 ];
 
 /**

@@ -63,13 +63,14 @@ describe("navigation shell", () => {
       }
     }
     // Los layouts reservan regiones; navigation las ocupa al componerse y los layouts no la importan.
-    // El lateral izquierdo y su disparador en vista angosta son del layout.
-    expect(read("src/layouts/components/LayoutShell.astro")).toContain("<LeftSide />");
-    expect(read("src/layouts/components/LeftSide.astro")).toContain('<LayoutRegion name="left-side" />');
-    expect(read("src/layouts/components/Header.astro")).toContain("<LeftSideToggle />");
+    // Los laterales y sus disparadores en vista angosta son del layout.
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain('<SidePanel side="left" />');
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain('<SidePanel side="right" />');
+    expect(read("src/layouts/components/SidePanel.astro")).toContain("<LayoutRegion name={region} />");
+    expect(read("src/layouts/components/Header.astro")).toContain('<SidePanelToggle side="left" />');
+    expect(read("src/layouts/components/Header.astro")).toContain('<SidePanelToggle side="right" />');
     expect(read("src/layouts/components/Header.astro")).toContain('<LayoutRegion name="header-bottom" />');
     // La tabla de contenidos es una pieza de documents en el lateral derecho: los layouts no conocen sus títulos.
-    expect(read("src/layouts/components/LayoutShell.astro")).toContain('<LayoutRegion name="right-side" />');
     for (const path of layouts) {
       expect(read(path), path).not.toMatch(/headings|hideToc|documents\//);
     }

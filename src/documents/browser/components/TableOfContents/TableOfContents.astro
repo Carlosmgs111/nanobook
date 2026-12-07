@@ -5,6 +5,8 @@ import { documentOutline } from "../../ui/documentOutline";
 
 // Ocupa la región `right-side` del layout: no recibe props. Lee los títulos que publicó la página del
 // documento en esta misma petición; sin ellos (otras páginas o un documento protegido) no se dibuja.
+// En vista angosta el layout la muestra en un panel y la lista lo llena; el modo compacto es solo de la
+// columna en vistas anchas.
 const headings = [...documentOutline(Astro.request)];
 
 const tocRootId = "toc-root";
@@ -14,7 +16,7 @@ const toggleId = "toc-toggle";
 
 {headings.length > 0 && (
 <div
-  class="hidden md:block md:h-[calc(100vh-10rem)] md:sticky md:top-32 md:z-40 md:flex-shrink-0"
+  class="h-full md:h-[calc(100vh-10rem)] md:sticky md:top-32 md:z-40 md:flex-shrink-0"
 >
   <div
     id={tocRootId}
@@ -35,17 +37,18 @@ const toggleId = "toc-toggle";
 <style>
   .toc-root {
     position: relative;
-    display: none;
-  }
-
-  .toc-root[data-toc-mode="compact"] {
-    height: inherit;
-    z-index: 40;
+    display: block;
+    height: 100%;
   }
 
   @media (min-width: 768px) {
     .toc-root {
-      display: block;
+      height: auto;
+    }
+
+    .toc-root[data-toc-mode="compact"] {
+      height: inherit;
+      z-index: 40;
     }
   }
 </style>

@@ -1,0 +1,102 @@
+---
+import CloseSVG from "../../shared/icons/x.svg";
+import { getApp } from "../../application/server/Application";
+import LayoutRegion from "./LayoutRegion.astro";
+
+interface Props {
+  side: "left" | "right";
+}
+
+// Un lateral del layout: columna en vistas anchas y panel desplegable desde su lado en las angostas
+// (< 768px). El despliegue es del layout (disparador `SidePanelToggle`, cierre, fondo y Escape); las piezas
+// de la región `<side>-side` solo aportan el contenido, que en vista angosta llena el panel.
+const { side } = Astro.props;
+const region = side === "left" ? "left-side" : "right-side";
+const label = (await getApp()).layoutRegions.labelFor(region) ?? "panel lateral";
+---
+
+<div class="side-panel-frame" data-side-panel={side} data-open="false">
+  <div class="side-panel-backdrop" data-side-panel-close={side} aria-hidden="true"></div>
+  <div id={region} class="side-panel"><LayoutRegion name={region} /></div>
+  <button
+    type="button"
+    class="side-panel-close h-9 w-9 items-center justify-center border border-[var(--theme-border)] bg-[var(--theme-page-bg)] text-[var(--theme-text)] hover:border-[var(--theme-accent)] hover:text-[var(--theme-accent)]"
+    aria-label={`Cerrar: ${label}`}
+    data-side-panel-close={side}
+  >
+    <CloseSVG />
+  </button>
+</div>
+
+<script>
+  // Delegado en el documento: sobrevive a los cambios de página de ClientRouter, que además traen los
+  // laterales cerrados desde el servidor.
+  function setOpen(side: string, open: boolean, restoreFocus = true) {
+    const frame = document.querySelector<HTMLElement>(`[data-side-panel="${side}"]`);
+    if (!frame) return;
+    frame.dataset.open = String(open);
+    const toggles = document.querySelectorAll<HTMLElement>(`[data-side-panel-open="${side}"]`);
+    toggles.forEach((toggle) => toggle.setAttribute("aria-expanded", String(open)));
+    if (open) frame.querySelector<HTMLElement>(".side-panel-close")?.focus();
+    else if (restoreFocus) toggles[0]?.focus();
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element | null;
+    const opener = target?.closest<HTMLElement>("[data-side-panel-open]");
+    if (opener) return setOpen(opener.dataset.sidePanelOpen!, true);
+    const closer = target?.closest<HTMLElement>("[data-side-panel-close]");
+    if (closer) return setOpen(closer.dataset.sidePanelClose!, false);
+    // Elegir un enlace del panel (p. ej. un título de la página) lo cierra para que se vea el destino; el
+    // foco lo maneja el salto, no el disparador.
+    const panelLink = target?.closest("a")?.closest<HTMLElement>('[data-side-panel][data-open="true"]');
+    if (panelLink) setOpen(panelLink.dataset.sidePanel!, false, false);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    document
+      .querySelectorAll<HTMLElement>('[data-side-panel][data-open="true"]')
+      .forEach((frame) => setOpen(frame.dataset.sidePanel!, false));
+  });
+</script>
+
+<style>
+  .side-panel-frame { display: contents; }
+  .side-panel-backdrop,
+  .side-panel-close { display: none; }
+
+  @media (max-width: 767px) {
+    .side-panel {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      z-index: 60;
+      width: min(80vw, 20rem);
+      display: none;
+    }
+    [data-side-panel="left"] .side-panel { left: 0; }
+    [data-side-panel="right"] .side-panel { right: 0; }
+    .side-panel-frame[data-open="true"] .side-panel { display: block; }
+    .side-panel-frame[data-open="true"] .side-panel-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: block;
+      background-color: var(--theme-navigation-sidebar-backdrop);
+    }
+    /* El cierre queda sobre el fondo, junto al borde del panel: no compite con el contenido de la pieza. */
+    .side-panel-frame[data-open="true"] .side-panel-close {
+      position: fixed;
+      top: 0.75rem;
+      z-index: 61;
+      display: flex;
+    }
+    [data-side-panel="left"] .side-panel-close { left: calc(min(80vw, 20rem) + 0.75rem); }
+    [data-side-panel="right"] .side-panel-close { right: calc(min(80vw, 20rem) + 0.75rem); }
+  }
+
+  @media (min-width: 768px) {
+    .side-panel { display: contents; }
+  }
+</style>

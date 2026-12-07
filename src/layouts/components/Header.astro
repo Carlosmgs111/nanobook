@@ -1,6 +1,6 @@
 ---
 import LayoutRegion from "./LayoutRegion.astro";
-import LeftSideToggle from "./LeftSideToggle.astro";
+import SidePanelToggle from "./SidePanelToggle.astro";
 import ColorModeToggle from "../../theme/browser/ui/components/ColorModeToggle.astro";
 import ContentWidthToggle from "./ContentWidthToggle.astro";
 
@@ -11,13 +11,14 @@ interface Props {
 }
 
 const { loginHref, userName, signedIn } = Astro.props;
-// Las regiones las ocupan los módulos compuestos (p. ej. las migas de navigation). El disparador del
-// lateral izquierdo es del layout: aparece en vista angosta si alguna pieza ocupa el lateral.
+// Las regiones las ocupan los módulos compuestos (p. ej. las migas de navigation). Los disparadores de los
+// laterales son del layout: aparecen en vista angosta si alguna pieza ocupa su lateral (el izquierdo junto a
+// la marca, el derecho al final de la franja de migas).
 ---
 
 <header class="sticky top-0 z-50 border-b border-[var(--theme-border)] bg-[var(--theme-page-bg)]">
   <div id="header-inner" class="header-inner mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:flex md:flex-wrap md:gap-x-5 md:px-6" data-content-mode="constrained">
-    <LeftSideToggle />
+    <SidePanelToggle side="left" />
     <a href="/" class="brand-link shrink-0 font-semibold tracking-tight text-[var(--theme-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--theme-focus-ring)]" aria-label="Nanobook, volver al inicio"><span class="brand-mark" aria-hidden="true"></span>nanobook</a>
 
     <nav class="hidden items-center gap-4 text-sm md:flex" aria-label="Proyecto">
@@ -54,7 +55,7 @@ const { loginHref, userName, signedIn } = Astro.props;
       {loginHref && <a href={loginHref} class="menu-trigger account-menu" data-auth-anonymous hidden={signedIn}>Ingresar</a>}
     </div>
 
-    <div class="book-breadcrumb w-full min-w-0 border-t border-[var(--theme-border-subtle)] pt-2 text-sm"><LayoutRegion name="header-bottom" /></div>
+    <div class="book-breadcrumb flex w-full min-w-0 items-center gap-3 border-t border-[var(--theme-border-subtle)] pt-2 text-sm"><LayoutRegion name="header-bottom" /><SidePanelToggle side="right" /></div>
   </div>
 </header>
 
@@ -86,8 +87,14 @@ const { loginHref, userName, signedIn } = Astro.props;
   .view-menu { grid-column: 3; grid-row: 2; justify-self: end; }
   .account-menu { grid-column: 3; grid-row: 1; justify-self: end; }
   .book-breadcrumb { grid-column: 1 / -1; grid-row: 3; }
-  /* Sin piezas en la región (fuera de un libro o sin navigation) la franja no ocupa sitio. */
-  .book-breadcrumb:not(:has(*)) { display: none; }
+  .book-breadcrumb > :global(:not(.side-panel-toggle)) { flex: 1 1 auto; min-width: 0; }
+  .book-breadcrumb > :global(.side-panel-toggle) { margin-left: auto; }
+  /* Sin piezas en la región (fuera de un libro o sin navigation) la franja no ocupa sitio, salvo que en
+     vista angosta haga falta para el disparador del lateral derecho. */
+  :global(.book-breadcrumb:not(:has(> :not(.side-panel-toggle)))) { display: none; }
+  @media (max-width: 767px) {
+    :global(body:has(#right-side > :not(script, style))) .book-breadcrumb { display: flex; }
+  }
   .account-menu > .menu-trigger { max-width: 8rem; }
   .project-menu .menu-panel { left: 0; right: auto; }
   @media (min-width: 768px) {
