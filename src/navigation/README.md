@@ -9,7 +9,7 @@
 - Cachea el grafo por nanobook y por la visibilidad que decidió documents (`full` / `restricted`), en memoria local o en la Runtime Cache de Vercel, y descarta los grafos del nanobook al recibir `DocumentCreated`, `DocumentUpdated` o `DocumentDeleted`.
 - Entrega un `NavigationService` por petición con `getHref`, `getBreadcrumbs`, `getSidebarEntries`, `getParentEntry`, `getImmediateChildren`, `getDocumentIdByPath` y `getInvalidatedIds`.
 - Calcula la invalidación en cascada por el grafo (tipos de arista `parent-child`, `sibling-order`, `internal-link`).
-- Aporta la UI, que se resuelve sola a partir de la petición (el libro de la URL y quien mira) y no se dibuja fuera de un libro: `OpenSidebar`, `Breadcrumb` y `SidebarNav` ocupan regiones del layout (`NavigationLayoutModule`) e `IndexList` es el bloque `index-list` del documento (`NavigationBlocksModule`). Es opcional: sin componerlo, las regiones quedan vacías.
+- Aporta la UI, que se resuelve sola a partir de la petición (el libro de la URL y quien mira) y no se dibuja fuera de un libro: `OpenSidebar`, `Breadcrumb` y `SidebarNav` ocupan regiones del layout (`NavigationLayoutModule`) e `IndexList` es el bloque `index-list` del documento (`NavigationBlocksModule`). Es opcional: solo lo importan las raíces de composición (`Application.ts` y el `worker-entry.ts` de la vista previa; lo vigila `boundary.test.ts`). Sin componerlo, `app.navigationModule` es `null`, `resolveNavigation` devuelve `null`, las regiones quedan vacías y una cerca `index-list` se ve como un bloque de código.
 - NO hace: persistir documentos, decidir acceso ni redactar documentos protegidos (lo hace `documents`; navigation no conoce `secured` más allá de mostrar el candado), renderizar Markdown ni la tabla de contenidos (el TOC vive en `documents/browser/ui/components/TableOfContents/`).
 
 ## Cómo está construido
@@ -68,7 +68,7 @@ navigation/
 - El acceso al nanobook en sí lo decide `NanobookAccessPolicy` (módulo `nanobooks`) antes de llegar a la navegación.
 
 ## Pruebas
-- Junto al código: `server/application/{NavigationService,NavigationModule}.test.ts`, `server/infraestructure/{DocumentsGraph,VercelNavigationGraphCache}.test.ts`, `browser/components/IndexList/DocumentIndex.test.ts`, `browser/{blocks,layoutPieces}.test.ts`; además `layouts/components/Header.test.ts` y `theme/browser/ui/styles/themeStyles.test.ts` leen sus componentes.
+- Junto al código: `server/application/{NavigationService,NavigationModule}.test.ts`, `server/infraestructure/{DocumentsGraph,VercelNavigationGraphCache}.test.ts`, `browser/components/IndexList/DocumentIndex.test.ts`, `browser/{blocks,layoutPieces}.test.ts`, `browser/ui/resolveNavigation.test.ts`, `boundary.test.ts`; además `layouts/components/Header.test.ts` y `theme/browser/ui/styles/themeStyles.test.ts` leen sus componentes.
 - Ejecutar: `npx vitest run src/navigation`. Cubren cálculo de invalidación, breadcrumbs y sidebar, grafos por visibilidad, invalidación por eventos y la caché Vercel (tags, generación). La redacción se prueba en `documents` (`ViewDocuments.test.ts`). Los `.astro` se prueban con `npm run test:astro`.
 
 ## Decisiones y límites conocidos

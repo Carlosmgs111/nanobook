@@ -68,7 +68,7 @@ describe("navigation shell", () => {
     expect(read("src/layouts/components/Header.astro")).toContain('<LayoutRegion name="header-bottom" />');
     for (const path of layouts) expect(read(path), path).not.toContain("navigation/");
     expect(read("src/navigation/browser/ui/resolveNavigation.ts")).toContain(
-      "app.navigationModule.resolve(request, params.nanobookSlug)",
+      "app.navigationModule?.resolve(request, params.nanobookSlug) ?? null",
     );
   });
 

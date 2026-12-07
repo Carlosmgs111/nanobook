@@ -21,7 +21,8 @@ export class Application {
     public readonly routeProtector: RouteProtector,
     public readonly profileModule: ProfileModule,
     public readonly nanobookModule: NanobookModule,
-    public readonly navigationModule: NavigationModule,
+    /** Opcional: sin navigation no hay barra lateral, migas ni bloque `index-list`. */
+    public readonly navigationModule: NavigationModule | null,
     public readonly themeModule: ThemeModule,
     public readonly agentModule: AgentModule,
     public readonly renderingModule: RenderingModule,
