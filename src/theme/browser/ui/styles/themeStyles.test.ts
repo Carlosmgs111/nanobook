@@ -24,16 +24,16 @@ const businessPresentationFiles = [
   "src/documents/browser/ui/pages/DocumentPage.astro",
   "src/documents/browser/ui/pages/EditPage.astro",
   "src/documents/browser/ui/pages/NewPage.astro",
-  "src/navigation/browser/ui/components/Breadcrumb.astro",
+  "src/navigation/browser/components/Breadcrumb/Breadcrumb.astro",
   "src/navigation/browser/components/IndexList/DocumentIndex.astro",
   "src/navigation/browser/components/IndexList/IndexList.astro",
-  "src/navigation/browser/ui/components/SidebarNav/CloseSidebar.astro",
-  "src/navigation/browser/ui/components/SidebarNav/index.astro",
-  "src/navigation/browser/ui/components/SidebarNav/OpenSidebar.astro",
-  "src/navigation/browser/ui/components/SidebarNav/SidebarHeader.astro",
-  "src/navigation/browser/ui/components/SidebarNav/SidebarList.astro",
-  "src/navigation/browser/ui/components/SidebarNav/SidebarModeToggle.astro",
-  "src/navigation/browser/ui/components/SidebarNav/ToolTip.astro",
+  "src/navigation/browser/components/SidebarNav/CloseSidebar.astro",
+  "src/navigation/browser/components/SidebarNav/SidebarNav.astro",
+  "src/navigation/browser/components/SidebarNav/OpenSidebar.astro",
+  "src/navigation/browser/components/SidebarNav/SidebarHeader.astro",
+  "src/navigation/browser/components/SidebarNav/SidebarList.astro",
+  "src/navigation/browser/components/SidebarNav/SidebarModeToggle.astro",
+  "src/navigation/browser/components/SidebarNav/ToolTip.astro",
   "src/toast/browser/ToastHost.astro",
   "src/pages/verify-email.astro",
 ];
@@ -169,8 +169,8 @@ describe("official theme styles", () => {
     const verifyEmail = read("src/pages/verify-email.astro");
     const headerSource = read("src/layouts/components/Header.astro");
     const tocSource = read("src/documents/browser/ui/components/TableOfContents/TocNav.astro");
-    const sidebar = read("src/navigation/browser/ui/components/SidebarNav/index.astro");
-    const tooltip = read("src/navigation/browser/ui/components/SidebarNav/ToolTip.astro");
+    const sidebar = read("src/navigation/browser/components/SidebarNav/SidebarNav.astro");
+    const tooltip = read("src/navigation/browser/components/SidebarNav/ToolTip.astro");
     const documentIndex = read("src/navigation/browser/components/IndexList/DocumentIndex.astro");
 
     for (const variable of [
@@ -336,7 +336,7 @@ describe("official theme styles", () => {
     const tocToggle = read("src/documents/browser/ui/components/TableOfContents/TocToggle.astro");
     const actionLink = read("src/documents/browser/ui/components/DocumentActionLink.astro");
     const contentWidth = read("src/layouts/components/ContentWidthToggle.astro");
-    const sidebarToggle = read("src/navigation/browser/ui/components/SidebarNav/SidebarModeToggle.astro");
+    const sidebarToggle = read("src/navigation/browser/components/SidebarNav/SidebarModeToggle.astro");
 
     expect(header).toContain("background: var(--theme-page-bg)");
     expect(header).toContain("color: var(--theme-text)");

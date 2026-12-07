@@ -1,0 +1,16 @@
+---
+import { getApp } from "../../application/server/Application";
+import type { LayoutRegionName } from "../regions";
+import { loadLayoutPiece } from "../regions/loadLayoutPiece";
+
+interface Props {
+  name: LayoutRegionName;
+}
+
+// Dibuja las piezas que los módulos compuestos registraron en esta región; sin piezas, nada.
+const { name } = Astro.props;
+const app = await getApp();
+const pieces = await Promise.all(app.layoutRegions.componentsFor(name).map(loadLayoutPiece));
+---
+
+{pieces.map((Piece) => <Piece />)}

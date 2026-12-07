@@ -12,6 +12,7 @@
 - `components/ContentWidthToggle.astro`: botón de ancho constreñido/completo (`localStorage` `content-width-mode`).
 - `components/StateRestoreScripts.astro`: migra `localStorage.theme` a la cookie `nanobook-color-mode`, instala `ThemeNavigationController` y restaura el ancho de contenido tras `astro:after-swap`/`astro:page-load`.
 - `components/Footer.astro`.
+- `components/LayoutRegion.astro` y `regions/`: regiones con nombre (`header-start`, `header-bottom`, `sidebar`) que ocupan los módulos compuestos. `Application` crea el registro (`createLayoutRegions`) y cada módulo registra sus piezas (`{ region, component }`, con la ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`); `LayoutRegion` las carga con `import.meta.glob` y las dibuja sin props. El contrato es la petición: cada pieza lee `Astro.request`/`Astro.params` y decide si se dibuja. Una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`).
 - NO contiene reglas de negocio, resolución de temas (la hace `theme`), autenticación (la hace `auth`) ni datos de navegación (los obtiene `navigation`).
 
 ## Cómo está construido
@@ -25,7 +26,12 @@ src/layouts/
     Footer.astro
     ContentWidthToggle.astro
     StateRestoreScripts.astro
+    LayoutRegion.astro
     Header.test.ts
+  regions/
+    LayoutRegions.ts        # createLayoutRegions, LAYOUT_REGIONS
+    loadLayoutPiece.ts      # import.meta.glob de las piezas
+    LayoutRegions.test.ts
 ```
 - **Capas (domain / application / infraestructure):** No aplica. Es un adaptador de presentación de Astro; la lógica vive en los módulos que consume.
 - **Puertos:** No aplica; consume `getApp()` (`Application` del servidor) en el frontmatter SSR.
@@ -47,7 +53,7 @@ Props de `Layout`: `title`, `description`, `headings`, `hideToc`, `loginHref` (`
 - Rutas HTTP: ninguna propia.
 
 ## Dependencias
-- **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`, `ColorModeToggle`, `ThemeNavigationController`), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `navigation` (`SidebarNav`, `Breadcrumb`, `OpenSidebar`; los tres se resuelven solos a partir de la petición y no se dibujan fuera de un libro), `documents` (`TableOfContents`), `toast` (`ToastHost`), `shared` (estilos, iconos).
+- **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`, `ColorModeToggle`, `ThemeNavigationController`), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `documents` (`TableOfContents`), `toast` (`ToastHost`), `shared` (estilos, iconos).
 - **Lo usan:** las páginas y componentes de presentación listados arriba.
 - Acoplamientos a vigilar: depende de muchos módulos a la vez (por naturaleza de composición) y varios de ellos importan `Layout` de vuelta (p. ej. `ThemesPage`); mantener la lógica fuera del shell y los `<script>` cliente sin importar valores de servidor. `Header.test.ts` lee archivos fuente con `readFileSync` (pruebas de contenido, no de comportamiento).
 

@@ -62,8 +62,11 @@ describe("navigation shell", () => {
         expect(source, `${path} · ${term}`).not.toContain(term);
       }
     }
-    expect(read("src/layouts/components/LayoutShell.astro")).toContain("<SidebarNav />");
-    expect(read("src/layouts/components/Header.astro")).toContain("<Breadcrumb");
+    // Los layouts reservan regiones; navigation las ocupa al componerse y los layouts no la importan.
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain('<LayoutRegion name="sidebar" />');
+    expect(read("src/layouts/components/Header.astro")).toContain('<LayoutRegion name="header-start" />');
+    expect(read("src/layouts/components/Header.astro")).toContain('<LayoutRegion name="header-bottom" />');
+    for (const path of layouts) expect(read(path), path).not.toContain("navigation/");
     expect(read("src/navigation/browser/ui/resolveNavigation.ts")).toContain(
       "app.navigationModule.resolve(request, params.nanobookSlug)",
     );

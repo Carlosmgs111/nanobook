@@ -8,7 +8,8 @@ import { RenderingModule } from "../../rendering/server";
 import { ProfileModule } from "../../profiles/server";
 import { NanobookModule } from "../../nanobooks/server";
 import { NavigationModule } from "../../navigation/server";
-import { NavigationBlocksModule } from "../../navigation/browser";
+import { NavigationBlocksModule, NavigationLayoutModule } from "../../navigation/browser";
+import { createLayoutRegions, type LayoutRegions } from "../../layouts/regions";
 import type { RouteProtector } from "../../shared/server/capabilities/RouteProtector";
 import { InMemoryEventBus } from "../../shared/infrastructure/InMemoryEventBus";
 import { ThemeModule } from "../../theme/server";
@@ -26,6 +27,7 @@ export class Application {
     public readonly renderingModule: RenderingModule,
     public readonly authorizer: Authorizer,
     public readonly spreadsheetsServerModule: SpreadsheetsServerModule,
+    public readonly layoutRegions: LayoutRegions,
   ) {}
 
   static async create(): Promise<Application> {
@@ -60,6 +62,9 @@ export class Application {
         bookFor: nanobookModule.bookFor,
       },
     );
+    // Las regiones del layout las ocupan los módulos compuestos; el layout no los conoce.
+    const layoutRegions = createLayoutRegions();
+    NavigationLayoutModule.create(layoutRegions);
     const spreadsheetsServerModule = SpreadsheetsServerModule.create(
       nanobookModule.documentModule,
       agentModule.registerGuides,
@@ -79,6 +84,7 @@ export class Application {
       renderingModule,
       authorizer,
       spreadsheetsServerModule,
+      layoutRegions,
     );
   }
 }

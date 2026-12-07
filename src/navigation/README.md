@@ -9,7 +9,7 @@
 - Cachea el grafo por nanobook y por la visibilidad que decidió documents (`full` / `restricted`), en memoria local o en la Runtime Cache de Vercel, y descarta los grafos del nanobook al recibir `DocumentCreated`, `DocumentUpdated` o `DocumentDeleted`.
 - Entrega un `NavigationService` por petición con `getHref`, `getBreadcrumbs`, `getSidebarEntries`, `getParentEntry`, `getImmediateChildren`, `getDocumentIdByPath` y `getInvalidatedIds`.
 - Calcula la invalidación en cascada por el grafo (tipos de arista `parent-child`, `sibling-order`, `internal-link`).
-- Aporta la UI: `SidebarNav`, `Breadcrumb`, `OpenSidebar` e `IndexList`/`DocumentIndex`, que se resuelven solos a partir de la petición (el libro de la URL y quien mira) y no se dibujan fuera de un libro.
+- Aporta la UI, que se resuelve sola a partir de la petición (el libro de la URL y quien mira) y no se dibuja fuera de un libro: `OpenSidebar`, `Breadcrumb` y `SidebarNav` ocupan regiones del layout (`NavigationLayoutModule`) e `IndexList` es el bloque `index-list` del documento (`NavigationBlocksModule`). Es opcional: sin componerlo, las regiones quedan vacías.
 - NO hace: persistir documentos, decidir acceso ni redactar documentos protegidos (lo hace `documents`; navigation no conoce `secured` más allá de mostrar el candado), renderizar Markdown ni la tabla de contenidos (el TOC vive en `documents/browser/ui/components/TableOfContents/`).
 
 ## Cómo está construido
@@ -26,11 +26,14 @@ navigation/
       InMemoryNavigationGraphCache.ts # nanobookId -> visibility -> grafo
       VercelNavigationGraphCache.ts   # namespace "nanobook-navigation-graph-v2", clave `<nanobookId>:<visibility>`, tag `navigation:<nanobookId>`, TTL 300 s, deduplica con `pending`
       createNavigationGraphCache.ts   # VERCEL === "1" -> Vercel; si no, memoria
-  browser/ui/
-    resolveNavigation.ts              # lo usan los componentes en su frontmatter: getApp().navigationModule.resolve(Astro.request, Astro.params.nanobookSlug)
-    components/Breadcrumb.astro       # props: class (la coloca el padre); la última miga es el documento
-    components/SidebarNav/            # index, SidebarList, SidebarHeader, SidebarModeToggle, OpenSidebar, CloseSidebar, ToolTip
-    components/IndexList/             # index.astro, DocumentIndex.astro
+  browser/
+    index.ts                          # NavigationBlocksModule (bloque index-list) y NavigationLayoutModule (regiones del layout)
+    blocks.ts                         # indexListBlock
+    layoutPieces.ts                   # header-start: OpenSidebar · header-bottom: Breadcrumb · sidebar: SidebarNav
+    ui/resolveNavigation.ts           # lo usan los componentes en su frontmatter: getApp().navigationModule.resolve(Astro.request, Astro.params.nanobookSlug)
+    components/Breadcrumb/            # Breadcrumb.astro (sin props; el layout coloca la franja)
+    components/SidebarNav/            # SidebarNav, OpenSidebar (sin props), SidebarList, SidebarHeader, SidebarModeToggle, CloseSidebar, ToolTip
+    components/IndexList/             # IndexList.astro (bloque, sin props), DocumentIndex.astro
 ```
 
 - **Domain:** solo tipos. `NavigationNode` separa identidad estable (`id`) de ruta pública mutable (`path`).
@@ -42,13 +45,12 @@ navigation/
 
 ## Cómo se usa
 - Punto de entrada: `server/index.ts`. `Application` hace `NavigationModule.create(nanobookModule.documentModule, eventBus, { viewerFor, bookFor })`: de documents solo necesita `viewDocuments`; `viewerFor` lo aporta `auth` (`authServerModule.viewerFor`) y `bookFor`, `nanobooks` (`nanobookModule.bookFor`, que solo identifica un libro que quien mira puede leer). Navigation no importa `auth` ni `nanobooks`: depende del contrato `NavigationIdentities`. Puede recibir una caché distinta como cuarto argumento.
-- Las páginas no le pasan nada a navigation: colocan sus componentes y estos se resuelven solos.
+- `Application` hace además `NavigationLayoutModule.create(layoutRegions)` y `NavigationBlocksModule.create(renderingModule.blocks)` (este también en el Worker de la vista previa). Ni las páginas ni los layouts importan navigation: los layouts dibujan sus regiones y los índices declaran el bloque.
 
-```astro
-<Layout>
-  <IndexList title={…} … />
-</Layout>
+````markdown
+```index-list
 ```
+````
 
 - Cada componente (`SidebarNav`, `OpenSidebar`, `Breadcrumb`, `IndexList`) llama a `resolveNavigation(Astro.request, Astro.params)`; los tres reciben la misma navegación (`{ book, service }` o `null`) y documents, nanobooks y la sesión se consultan una vez por página. Sin libro en la URL (páginas del proyecto) o si quien mira no puede leerlo, no hay navegación y ni `SidebarNav`, ni `OpenSidebar`, ni `Breadcrumb` se dibujan. `DocumentIndex` y `SidebarList` reciben el servicio de su componente padre.
 - Rutas HTTP propias: ninguna; la navegación se resuelve en SSR dentro de las páginas.
@@ -66,7 +68,7 @@ navigation/
 - El acceso al nanobook en sí lo decide `NanobookAccessPolicy` (módulo `nanobooks`) antes de llegar a la navegación.
 
 ## Pruebas
-- Junto al código: `server/application/{NavigationService,NavigationModule}.test.ts`, `server/infraestructure/{DocumentsGraph,VercelNavigationGraphCache}.test.ts`, `browser/ui/components/IndexList/DocumentIndex.test.ts`; además `layouts/components/Header.test.ts` y `theme/browser/ui/styles/themeStyles.test.ts` leen sus componentes.
+- Junto al código: `server/application/{NavigationService,NavigationModule}.test.ts`, `server/infraestructure/{DocumentsGraph,VercelNavigationGraphCache}.test.ts`, `browser/components/IndexList/DocumentIndex.test.ts`, `browser/{blocks,layoutPieces}.test.ts`; además `layouts/components/Header.test.ts` y `theme/browser/ui/styles/themeStyles.test.ts` leen sus componentes.
 - Ejecutar: `npx vitest run src/navigation`. Cubren cálculo de invalidación, breadcrumbs y sidebar, grafos por visibilidad, invalidación por eventos y la caché Vercel (tags, generación). La redacción se prueba en `documents` (`ViewDocuments.test.ts`). Los `.astro` se prueban con `npm run test:astro`.
 
 ## Decisiones y límites conocidos

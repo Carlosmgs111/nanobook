@@ -1,8 +1,11 @@
 ---
-import MenuSVG from "../../../../../shared/icons/menu.svg";
-import { resolveNavigation } from "../../resolveNavigation";
+import MenuSVG from "../../../../shared/icons/menu.svg";
+import { resolveNavigation } from "../../ui/resolveNavigation";
 
-const { sidebarId, backdropId, buttonId = "sidebar-open" } = Astro.props;
+// Ocupa una región del layout: no recibe props; los ids son los de `SidebarNav`, del mismo módulo.
+const sidebarId = "sidebar";
+const backdropId = "sidebar-backdrop";
+const buttonId = "sidebar-open";
 // Sin barra lateral (fuera de un libro o sin permiso de lectura) no hay nada que abrir.
 const display = Boolean(await resolveNavigation(Astro.request, Astro.params));
 ---
