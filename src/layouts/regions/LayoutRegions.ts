@@ -10,11 +10,16 @@
  * - `left-side` / `right-side`: laterales. Columna en vistas anchas; en las angostas, panel que despliega
  *   el layout desde su lado, con su propio disparador (el izquierdo en la cabecera, el derecho al final de
  *   la franja `header-bottom`). La pieza solo aporta el contenido y llena el panel, por eso admiten una sola.
+ * - `footer`: sobre la línea fija del proyecto, al pie de la página; se oculta si queda vacía. Admite varias.
+ * - `background`: el fondo, detrás de todo. Una sola pieza, decorativa: el layout la envuelve sin eventos de
+ *   puntero ni lectura accesible. Sin pieza, el layout pinta el patrón del tema.
  */
 export const LAYOUT_REGION_CARDINALITY = {
   "header-bottom": "many",
   "left-side": "one",
   "right-side": "one",
+  footer: "many",
+  background: "one",
 } as const satisfies Record<string, "one" | "many">;
 
 export type LayoutRegionName = keyof typeof LAYOUT_REGION_CARDINALITY;

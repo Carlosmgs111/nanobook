@@ -71,6 +71,11 @@ describe("navigation shell", () => {
     expect(read("src/layouts/components/Header.astro")).toContain('<SidePanelToggle side="right" />');
     expect(read("src/layouts/components/Header.astro")).toContain('<LayoutRegion name="header-bottom" />');
     // La tabla de contenidos es una pieza de documents en el lateral derecho: los layouts no conocen sus títulos.
+    // El pie y el fondo también son regiones: la línea del proyecto y el patrón del tema son lo único fijo.
+    expect(read("src/layouts/components/Footer.astro")).toContain('<LayoutRegion name="footer" />');
+    expect(read("src/layouts/components/Footer.astro")).not.toContain("Rendered with");
+    expect(read("src/layouts/components/Background.astro")).toContain('<LayoutRegion name="background" />');
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain("<Background />");
     for (const path of layouts) {
       expect(read(path), path).not.toMatch(/headings|hideToc|documents\//);
     }

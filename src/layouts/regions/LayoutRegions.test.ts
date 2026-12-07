@@ -23,7 +23,13 @@ describe("LayoutRegions", () => {
   });
 
   it("admits a single piece per side panel: a second one would share the panel", () => {
-    expect(LAYOUT_REGION_CARDINALITY).toEqual({ "header-bottom": "many", "left-side": "one", "right-side": "one" });
+    expect(LAYOUT_REGION_CARDINALITY).toEqual({
+      "header-bottom": "many",
+      "left-side": "one",
+      "right-side": "one",
+      footer: "many",
+      background: "one",
+    });
     const regions = createLayoutRegions();
     regions.register([{ region: "left-side", component: sidebar }]);
 
@@ -38,7 +44,7 @@ describe("LayoutRegions", () => {
     const regions = createLayoutRegions();
     regions.register([{ region: "header-bottom", component: breadcrumb }]);
     expect(() => regions.register([{ region: "header-bottom", component: breadcrumb }])).toThrow(/duplicada/);
-    expect(() => regions.register([{ region: "footer" as never, component: sidebar }])).toThrow(/desconocida/);
+    expect(() => regions.register([{ region: "aside" as never, component: sidebar }])).toThrow(/desconocida/);
     expect(() =>
       regions.register([{ region: "left-side", component: "/src/navigation/browser/ui/Sidebar.astro" }]),
     ).toThrow(/components/);

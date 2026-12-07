@@ -2,6 +2,7 @@
 import StateRestoreScripts from "./StateRestoreScripts.astro";
 import Header from "./Header.astro";
 import Footer from "./Footer.astro";
+import Background from "./Background.astro";
 import SidePanel from "./SidePanel.astro";
 import ToastHost from "../../toast/browser/ToastHost.astro";
 import SignOutController from "../../profiles/browser/ui/SignOutController.astro";
@@ -24,7 +25,7 @@ const {
 <body
   class="relative min-h-screen overflow-x-hidden bg-[var(--theme-page-bg)] text-[var(--theme-text)]"
 >
-  <div class="grid-overlay" aria-hidden="true"></div>
+  <Background />
   <div
     class="fixed top-0 left-0 right-0 h-px bg-[var(--theme-border)]"
     aria-hidden="true"

@@ -11,8 +11,9 @@
 - `components/Header.astro`: marca, navegación del proyecto (Explorar, Mis nanobooks, Temas), menú «Vista» (modo de color y ancho), menú de cuenta/«Ingresar», migas del nanobook, y cierre de menús con Escape/clic fuera. Los enlaces dependientes de sesión llevan `data-auth-required` / `data-auth-anonymous`.
 - `components/ContentWidthToggle.astro`: botón de ancho constreñido/completo (`localStorage` `content-width-mode`).
 - `components/StateRestoreScripts.astro`: migra `localStorage.theme` a la cookie `nanobook-color-mode`, instala `ThemeNavigationController` y restaura el ancho de contenido tras `astro:after-swap`/`astro:page-load`.
-- `components/Footer.astro`.
-- `components/LayoutRegion.astro` y `regions/`: regiones con nombre que ocupan los módulos compuestos: `header-bottom` admite varias piezas; `left-side` y `right-side`, una sola (`LAYOUT_REGION_CARDINALITY`; registrar una segunda lanza un error al componer). `Application` crea el registro (`createLayoutRegions`) y cada módulo registra sus piezas (`{ region, component, label? }`; `label` nombra el contenido para el disparador y el cierre del panel, con la ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`); `LayoutRegion` las carga con `import.meta.glob` y las dibuja sin props. El contrato es la petición: cada pieza lee `Astro.request`/`Astro.params` y decide si se dibuja. Una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`).
+- `components/Footer.astro`: encima, la región `footer` (lo que aporten los módulos; se oculta vacía); debajo, la línea fija del proyecto (marca y lema).
+- `components/Background.astro`: el fondo fijo detrás de todo. Pinta el patrón del tema (`.grid-overlay`) salvo que una pieza ocupe la región `background`; la envuelve con `aria-hidden` y sin eventos de puntero.
+- `components/LayoutRegion.astro` y `regions/`: regiones con nombre que ocupan los módulos compuestos: `header-bottom` y `footer` admiten varias piezas; `left-side`, `right-side` y `background`, una sola (`LAYOUT_REGION_CARDINALITY`; registrar una segunda lanza un error al componer). `Application` crea el registro (`createLayoutRegions`) y cada módulo registra sus piezas (`{ region, component, label? }`; `label` nombra el contenido para el disparador y el cierre del panel, con la ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`); `LayoutRegion` las carga con `import.meta.glob` y las dibuja sin props. El contrato es la petición: cada pieza lee `Astro.request`/`Astro.params` y decide si se dibuja. Una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`).
 - `components/SidePanel.astro` (`side: "left" | "right"`) y `components/SidePanelToggle.astro`: cada lateral es columna en vistas anchas y panel desplegable desde su lado bajo 768px. El despliegue es del layout: el disparador (solo si alguna pieza ocupa la región, con `body:has(#<side>-side > …)`; el izquierdo es un ícono junto a la marca, el derecho lleva el `label` de la región al final de la franja de migas), el botón de cierre junto al borde del panel, el fondo, Escape y cerrar al elegir un enlace del panel; el estado vive en `[data-side-panel][data-open]`. La pieza solo aporta el contenido y llena el panel; los modos propios de la columna (contraída, compacta) siguen siendo de la pieza.
 - NO contiene reglas de negocio, resolución de temas (la hace `theme`), autenticación (la hace `auth`) ni datos de navegación (los obtiene `navigation`).
 
@@ -25,6 +26,7 @@ src/layouts/
     LayoutShell.astro
     Header.astro
     Footer.astro
+    Background.astro
     ContentWidthToggle.astro
     StateRestoreScripts.astro
     LayoutRegion.astro
@@ -68,4 +70,4 @@ Props de `Layout`: `title`, `description`, `loginHref` (`/login`), `canonicalHre
 `npx vitest run src/layouts` (`Header.test.ts`: contenido de Layout/LayoutShell/Header, enlaces del encabezado y reutilización de la sesión suministrada). `themeStyles.test.ts` de `theme` también lee `LandingLayout.astro`.
 
 ## Decisiones y límites conocidos
-- Pendientes: `Layout.astro` y `LandingLayout.astro` duplican la lógica de resolver/compilar/instalar tema y el bloque `<head>` del tema; el footer muestra el texto fijo «Rendered with Astro + Tailwind»; la documentación del layout existe duplicada en `layout/` e `interfaz/layout/` con contenido distinto.
+- Pendientes: `Layout.astro` y `LandingLayout.astro` duplican la lógica de resolver/compilar/instalar tema y el bloque `<head>` del tema; la documentación del layout existe duplicada en `layout/` e `interfaz/layout/` con contenido distinto.
