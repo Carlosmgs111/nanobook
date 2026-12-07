@@ -9,8 +9,9 @@
  * - `header-bottom`: franja de ancho completo bajo la cabecera; se oculta si queda vacía.
  * - `left-side`: lateral izquierdo. Columna en vistas anchas; en las angostas, panel que despliega el layout
  *   con su propio disparador. La pieza solo aporta el contenido y llena el panel.
+ * - `right-side`: lateral derecho, columna en vistas anchas.
  */
-export const LAYOUT_REGIONS = ["header-bottom", "left-side"] as const;
+export const LAYOUT_REGIONS = ["header-bottom", "left-side", "right-side"] as const;
 
 export type LayoutRegionName = (typeof LAYOUT_REGIONS)[number];
 

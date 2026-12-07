@@ -73,7 +73,7 @@ src/shared/
 | `server/capabilities` | `application/server`, `auth` (implementa), `profiles`, `theme` |
 | `server/http` | `middleware.ts`, `pages/n/.../index.astro`, `documents/browser/ui/pages` |
 | `theme/ThemeReference` | `theme`, `nanobooks` |
-| `utils/debounce`, `utils/scroll-spy` | `documents/browser/ui/components` (editor, `TableOfContents`) |
+| `utils/debounce`, `utils/scroll-spy` | `documents/browser/ui/components` (editor), `documents/browser/components/TableOfContents` |
 | `utils/documentPath` | Sin importadores en `src/` (solo mencionados en documentación) |
 | `icons`, `styles` | `layouts`, `navigation/browser`, `theme/browser`, `documents/browser`, `financial-content/browser` |
 

@@ -44,6 +44,8 @@ documents/
       rest/                     # controladores HTTP, DocumentRouteGuard (lectura de páginas), GrantCookie, utils, mappers/toDocumentInput
   browser/
     index.ts                    # EditionModule (compositor) + export de DocumentChanged
+    layoutPieces.ts             # DocumentsLayoutModule: la tabla de contenidos ocupa la región `right-side` del layout
+    components/TableOfContents/ # TableOfContents (sin props; lee los títulos de `ui/documentOutline`), TocNav, TocIndicator, TocToggle
     domain/                     # model/StagedDocument, protectedFrontmatterFields, ports, errors, events/DocumentChanged
     application/                # RenderPreview, InitializeEditor, HandleEditorChange, SaveDocument, RenameDocument,
                                 # DeleteDocument, CreateDocument, GetRenderedDocument, protectedFrontmatter, ports/DocumentWriter
@@ -51,7 +53,8 @@ documents/
                                 # renderer/ (UnifiedMarkdownRenderer, WorkerMarkdownRenderer + worker-entry + protocol)
     ui/
       components/               # DocumentEditor, Editor*(Controller|Toolbar|Status), DocumentProtectionPanel, DocumentUnlockForm,
-                                # DocumentActionLink, TableOfContents/
+                                # DocumentActionLink
+      documentOutline.ts        # DocumentPage publica los títulos de la petición; TableOfContents los lee
       pages/                    # DocumentPage, EditPage, NewPage, PreviewPage y sus *Controller.astro (scripts cliente)
 ```
 

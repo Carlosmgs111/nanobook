@@ -10,6 +10,7 @@ import { NanobookModule } from "../../nanobooks/server";
 import { NavigationModule } from "../../navigation/server";
 import { NavigationBlocksModule, NavigationLayoutModule } from "../../navigation/browser";
 import { createLayoutRegions, type LayoutRegions } from "../../layouts/regions";
+import { DocumentsLayoutModule } from "../../documents/browser/layoutPieces";
 import type { RouteProtector } from "../../shared/server/capabilities/RouteProtector";
 import { InMemoryEventBus } from "../../shared/infrastructure/InMemoryEventBus";
 import { ThemeModule } from "../../theme/server";
@@ -66,6 +67,7 @@ export class Application {
     // Las regiones del layout las ocupan los módulos compuestos; el layout no los conoce.
     const layoutRegions = createLayoutRegions();
     NavigationLayoutModule.create(layoutRegions);
+    DocumentsLayoutModule.create(layoutRegions);
     const spreadsheetsServerModule = SpreadsheetsServerModule.create(
       nanobookModule.documentModule,
       agentModule.registerGuides,

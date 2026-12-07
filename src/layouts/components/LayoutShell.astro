@@ -3,29 +3,19 @@ import StateRestoreScripts from "./StateRestoreScripts.astro";
 import Header from "./Header.astro";
 import Footer from "./Footer.astro";
 import LeftSide from "./LeftSide.astro";
-import TableOfContents from "../../documents/browser/ui/components/TableOfContents/index.astro";
+import LayoutRegion from "./LayoutRegion.astro";
 import ToastHost from "../../toast/browser/ToastHost.astro";
 import SignOutController from "../../profiles/browser/ui/SignOutController.astro";
-
-interface Heading {
-  depth: number;
-  slug: string;
-  text: string;
-}
 
 interface Props {
   title?: string;
   description?: string;
-  headings?: Heading[];
-  hideToc?: boolean;
   loginHref?: string;
   userName?: string;
   signedIn: boolean;
 }
 
 const {
-  headings,
-  hideToc = false,
   loginHref,
   userName,
   signedIn,
@@ -66,7 +56,7 @@ const {
         </div>
       </div>
     </main>
-    <TableOfContents headings={headings} hide={hideToc} />
+    <LayoutRegion name="right-side" />
   </div>
   <Footer />
   <ToastHost />

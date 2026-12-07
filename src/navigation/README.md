@@ -10,7 +10,7 @@
 - Entrega un `NavigationService` por petición con `getHref`, `getBreadcrumbs`, `getSidebarEntries`, `getParentEntry`, `getImmediateChildren`, `getDocumentIdByPath` y `getInvalidatedIds`.
 - Calcula la invalidación en cascada por el grafo (tipos de arista `parent-child`, `sibling-order`, `internal-link`).
 - Aporta la UI, que se resuelve sola a partir de la petición (el libro de la URL y quien mira) y no se dibuja fuera de un libro: `Breadcrumb` y `SidebarNav` ocupan regiones del layout (`header-bottom` y `left-side`; desplegar el lateral en vista angosta es del layout) (`NavigationLayoutModule`) e `IndexList` es el bloque `index-list` del documento (`NavigationBlocksModule`). Es opcional: solo lo importan las raíces de composición (`Application.ts` y el `worker-entry.ts` de la vista previa; lo vigila `boundary.test.ts`). Sin componerlo, `app.navigationModule` es `null`, `resolveNavigation` devuelve `null`, las regiones quedan vacías y una cerca `index-list` se ve como un bloque de código.
-- NO hace: persistir documentos, decidir acceso ni redactar documentos protegidos (lo hace `documents`; navigation no conoce `secured` más allá de mostrar el candado), renderizar Markdown ni la tabla de contenidos (el TOC vive en `documents/browser/ui/components/TableOfContents/`).
+- NO hace: persistir documentos, decidir acceso ni redactar documentos protegidos (lo hace `documents`; navigation no conoce `secured` más allá de mostrar el candado), renderizar Markdown ni la tabla de contenidos (el TOC es una pieza de documents en la región `right-side`).
 
 ## Cómo está construido
 ```text

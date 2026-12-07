@@ -68,6 +68,11 @@ describe("navigation shell", () => {
     expect(read("src/layouts/components/LeftSide.astro")).toContain('<LayoutRegion name="left-side" />');
     expect(read("src/layouts/components/Header.astro")).toContain("<LeftSideToggle />");
     expect(read("src/layouts/components/Header.astro")).toContain('<LayoutRegion name="header-bottom" />');
+    // La tabla de contenidos es una pieza de documents en el lateral derecho: los layouts no conocen sus títulos.
+    expect(read("src/layouts/components/LayoutShell.astro")).toContain('<LayoutRegion name="right-side" />');
+    for (const path of layouts) {
+      expect(read(path), path).not.toMatch(/headings|hideToc|documents\//);
+    }
     for (const path of layouts) expect(read(path), path).not.toContain("navigation/");
     expect(read("src/navigation/browser/ui/resolveNavigation.ts")).toContain(
       "app.navigationModule?.resolve(request, params.nanobookSlug) ?? null",

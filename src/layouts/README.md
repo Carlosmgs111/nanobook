@@ -7,12 +7,12 @@
 ## Qué hace
 - `Layout.astro`: documento completo para páginas autenticadas y de lectura. Obtiene la sesión (o usa la que recibe vía prop `session`), resuelve y compila el tema, lee la cookie `nanobook-color-mode`, y escribe `<html data-theme data-theme-key data-color-mode>`, `<style data-nanobook-theme>` y `<meta data-theme-state>`; activa `ClientRouter`.
 - `LandingLayout.astro`: documento para la landing pública; mismo mecanismo de tema, sin shell. Usa `monocromo` salvo `?theme=nanobook`.
-- `components/LayoutShell.astro`: estructura de la página (cabecera, sidebar, `main` con prosa, tabla de contenidos, footer, `ToastHost`, controladores de cierre de sesión y estado de autenticación) y coordina el ancho de contenido entre `#content-wrapper` y `#header-inner`.
+- `components/LayoutShell.astro`: estructura de la página (cabecera, lateral izquierdo, `main` con prosa, región `right-side` (la ocupa la tabla de contenidos de documents), footer, `ToastHost`, controladores de cierre de sesión y estado de autenticación) y coordina el ancho de contenido entre `#content-wrapper` y `#header-inner`.
 - `components/Header.astro`: marca, navegación del proyecto (Explorar, Mis nanobooks, Temas), menú «Vista» (modo de color y ancho), menú de cuenta/«Ingresar», migas del nanobook, y cierre de menús con Escape/clic fuera. Los enlaces dependientes de sesión llevan `data-auth-required` / `data-auth-anonymous`.
 - `components/ContentWidthToggle.astro`: botón de ancho constreñido/completo (`localStorage` `content-width-mode`).
 - `components/StateRestoreScripts.astro`: migra `localStorage.theme` a la cookie `nanobook-color-mode`, instala `ThemeNavigationController` y restaura el ancho de contenido tras `astro:after-swap`/`astro:page-load`.
 - `components/Footer.astro`.
-- `components/LayoutRegion.astro` y `regions/`: regiones con nombre (`header-bottom`, `left-side`) que ocupan los módulos compuestos. `Application` crea el registro (`createLayoutRegions`) y cada módulo registra sus piezas (`{ region, component }`, con la ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`); `LayoutRegion` las carga con `import.meta.glob` y las dibuja sin props. El contrato es la petición: cada pieza lee `Astro.request`/`Astro.params` y decide si se dibuja. Una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`).
+- `components/LayoutRegion.astro` y `regions/`: regiones con nombre (`header-bottom`, `left-side`, `right-side`) que ocupan los módulos compuestos. `Application` crea el registro (`createLayoutRegions`) y cada módulo registra sus piezas (`{ region, component }`, con la ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`); `LayoutRegion` las carga con `import.meta.glob` y las dibuja sin props. El contrato es la petición: cada pieza lee `Astro.request`/`Astro.params` y decide si se dibuja. Una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`).
 - `components/LeftSide.astro` y `components/LeftSideToggle.astro`: el lateral izquierdo es columna en vistas anchas y panel desplegable bajo 768px. El despliegue es del layout: el disparador (en el Header, solo si alguna pieza ocupa `left-side`, con `body:has(#left-side > …)`), el botón de cierre junto al borde del panel, el fondo y Escape; el estado vive en `[data-left-side][data-open]`. La pieza solo aporta el contenido y llena el panel; el modo contraído de la columna sigue siendo de la pieza.
 - NO contiene reglas de negocio, resolución de temas (la hace `theme`), autenticación (la hace `auth`) ni datos de navegación (los obtiene `navigation`).
 
@@ -46,17 +46,17 @@ src/layouts/
 - Página típica (la mayoría recibe `theme` ya resuelto):
 ```astro
 <Layout title="Temas" description="..." session={session} theme={theme}
-        headings={headings} hideToc>
+        >
   ...
 </Layout>
 ```
-Props de `Layout`: `title`, `description`, `headings`, `hideToc`, `loginHref` (`/login`), `canonicalHref`, `theme`, `session` (si se pasa, incluso `null`, no se consulta la sesión).
+Props de `Layout`: `title`, `description`, `loginHref` (`/login`), `canonicalHref`, `theme`, `session` (si se pasa, incluso `null`, no se consulta la sesión).
 - El control de ancho del contenido (`ContentWidthToggle`) es del layout y se muestra en todas las páginas.
 - Usan `Layout`: `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro`, `auth/browser/ui/AuthForm.astro`, `nanobooks/browser/ui/NanobooksPage.astro`, `profiles/browser/ui/ProfilePage.astro`, `theme/browser/ui/ThemesPage.astro` y `pages/verify-email.astro`. Usa `LandingLayout`: `application/browser/ui/LandingPage.astro`.
 - Rutas HTTP: ninguna propia.
 
 ## Dependencias
-- **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`, `ColorModeToggle`, `ThemeNavigationController`), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `documents` (`TableOfContents`), `toast` (`ToastHost`), `shared` (estilos, iconos).
+- **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`, `ColorModeToggle`, `ThemeNavigationController`), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `toast` (`ToastHost`), `shared` (estilos, iconos).
 - **Lo usan:** las páginas y componentes de presentación listados arriba.
 - Acoplamientos a vigilar: depende de muchos módulos a la vez (por naturaleza de composición) y varios de ellos importan `Layout` de vuelta (p. ej. `ThemesPage`); mantener la lógica fuera del shell y los `<script>` cliente sin importar valores de servidor. `Header.test.ts` lee archivos fuente con `readFileSync` (pruebas de contenido, no de comportamiento).
 

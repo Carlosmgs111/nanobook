@@ -18,9 +18,9 @@ const businessPresentationFiles = [
   "src/documents/browser/ui/components/DocumentEditor.astro",
   "src/documents/browser/ui/components/EditorStatus.astro",
   "src/documents/browser/ui/components/EditorToolbar.astro",
-  "src/documents/browser/ui/components/TableOfContents/TocIndicator.astro",
-  "src/documents/browser/ui/components/TableOfContents/TocNav.astro",
-  "src/documents/browser/ui/components/TableOfContents/TocToggle.astro",
+  "src/documents/browser/components/TableOfContents/TocIndicator.astro",
+  "src/documents/browser/components/TableOfContents/TocNav.astro",
+  "src/documents/browser/components/TableOfContents/TocToggle.astro",
   "src/documents/browser/ui/pages/DocumentPage.astro",
   "src/documents/browser/ui/pages/EditPage.astro",
   "src/documents/browser/ui/pages/NewPage.astro",
@@ -163,12 +163,12 @@ describe("official theme styles", () => {
     const prose = read("src/shared/styles/prose.css");
     const shell = read("src/layouts/components/LayoutShell.astro");
     const header = read("src/layouts/components/Header.astro");
-    const toc = read("src/documents/browser/ui/components/TableOfContents/TocNav.astro");
+    const toc = read("src/documents/browser/components/TableOfContents/TocNav.astro");
     const auth = read("src/auth/browser/ui/AuthForm.astro");
     const toast = read("src/toast/browser/ToastHost.astro");
     const verifyEmail = read("src/pages/verify-email.astro");
     const headerSource = read("src/layouts/components/Header.astro");
-    const tocSource = read("src/documents/browser/ui/components/TableOfContents/TocNav.astro");
+    const tocSource = read("src/documents/browser/components/TableOfContents/TocNav.astro");
     const sidebar = read("src/navigation/browser/components/SidebarNav/SidebarNav.astro");
     const tooltip = read("src/navigation/browser/components/SidebarNav/ToolTip.astro");
     const documentIndex = read("src/navigation/browser/components/IndexList/DocumentIndex.astro");
@@ -224,7 +224,7 @@ describe("official theme styles", () => {
   });
 
   it("keeps header menus above the compact TOC and document content below both", () => {
-    const tocLayout = read("src/documents/browser/ui/components/TableOfContents/index.astro");
+    const tocLayout = read("src/documents/browser/components/TableOfContents/TableOfContents.astro");
     const header = read("src/layouts/components/Header.astro");
 
     expect(tocLayout).toContain("md:z-40");
@@ -288,7 +288,7 @@ describe("official theme styles", () => {
     const landing = read("src/application/browser/ui/LandingPage.astro");
     const status = read("src/documents/browser/ui/components/EditorStatus.astro");
     const toolbar = read("src/documents/browser/ui/components/EditorToolbar.astro");
-    const toc = read("src/documents/browser/ui/components/TableOfContents/TocNav.astro");
+    const toc = read("src/documents/browser/components/TableOfContents/TocNav.astro");
     const toast = read("src/toast/browser/ToastHost.astro");
     const prose = read("src/shared/styles/prose.css");
     const nanobookCard = read("src/nanobooks/browser/ui/NanobookCard.astro");
@@ -332,8 +332,8 @@ describe("official theme styles", () => {
 
   it("themes header controls, the standard TOC panel, and page action controls", () => {
     const header = read("src/layouts/components/Header.astro");
-    const toc = read("src/documents/browser/ui/components/TableOfContents/TocNav.astro");
-    const tocToggle = read("src/documents/browser/ui/components/TableOfContents/TocToggle.astro");
+    const toc = read("src/documents/browser/components/TableOfContents/TocNav.astro");
+    const tocToggle = read("src/documents/browser/components/TableOfContents/TocToggle.astro");
     const actionLink = read("src/documents/browser/ui/components/DocumentActionLink.astro");
     const contentWidth = read("src/layouts/components/ContentWidthToggle.astro");
     const sidebarToggle = read("src/navigation/browser/components/SidebarNav/SidebarModeToggle.astro");

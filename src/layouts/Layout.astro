@@ -9,17 +9,9 @@ import {
 } from "../theme/server";
 import type { AuthenticatedUser } from "../auth/shared/AuthSession";
 
-interface Heading {
-  depth: number;
-  slug: string;
-  text: string;
-}
-
 interface Props {
   title?: string;
   description?: string;
-  headings?: Heading[];
-  hideToc?: boolean;
   loginHref?: string;
   canonicalHref?: string;
   theme?: AppliedTheme;
@@ -29,8 +21,6 @@ interface Props {
 const {
   title = "Astro",
   description,
-  headings,
-  hideToc = false,
   loginHref = "/login",
   canonicalHref,
   theme: suppliedTheme,
@@ -78,8 +68,6 @@ const colorModePreference = normalizeColorModePreference(storedMode);
   </head>
   <LayoutShell
     description={description}
-    headings={headings}
-    hideToc={hideToc}
     loginHref={loginHref}
     userName={session?.name}
     signedIn={Boolean(session)}

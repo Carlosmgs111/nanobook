@@ -8,6 +8,7 @@ import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
 import DocumentActionLink from "../components/DocumentActionLink.astro";
 import DocumentPageController from "./DocumentPageController.astro";
 import DocumentUnlockForm from "../components/DocumentUnlockForm.astro";
+import { provideDocumentOutline } from "../documentOutline";
 
 const app = await getApp();
 
@@ -46,7 +47,8 @@ const renderedPage = challenged
   ? null
   : await renderingModule.pageRenderer.renderDocument(document);
 if (!challenged && !renderedPage) throw new Error("Page not found");
-const headings = renderedPage?.headings ?? [];
+// La tabla de contenidos (pieza del layout en `right-side`) lee estos títulos con la misma petición.
+if (renderedPage) provideDocumentOutline(Astro.request, renderedPage.headings);
 // When challenged, only the title is used; no content reaches the response.
 const entry = renderedPage?.rendered.entry ?? document.parse();
 const renderedBody = renderedPage?.rendered.renderedBody ?? "";
@@ -66,8 +68,6 @@ const newHref = entry.isIndex
   session={user}
   title={entry.title}
   description={challenged ? undefined : entry.description}
-  headings={challenged ? [] : headings}
-  hideToc={challenged}
   theme={theme}
 >
   {
