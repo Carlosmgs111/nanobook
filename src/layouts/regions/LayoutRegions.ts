@@ -2,17 +2,28 @@
  * Huecos con nombre que el layout reserva para piezas de otros módulos. El layout no conoce las piezas:
  * cada módulo registra las suyas al componerse y, si no se compone, su hueco queda vacío.
  *
- * El contrato es la petición: una pieza no recibe props. Lee `Astro.request` y `Astro.params` y decide
- * si se dibuja (por ejemplo, la navegación no se dibuja fuera de un libro).
+ * Contrato común a toda pieza:
+ * - Recibe un solo prop, `context`: lo que la página sabe de la ruta (hoy, el `DocumentPageContext` de
+ *   documents; `undefined` en las demás páginas). El layout lo reenvía sin leerlo.
+ * - Si no aplica, no dibuja ningún elemento: el layout detecta una región vacía con
+ *   `:has(> :not(script, style))` y entonces la oculta o quita su disparador.
+ * - Sus scripts corren una vez con `ClientRouter`: delegación o `astro:page-load`.
  *
- * - `header-bottom`: franja de ancho completo bajo la cabecera; se oculta si queda vacía. Admite varias
- *   piezas, en línea.
- * - `left-side` / `right-side`: laterales. Columna en vistas anchas; en las angostas, panel que despliega
- *   el layout desde su lado, con su propio disparador (el izquierdo en la cabecera, el derecho al final de
- *   la franja `header-bottom`). La pieza solo aporta el contenido y llena el panel, por eso admiten una sola.
- * - `footer`: sobre la línea fija del proyecto, al pie de la página; se oculta si queda vacía. Admite varias.
- * - `background`: el fondo, detrás de todo. Una sola pieza, decorativa: el layout la envuelve sin eventos de
- *   puntero ni lectura accesible. Sin pieza, el layout pinta el patrón del tema.
+ * Contrato de cada región (qué caja da el layout · qué se espera de la pieza):
+ * - `header-bottom` (varias) · Franja de ancho completo bajo la cabecera, en línea (`flex`, `gap-3`,
+ *   texto `sm`), con el disparador del lateral derecho al final; se oculta si ninguna pieza dibuja. La
+ *   pieza es contenido de una línea que puede encogerse (`min-w-0`); su alto suma al de la cabecera fija.
+ * - `left-side` / `right-side` (una) · En vistas anchas la pieza es un hijo directo de la fila del
+ *   contenido, a un lado del `main`: fija su propio ancho, `sticky` y modos de columna (contraída,
+ *   compacta). En las angostas (bajo `md`) el layout la pone en un panel desde su lado
+ *   (`min(80vw, 20rem)`, alto completo) con su disparador, cierre, fondo, Escape y cierre al elegir un
+ *   enlace; la pieza llena el panel y desplaza su propio contenido, sin panel, fondo ni disparador
+ *   propios. El `label` del registro nombra el contenido en el disparador y el cierre.
+ * - `footer` (varias) · Bloque centrado (`max-w-4xl`) sobre la línea fija del proyecto, en flujo normal
+ *   y apiladas en orden de registro; se oculta si ninguna pieza dibuja.
+ * - `background` (una) · Capa fija detrás de todo, del tamaño de la ventana, con `aria-hidden` y sin
+ *   eventos de puntero. La pieza es decorativa: se ocupa de llenar la capa y no lleva contenido con
+ *   significado ni interacción. Sin pieza, el layout pinta el patrón del tema.
  */
 export const LAYOUT_REGION_CARDINALITY = {
   "header-bottom": "many",
