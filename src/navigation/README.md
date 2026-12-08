@@ -68,7 +68,7 @@ navigation/
 - El acceso al nanobook en sí lo decide `NanobookAccessPolicy` (módulo `nanobooks`) antes de llegar a la navegación.
 
 ## Pruebas
-- Junto al código: `server/application/{NavigationService,NavigationModule}.test.ts`, `server/infraestructure/{DocumentsGraph,VercelNavigationGraphCache}.test.ts`, `browser/components/IndexList/DocumentIndex.test.ts`, `browser/{blocks,layoutPieces}.test.ts`, `browser/ui/resolveNavigation.test.ts`, `boundary.test.ts`; además `layouts/components/Header.test.ts` y `theme/browser/ui/styles/themeStyles.test.ts` leen sus componentes.
+- Junto al código: `server/application/{NavigationService,NavigationModule}.test.ts`, `server/infraestructure/{DocumentsGraph,VercelNavigationGraphCache}.test.ts`, `browser/components/IndexList/DocumentIndex.test.ts`, `browser/{blocks,layoutPieces}.test.ts`, `browser/ui/resolveNavigation.test.ts`, `boundary.test.ts`; además `theme/browser/ui/styles/themeStyles.test.ts` lee sus componentes.
 - Ejecutar: `npx vitest run src/navigation`. Cubren cálculo de invalidación, breadcrumbs y sidebar, grafos por visibilidad, invalidación por eventos y la caché Vercel (tags, generación). La redacción se prueba en `documents` (`ViewDocuments.test.ts`). Los `.astro` se prueban con `npm run test:astro`.
 
 ## Decisiones y límites conocidos

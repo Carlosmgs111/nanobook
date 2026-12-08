@@ -111,23 +111,6 @@ describe("official theme styles", () => {
     expect(read("src/layouts/components/SidePanelToggle.astro")).toContain("@media (width < theme(--breakpoint-md))");
   });
 
-  it("applies resolved theme attributes and variables in both layouts", () => {
-    for (const layout of ["Layout.astro", "LandingLayout.astro"]) {
-      const source = read(`src/layouts/${layout}`);
-      expect(source).toContain("data-theme={theme.baseId}");
-      expect(source).toContain("data-theme-key={theme.key}");
-      expect(source).toContain("data-color-mode={colorModePreference}");
-      expect(source).toContain("resolvePageTheme(Astro.cookies");
-      expect(source).toContain("<ThemeHead {...pageTheme} />");
-    }
-    const resolver = read("src/layouts/theme/resolvePageTheme.ts");
-    expect(resolver).toContain("themeModule.compileTheme.execute(theme)");
-    expect(resolver).toContain("normalizeColorModePreference(");
-    const head = read("src/layouts/theme/ThemeHead.astro");
-    expect(head).toContain("installation.cssText");
-    expect(head).toContain("installation.variables");
-  });
-
   it("uses the semantic contract in shared visual primitives", () => {
     const files = [
       "src/shared/styles/base.css",

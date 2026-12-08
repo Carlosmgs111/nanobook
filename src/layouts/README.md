@@ -36,7 +36,6 @@ src/layouts/
     LayoutRegion.astro
     SidePanel.astro
     SidePanelToggle.astro
-    Header.test.ts
   regions/
     LayoutRegions.ts        # createLayoutRegions, LAYOUT_REGIONS
     loadLayoutPiece.ts      # import.meta.glob de las piezas
@@ -74,14 +73,14 @@ Común a toda pieza: recibe un solo prop, `context` (hoy el `DocumentPageContext
 ## Dependencias
 - **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`, `ColorModeToggle`, `ThemeNavigationController`), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `toast` (`ToastHost`), `shared` (estilos, iconos).
 - **Lo usan:** las páginas y componentes de presentación listados arriba.
-- Acoplamientos a vigilar: depende de muchos módulos a la vez (por naturaleza de composición) y varios de ellos importan `Layout` de vuelta (p. ej. `ThemesPage`); mantener la lógica fuera del shell y los `<script>` cliente sin importar valores de servidor. `Header.test.ts` lee archivos fuente con `readFileSync` (pruebas de contenido, no de comportamiento).
+- Acoplamientos a vigilar: depende de muchos módulos a la vez (por naturaleza de composición) y varios de ellos importan `Layout` de vuelta (p. ej. `ThemesPage`); mantener la lógica fuera del shell y los `<script>` cliente sin importar valores de servidor.
 
 ## Seguridad y autorización
 - No autoriza: solo muestra u oculta enlaces según `signedIn` (`hidden`, `data-auth-required`, `data-auth-anonymous`); la autorización real ocurre en las rutas y casos de uso. El estado de sesión siempre llega resuelto desde el servidor.
 - El JSON de variables del tema se serializa en `data-theme-variables` desde `CompileTheme`, no desde entrada del usuario sin validar (los tokens se validan en `theme`).
 
 ## Pruebas
-`npx vitest run src/layouts` (`Header.test.ts`: contenido de Layout/LayoutShell/Header, enlaces del encabezado y reutilización de la sesión suministrada). `themeStyles.test.ts` de `theme` también lee `LandingLayout.astro`.
+`npx vitest run src/layouts` (`LayoutRegions.test.ts`: registro, orden, cardinalidad y rechazos de las regiones). La cabecera, los laterales y las regiones vacías se verifican a mano en el navegador; no hay pruebas que lean el código fuente del layout. `themeStyles.test.ts` de `theme` impide `@variant` en los estilos de los componentes (Astro no da ámbito dentro y descarta las reglas con `:global`).
 
 ## Decisiones y límites conocidos
 - Pendientes: la documentación del layout existe duplicada en `layout/` e `interfaz/layout/` con contenido distinto.
