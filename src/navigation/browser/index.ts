@@ -4,7 +4,6 @@ import { navigationBlocks } from "./blocks";
 import { navigationLayoutPieces } from "./layoutPieces";
 
 export { indexListBlock } from "./blocks";
-export { navigationLayoutPieces } from "./layoutPieces";
 
 export class NavigationBlocksModule {
   private constructor() {}
@@ -19,7 +18,7 @@ export class NavigationBlocksModule {
 export class NavigationLayoutModule {
   private constructor() {}
 
-  /** Ocupa las regiones del layout (botón de la barra lateral, migas y barra lateral). Sin este módulo quedan vacías. */
+  /** Ocupa las regiones del layout: migas en `header-bottom` y barra lateral en `left-side`. Sin este módulo quedan vacías. */
   static create(regions: LayoutRegions): NavigationLayoutModule {
     regions.register(navigationLayoutPieces);
     return new NavigationLayoutModule();
