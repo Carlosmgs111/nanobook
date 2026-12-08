@@ -35,7 +35,7 @@ export const LAYOUT_REGION_CARDINALITY = {
 
 export type LayoutRegionName = keyof typeof LAYOUT_REGION_CARDINALITY;
 
-export const LAYOUT_REGIONS = Object.keys(LAYOUT_REGION_CARDINALITY) as readonly LayoutRegionName[];
+const LAYOUT_REGIONS = Object.keys(LAYOUT_REGION_CARDINALITY) as readonly LayoutRegionName[];
 
 export interface LayoutPiece {
   region: LayoutRegionName;

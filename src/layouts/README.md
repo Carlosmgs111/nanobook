@@ -37,7 +37,7 @@ src/layouts/
     SidePanel.astro
     SidePanelToggle.astro
   regions/
-    LayoutRegions.ts        # createLayoutRegions, LAYOUT_REGIONS
+    LayoutRegions.ts        # createLayoutRegions, LAYOUT_REGION_CARDINALITY
     loadLayoutPiece.ts      # import.meta.glob de las piezas
     LayoutRegions.test.ts
 ```
