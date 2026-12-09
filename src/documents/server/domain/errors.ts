@@ -86,10 +86,31 @@ export class DocumentUnlockRateLimitedError extends Error {
   }
 }
 
+/** Un problema de la declaración `layout` de un documento: dónde y por qué. */
+export interface DocumentLayoutIssue {
+  /** Región tal como la escribió el autor; vacía si el problema es de toda la declaración. */
+  region: string;
+  /** Pieza tal como la escribió el autor; vacía si el problema no es de una pieza. */
+  name: string;
+  message: string;
+}
+
+export class InvalidDocumentLayoutError extends Error {
+  constructor(public readonly issues: readonly DocumentLayoutIssue[]) {
+    super(
+      `Layout inválido: ${issues
+        .map(({ region, name, message }) => `${[region, name].filter(Boolean).join(" · ") || "layout"}: ${message}`)
+        .join("; ")}`,
+    );
+    this.name = "InvalidDocumentLayoutError";
+  }
+}
+
 export type DocumentServiceError =
   | DocumentAlreadyExistsError
   | DocumentNotFoundError
   | DocumentRevisionConflictError
   | InvalidDocumentIdError
   | ParentNotFoundError
-  | InvalidDocumentError;
+  | InvalidDocumentError
+  | InvalidDocumentLayoutError;
