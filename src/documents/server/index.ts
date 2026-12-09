@@ -39,6 +39,7 @@ import { UnlockDocumentController } from "./infraestructure/rest/UnlockDocumentC
 import { UpdateDocumentController } from "./infraestructure/rest/UpdateDocumentController";
 import { DocumentRouteGuard } from "./infraestructure/rest/DocumentRouteGuard";
 
+export { documentsLayoutPieces } from "./layoutPieces";
 export type { Document } from "./domain/Document";
 export type { Heading } from "./domain/Heading";
 export type { DocumentPageContext } from "./DocumentPageContext";

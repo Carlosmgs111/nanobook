@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createLayoutPieceRegistry } from "./LayoutPieceRegistry";
+import { isLayoutRegion } from "./regions";
 import { validateLayout } from "./validateLayout";
 
 function registry() {
@@ -61,5 +62,12 @@ describe("validateLayout", () => {
 
     expect(result.issues).toEqual([]);
     expect(result.pieces).toHaveLength(2);
+  });
+});
+
+describe("isLayoutRegion", () => {
+  it("recognizes only declared regions, not inherited object keys", () => {
+    expect(isLayoutRegion("left-side")).toBe(true);
+    for (const name of ["__proto__", "toString", ""]) expect(isLayoutRegion(name)).toBe(false);
   });
 });
