@@ -1419,12 +1419,11 @@ describe("toDocumentInput", () => {
 });
 ```
 
-En `registerDocumentAgentTools.test.ts`, con el `fakeRegistry()` que ya tiene el archivo (registra las herramientas con el mismo armado que usan sus otras pruebas):
+En `registerDocumentAgentTools.test.ts`, con el `setup()` que ya tiene el archivo (registra todas las herramientas en un `fakeRegistry()` y devuelve `tools`):
 
 ```ts
   it("accepts a layout when creating and updating", () => {
-    const { tools, registry } = fakeRegistry();
-    // registra las herramientas en `registry` igual que las demás pruebas del archivo
+    const { tools } = setup();
     const base = { nanobookId: "b", path: "p", title: "t", description: "", content: "", layout: { "left-side": ["navigation"] } };
 
     expect(tools.get("create_document")!.input.safeParse(base).success).toBe(true);
