@@ -1168,13 +1168,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 - [ ] **Step 1: Escribir las pruebas que fallan**
 
-Agregar a `UpdateDocument.test.ts` (importar `InvalidDocumentLayoutError`):
+Agregar a `UpdateDocument.test.ts` (importar `InvalidDocumentLayoutError` de `../domain/errors`, `type LayoutDeclaration` de `../domain/layout/DocumentLayout` y `type LayoutValidator` de `../domain/ports/LayoutValidator`; los tipos explícitos hacen falta porque `astro check` también revisa las pruebas):
 
 ```ts
   describe("layout", () => {
-    const repositoryWith = (layout?: Record<string, unknown>) =>
+    const repositoryWith = (layout?: LayoutDeclaration) =>
       createRepository({ getById: vi.fn().mockResolvedValue(Result.ok(stored("intro", layout ? { layout } : {}))) });
-    const update = (repository: ReturnType<typeof createRepository>, input: object, validate = () => []) =>
+    const update = (repository: ReturnType<typeof createRepository>, input: object, validate: LayoutValidator = () => []) =>
       new UpdateDocument(repository, createEventBus(), allowAllAuthorizer(), validate).execute("book-a", edit(input), "writer");
 
     it("keeps the stored layout when the edit leaves it out", async () => {
@@ -1272,16 +1272,19 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 **Files:**
 - Modify: `src/documents/server/application/CreateDocument.ts`
+- Modify: `src/documents/server/application/test/factories.ts` (`createDocument` reenvía `layout`)
 - Test: `src/documents/server/application/CreateDocument.test.ts`
 
 - [ ] **Step 1: Escribir las pruebas que fallan**
 
-Agregar a `CreateDocument.test.ts` (importar `InvalidDocumentLayoutError`):
+Primero, en `src/documents/server/application/test/factories.ts`, la fábrica `createDocument` copia una lista fija de campos y descartaría `layout`: agrega `layout: metadata.layout,` después de `position: metadata.position,` en el objeto que pasa a `Document.create`.
+
+Luego agregar a `CreateDocument.test.ts` (importar `InvalidDocumentLayoutError` de `../domain/errors`, `type LayoutDeclaration` de `../domain/layout/DocumentLayout` y `type LayoutValidator` de `../domain/ports/LayoutValidator`):
 
 ```ts
   describe("layout", () => {
-    const defaultLayout = { "left-side": ["navigation"] };
-    const create = (input: object, parentLayout?: Record<string, unknown>, validate = () => []) => {
+    const defaultLayout: LayoutDeclaration = { "left-side": ["navigation"] };
+    const create = (input: object, parentLayout?: LayoutDeclaration, validate: LayoutValidator = () => []) => {
       const parent = createDocument("index", {
         title: "Root",
         description: "d",
@@ -1328,8 +1331,6 @@ Agregar a `CreateDocument.test.ts` (importar `InvalidDocumentLayoutError`):
     });
   });
 ```
-
-Si la fábrica `createDocument` de `test/factories.ts` no reenvía campos extra de metadatos (como `layout`), amplíala para que lo haga.
 
 - [ ] **Step 2: Ejecutar y ver que fallan**
 
@@ -1418,7 +1419,19 @@ describe("toDocumentInput", () => {
 });
 ```
 
-En `registerDocumentAgentTools.test.ts`, siguiendo cómo el archivo obtiene una herramienta registrada y su esquema, agregar una prueba de que `create_document` y `update_document` aceptan `layout` (un objeto) en su entrada y lo reenvían al caso de uso. Si el archivo no expone una forma directa de llegar al esquema, comprueba al menos que `input.safeParse({ …campos obligatorios, layout: { "left-side": ["navigation"] } }).success` sea `true`.
+En `registerDocumentAgentTools.test.ts`, con el `fakeRegistry()` que ya tiene el archivo (registra las herramientas con el mismo armado que usan sus otras pruebas):
+
+```ts
+  it("accepts a layout when creating and updating", () => {
+    const { tools, registry } = fakeRegistry();
+    // registra las herramientas en `registry` igual que las demás pruebas del archivo
+    const base = { nanobookId: "b", path: "p", title: "t", description: "", content: "", layout: { "left-side": ["navigation"] } };
+
+    expect(tools.get("create_document")!.input.safeParse(base).success).toBe(true);
+    expect(tools.get("update_document")!.input.safeParse({ ...base, id: "doc-1" }).success).toBe(true);
+    expect(tools.get("create_document")!.input.safeParse({ ...base, layout: "navigation" }).success).toBe(false);
+  });
+```
 
 - [ ] **Step 2: Ejecutar y ver que fallan**
 
@@ -1684,7 +1697,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 - [ ] **Step 1: Escribir las pruebas que fallan**
 
-`scripts/migrate-document-layout.test.ts`. Copia el helper `createDatabase()` de `scripts/migrate-index-list-block.test.ts` (base libSQL en memoria con las migraciones de `./drizzle`, un usuario y un nanobook) y adapta los inserts para que cada documento tenga `metadata_json` y `raw_frontmatter`:
+`scripts/migrate-document-layout.test.ts`. Como `scripts/migrate-index-list-block.test.ts`, crea a mano una tabla `document` mínima en una base libSQL en memoria (no usa las migraciones de Drizzle), con las columnas que lee y escribe el script:
 
 ```ts
 import { createClient } from "@libsql/client";
@@ -1692,8 +1705,38 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_DOCUMENT_LAYOUT } from "../src/application/server/defaultDocumentLayout";
 import { migrateDocumentLayout, withLayoutBlock } from "./migrate-document-layout";
 
-// createDatabase(): copiado de migrate-index-list-block.test.ts; inserta "intro" sin layout y "guide"
-// con metadata_json que ya trae `layout: { footer: [] }`, ambos con revision 1.
+const clients: Array<ReturnType<typeof createClient>> = [];
+
+afterEach(async () => {
+  await Promise.all(clients.splice(0).map((client) => client.close()));
+});
+
+async function createDatabase() {
+  const client = createClient({ url: ":memory:" });
+  clients.push(client);
+  await client.execute(`CREATE TABLE document (
+    id TEXT PRIMARY KEY,
+    nanobook_id TEXT NOT NULL,
+    path TEXT NOT NULL,
+    metadata_json TEXT NOT NULL,
+    raw_frontmatter TEXT NOT NULL,
+    revision INTEGER NOT NULL DEFAULT 1,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  )`);
+  const rows: Array<[string, string, string, number | null]> = [
+    ["intro", "intro", "{}", null],
+    ["guide", "guide", '{"layout":{"footer":[]}}', null],
+    ["gone", "gone", "{}", 1],
+  ];
+  for (const [id, path, metadata, deletedAt] of rows) {
+    await client.execute({
+      sql: "INSERT INTO document (id, nanobook_id, path, metadata_json, raw_frontmatter, updated_at, deleted_at) VALUES (?, 'nb-1', ?, ?, ?, 0, ?)",
+      args: [id, path, metadata, '---\ntitle: "T"\nposition: 0\n---\n', deletedAt],
+    });
+  }
+  return client;
+}
 
 describe("withLayoutBlock", () => {
   it("adds the layout block before the closing fence of the frontmatter", () => {
@@ -1914,10 +1957,9 @@ Props: reemplazar `context?: unknown;` por
   layout?: readonly LayoutPlacementInput[];
 ```
 
-En el frontmatter (importar `createPageRegions`, `validateLayout` y `type LayoutPlacementInput` de `./pieces`):
+En el frontmatter (importar `createPageRegions`, `validateLayout` y `type LayoutPlacementInput` de `./pieces`): agrega `layout = [],` a la desestructuración existente de `Astro.props` y, **después** de `const app = await getApp();` (no antes: `app` no existe todavía), agrega:
 
 ```ts
-const { layout = [] } = Astro.props;
 const placed = validateLayout(app.layoutPieces, layout);
 for (const issue of placed.issues) {
   console.warn(`Layout de "${title}": se omite ${issue.name || "una pieza"} en ${issue.region}. ${issue.message}`);
