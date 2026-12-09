@@ -6,11 +6,18 @@ import {
   DocumentRevisionConflictError,
   InvalidDocumentError,
   InvalidDocumentIdError,
+  InvalidDocumentLayoutError,
   ParentNotFoundError,
 } from "../../domain/errors";
 
 /** Errores de dominio de documentos que el agente debe ver con su código y su mensaje. */
 function documentToolError(error: unknown): AgentToolError | undefined {
+  if (error instanceof InvalidDocumentLayoutError) {
+    return new AgentToolError(
+      422,
+      `${error.message}. Consulta get_guide (tema layout) para ver las piezas y sus regiones.`,
+    );
+  }
   if (
     error instanceof InvalidDocumentIdError ||
     error instanceof InvalidDocumentError ||

@@ -66,6 +66,10 @@ export function registerDocumentAgentTools(
     tags: z.array(z.string()).optional(),
     draft: z.boolean().optional(),
     position: z.number().int().optional(),
+    layout: z
+      .record(z.string(), z.unknown())
+      .optional()
+      .describe("Qué pieza ocupa cada región del layout (guía layout). Omitirlo al actualizar conserva el actual; {} lo vacía."),
   });
   tools.register({
     name: "create_document",

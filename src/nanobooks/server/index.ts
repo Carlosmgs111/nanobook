@@ -1,5 +1,5 @@
 import { db } from "../../shared/infrastructure/database/drizzleDatabase";
-import { DocumentModule } from "../../documents/server";
+import { DocumentModule, type LayoutDeclaration, type LayoutValidator } from "../../documents/server";
 import type { Authorization } from "../../authorization/server";
 import type { EventBus } from "../../shared/domain/bus/EventBus";
 import type { RegisterGuides, RegisterTools } from "../../agents/server";
@@ -49,12 +49,14 @@ export class NanobookModule {
     eventBus: EventBus,
     authorization: Authorization,
     agentTools: RegisterTools,
-    agentGuides: RegisterGuides
+    agentGuides: RegisterGuides,
+    /** Validación del layout y layout por defecto que usan los documentos. */
+    documentLayouts: { validate: LayoutValidator; defaultLayout: LayoutDeclaration }
   ): Promise<NanobookModule> {
     const repository = new DrizzleNanobookRepository(db);
     authorization.register(new NanobookAccessPolicy(repository));
     const readCache = createNanobookReadCache();
-    const documentModule = await DocumentModule.create(eventBus, authorization, agentTools, agentGuides);
+    const documentModule = await DocumentModule.create(eventBus, authorization, agentTools, agentGuides, documentLayouts);
     const lifeCycle = new LifeCycle(repository, readCache, authorization);
     const reading = new Reading(repository, readCache);
     const createNanobook = new CreateNanobook(

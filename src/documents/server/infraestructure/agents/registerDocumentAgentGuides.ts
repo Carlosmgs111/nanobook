@@ -26,6 +26,10 @@ Léelo antes con \`get_document\` y envía su \`id\` y su \`revision\` en \`upda
 ## Bloques de datos
 
 \`content\` admite bloques especiales (fences de código con YAML). Los financieros (perfil de empresa, métricas, gráficos, noticias, fuentes y precios) tienen sus guías: consulta \`financial-blocks\` y valida el contenido con \`validate_markdown_blocks\` antes de guardar.
+
+## Regiones de la página (\`layout\`)
+
+Cada documento declara en \`layout\` qué pieza ocupa cada región de su página (migas, navegación, tabla de contenidos…). Las piezas y regiones disponibles están en la guía \`layout\`. Al crear un documento sin \`layout\` se copia el de su índice o, si no hay índice, el layout por defecto. En \`update_document\`, omitir \`layout\` conserva el actual y \`layout: {}\` lo vacía.
 `;
 
 /** Guía de uso de los documentos para los agentes. */

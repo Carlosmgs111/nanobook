@@ -17,6 +17,7 @@ export function serializeMetadata(metadata: DocumentMetadata): string {
     tags: metadata.tags,
     ownerId: metadata.ownerId,
     author: metadata.author,
+    layout: metadata.layout,
     createdAt: metadata.createdAt?.toISOString(),
     updatedAt: metadata.updatedAt?.toISOString(),
   });

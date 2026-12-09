@@ -3,23 +3,24 @@ import LayoutRegion from "./LayoutRegion.astro";
 import SidePanelToggle from "./SidePanelToggle.astro";
 import ColorModeToggle from "../../theme/browser/ui/components/ColorModeToggle.astro";
 import ContentWidthToggle from "./ContentWidthToggle.astro";
+import type { PageRegions } from "../pieces";
 
 interface Props {
   loginHref?: string;
   userName?: string;
   signedIn: boolean;
-  context?: unknown;
+  regions: PageRegions;
 }
 
-const { loginHref, userName, signedIn, context } = Astro.props;
-// Las regiones las ocupan los módulos compuestos (p. ej. las migas de navigation). Los disparadores de los
+const { loginHref, userName, signedIn, regions } = Astro.props;
+// Las regiones las ocupan las piezas que declara el documento en su `layout` (p. ej. las migas de navigation). Los disparadores de los
 // laterales son del layout: aparecen en vista angosta si alguna pieza ocupa su lateral (el izquierdo junto a
 // la marca, el derecho al final de la franja de migas).
 ---
 
 <header data-site-header class="sticky top-0 z-50 border-b border-[var(--theme-border)] bg-[var(--theme-page-bg)]">
   <div id="header-inner" class="header-inner mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:flex md:flex-wrap md:gap-x-5 md:px-6" data-content-mode="constrained">
-    <SidePanelToggle side="left" />
+    <SidePanelToggle side="left" regions={regions} />
     <a href="/" class="brand-link shrink-0 font-semibold tracking-tight text-[var(--theme-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--theme-focus-ring)]" aria-label="Nanobook, volver al inicio"><span class="brand-mark" aria-hidden="true"></span>nanobook</a>
 
     <nav class="hidden items-center gap-4 text-sm md:flex" aria-label="Proyecto">
@@ -56,7 +57,7 @@ const { loginHref, userName, signedIn, context } = Astro.props;
       {loginHref && <a href={loginHref} class="menu-trigger account-menu" data-auth-anonymous hidden={signedIn}>Ingresar</a>}
     </div>
 
-    <div class="book-breadcrumb flex w-full min-w-0 items-center gap-3 border-t border-[var(--theme-border-subtle)] pt-2 text-sm"><LayoutRegion name="header-bottom" context={context} /><SidePanelToggle side="right" /></div>
+    <div class="book-breadcrumb flex w-full min-w-0 items-center gap-3 border-t border-[var(--theme-border-subtle)] pt-2 text-sm"><LayoutRegion name="header-bottom" regions={regions} /><SidePanelToggle side="right" regions={regions} /></div>
   </div>
 </header>
 

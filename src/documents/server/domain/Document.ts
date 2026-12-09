@@ -9,6 +9,7 @@ import {
 } from "./errors";
 import type { Heading } from "./Heading";
 import { DocumentPath } from "./DocumentPath";
+import { DocumentLayout } from "./layout/DocumentLayout";
 
 const NEW_DOCUMENT_TEMPLATE = `---
 id: "<%= id %>"
@@ -20,7 +21,7 @@ updatedAt: <%= updatedAt %>
 tags: []
 draft: false
 <%= nanobookLine %>position: 0
----
+<%= layoutBlock %>---
 `;
 
 export class Document {
@@ -68,6 +69,7 @@ export class Document {
         secured: overrides.secured,
         nanobook: overrides.nanobook ?? false,
         position: overrides.position ?? 0,
+        layout: overrides.layout,
       }
     );
     this.rawFrontmatter =
@@ -83,6 +85,9 @@ export class Document {
           : "",
         nanobookLine: this.metadata.nanobook ? "nanobook: true\n" : "",
         author: this.metadata.author || "",
+        layoutBlock: this.metadata.layout === undefined
+          ? ""
+          : this.getLayout().toFrontmatterYaml(),
       });
   }
 
@@ -198,7 +203,7 @@ export class Document {
   /**
    * Copia apta para mostrarse a quien aún no superó el desafío: conserva
    * identidad, path, título, revisión, el candado y la estructura (posición,
-   * borrador, raíz de nanobook); nada que describa el contenido ni a su autor.
+   * borrador, raíz de nanobook, layout); nada que describa el contenido ni a su autor.
    */
   redacted(): Document {
     return Document.create(
@@ -213,6 +218,7 @@ export class Document {
         draft: this.metadata.draft,
         position: this.getPosition(),
         nanobook: this.metadata.nanobook,
+        layout: this.metadata.layout,
       },
       "",
       null,
@@ -229,6 +235,11 @@ export class Document {
   }
   getPosition(): number {
     return this.metadata.position ?? 0;
+  }
+  /** Su layout como objeto de valor; vacío si no declara ninguno o si lo guardado no se puede leer. */
+  getLayout(): DocumentLayout {
+    const parsed = DocumentLayout.parse(this.metadata.layout);
+    return parsed.isSuccess ? parsed.getValue() : DocumentLayout.empty();
   }
   getParentPath(): DocumentPath | null {
     return this.path.getParentPath();
@@ -325,6 +336,7 @@ export class Document {
       secured: data.secured === true ? true : undefined,
       nanobook: (data.nanobook as boolean) ?? false,
       position: (data.position as number) ?? 0,
+      layout: data.layout === undefined ? undefined : structuredClone(data.layout),
     };
   }
 }

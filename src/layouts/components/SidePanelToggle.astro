@@ -1,18 +1,19 @@
 ---
 import MenuSVG from "../../shared/icons/menu.svg";
 import ListSVG from "../../shared/icons/list.svg";
-import { getApp } from "../../application/server/Application";
+import type { PageRegions } from "../pieces";
 
 interface Props {
   side: "left" | "right";
+  regions: PageRegions;
 }
 
 // Disparador de un lateral en vistas angostas. Es del layout: solo se ve si alguna pieza ocupa el lateral.
 // El izquierdo es un ícono (va junto a la marca); el derecho lleva el nombre del contenido, para no
 // confundirse con el izquierdo. El comportamiento vive en SidePanel.
-const { side } = Astro.props;
+const { side, regions } = Astro.props;
 const region = side === "left" ? "left-side" : "right-side";
-const label = (await getApp()).layoutRegions.labelFor(region) ?? "Panel lateral";
+const label = regions.labelFor(region) ?? "Panel lateral";
 ---
 
 {side === "left" ? (

@@ -1,19 +1,19 @@
 ---
-import { getApp } from "../../application/server/Application";
-import type { LayoutRegionName } from "../regions";
-import { loadLayoutPiece } from "../regions/loadLayoutPiece";
+import type { LayoutRegionName, PageRegions } from "../pieces";
+import { loadLayoutPiece } from "../pieces/loadLayoutPiece";
 
 interface Props {
   name: LayoutRegionName;
-  /** Lo que la página sabe de la ruta; opaco aquí, cada pieza lo recibe como su único prop. */
-  context?: unknown;
+  regions: PageRegions;
 }
 
-// Dibuja las piezas que los módulos compuestos registraron en esta región, pasándole a cada una el
-// contexto de la página; sin piezas, nada.
-const { name, context } = Astro.props;
-const app = await getApp();
-const pieces = await Promise.all(app.layoutRegions.componentsFor(name).map(loadLayoutPiece));
+// Dibuja las piezas que el documento ubicó en esta región, ya validadas, con sus props y el contexto
+// de la página; sin piezas, nada.
+const { name, regions } = Astro.props;
+const pieces = await Promise.all(
+  regions.piecesFor(name).map(async (piece) => ({ Piece: await loadLayoutPiece(piece.component), props: piece.props })),
+);
 ---
 
-{pieces.map((Piece) => <Piece context={context} />)}
+{/* `context` va después de las props de la pieza y gana: es un nombre reservado del layout. */}
+{pieces.map(({ Piece, props }) => <Piece {...props} context={regions.context} />)}

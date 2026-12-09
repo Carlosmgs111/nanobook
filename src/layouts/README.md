@@ -14,7 +14,7 @@
 - `components/StateRestoreScripts.astro`: migra `localStorage.theme` a la cookie `nanobook-color-mode`, instala `ThemeNavigationController` y restaura el ancho de contenido tras `astro:after-swap`/`astro:page-load`.
 - `components/Footer.astro`: encima, la región `footer` (lo que aporten los módulos; se oculta vacía); debajo, la línea fija del proyecto (marca y lema).
 - `components/Background.astro`: el fondo fijo detrás de todo. Pinta el patrón del tema (`.grid-overlay`) salvo que una pieza ocupe la región `background`; la envuelve con `aria-hidden` y sin eventos de puntero.
-- `components/LayoutRegion.astro` y `regions/`: regiones con nombre que ocupan los módulos compuestos: `header-bottom` y `footer` admiten varias piezas; `left-side`, `right-side` y `background`, una sola (`LAYOUT_REGION_CARDINALITY`; registrar una segunda lanza un error al componer). `Application` crea el registro (`createLayoutRegions`) y cada módulo registra sus piezas (`{ region, component, label? }`; `label` nombra el contenido para el disparador y el cierre del panel, con la ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`); `LayoutRegion` las carga con `import.meta.glob` y le pasa a cada una el contexto de la página como su único prop (`context`, opaco para el layout). Una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`). El contrato de cada región está en «Contrato de las regiones».
+- `components/LayoutRegion.astro` y `pieces/`: el documento declara qué pieza ocupa cada región. `pieces/` tiene el registro de piezas con nombre (`createLayoutPieceRegistry`; cada módulo registra `{ name, component, regions, props, label? }` al componer `Application`), `validateLayout` (valida las colocaciones contra el registro: pieza desconocida, región no admitida, props inválidas, cardinalidad), `createPageRegions`/`PageRegions` (las piezas válidas de una página, por región, con su `context`), `layoutPiecesGuide` (la guía `layout` para agentes, generada desde el registro) y `loadLayoutPiece` (carga diferida del componente con `import.meta.glob`, ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`). `Layout` valida una vez y `LayoutRegion` dibuja las piezas de su región con sus props y el `context` de la página. `header-bottom` y `footer` admiten varias piezas; `left-side`, `right-side` y `background`, una sola (`LAYOUT_REGION_CARDINALITY`). Una colocación inválida se omite con un aviso en el log; una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`). El contrato de cada región está en «Contrato de las regiones».
 - `components/SidePanel.astro` (`side: "left" | "right"`) y `components/SidePanelToggle.astro`: cada lateral es columna en vistas anchas y panel desplegable desde su lado bajo 768px. El despliegue es del layout: el disparador (solo si alguna pieza ocupa la región, con `body:has(#<side>-side > …)`; el izquierdo es un ícono junto a la marca, el derecho lleva el `label` de la región al final de la franja de migas), el botón de cierre junto al borde del panel, el fondo, Escape y cerrar al elegir un enlace del panel; el estado vive en `[data-side-panel][data-open]`. La pieza solo aporta el contenido y llena el panel; los modos propios de la columna (contraída, compacta) siguen siendo de la pieza.
 - NO contiene reglas de negocio, resolución de temas (la hace `theme`), autenticación (la hace `auth`) ni datos de navegación (los obtiene `navigation`).
 
@@ -36,10 +36,14 @@ src/layouts/
     LayoutRegion.astro
     SidePanel.astro
     SidePanelToggle.astro
-  regions/
-    LayoutRegions.ts        # createLayoutRegions, LAYOUT_REGION_CARDINALITY
+  pieces/
+    regions.ts              # LAYOUT_REGIONS, cardinalidad, isLayoutRegion
+    LayoutPieceRegistry.ts  # createLayoutPieceRegistry
+    validateLayout.ts       # validación de las colocaciones de un documento
+    PageRegions.ts          # createPageRegions: piezas y etiqueta por región
+    layoutPiecesGuide.ts    # guía `layout` para agentes
     loadLayoutPiece.ts      # import.meta.glob de las piezas
-    LayoutRegions.test.ts
+    index.ts
 ```
 - **Capas (domain / application / infraestructure):** No aplica. Es un adaptador de presentación de Astro; la lógica vive en los módulos que consume.
 - **Puertos:** No aplica; consume `getApp()` (`Application` del servidor) en el frontmatter SSR.
@@ -55,15 +59,15 @@ src/layouts/
   ...
 </Layout>
 ```
-Props de `Layout`: `title`, `description`, `loginHref` (`/login`), `canonicalHref`, `theme`, `session` (si se pasa, incluso `null`, no se consulta la sesión) y `context` (lo que la página sabe de la ruta; el layout no lo lee y lo reenvía a cada pieza de las regiones). Las páginas de documents pasan su `DocumentPageContext` (`{ nanobookSlug, documentPath, headings }`); las demás no pasan nada y las piezas que lo necesitan no se dibujan.
+Props de `Layout`: `title`, `description`, `loginHref` (`/login`), `canonicalHref`, `theme`, `session` (si se pasa, incluso `null`, no se consulta la sesión), `layout` (las colocaciones que declara el documento, `document.getLayout().placements()`; sin `layout` no hay regiones) y `context` (lo que la página sabe de la ruta; el layout no lo lee y lo reenvía a cada pieza de las regiones). Las páginas de documents pasan su `layout` y su `DocumentPageContext` (`{ nanobookSlug, documentPath, headings }`); las demás no pasan nada y no dibujan regiones. Las páginas no importan ni nombran piezas: solo pasan las colocaciones del documento.
 
 ### Contrato de las regiones
-Común a toda pieza: recibe un solo prop, `context` (hoy el `DocumentPageContext` de documents o `undefined`); si no aplica, no dibuja ningún elemento (el layout detecta la región vacía con `:has(> :not(script, style))` y la oculta o quita su disparador); sus scripts corren una vez con `ClientRouter` (delegación o `astro:page-load`).
+Común a toda pieza: recibe sus props validados y `context` (hoy el `DocumentPageContext` de documents o `undefined`); si no aplica, no dibuja ningún elemento (el layout detecta la región vacía con `:has(> :not(script, style))` y la oculta o quita su disparador); sus scripts corren una vez con `ClientRouter` (delegación o `astro:page-load`).
 
 | Región | Piezas | Qué da el layout | Qué se espera de la pieza |
 |---|---|---|---|
 | `header-bottom` | varias | Franja de ancho completo bajo la cabecera, en línea (`flex`, `gap-3`, texto `sm`), con el disparador del lateral derecho al final; oculta si ninguna pieza dibuja. | Contenido de una línea que puede encogerse (`min-w-0`); su alto suma al de la cabecera fija. |
-| `left-side` / `right-side` | una | Ancha: la pieza es hijo directo de la fila del contenido, a un lado del `main`. Angosta (bajo `md`): panel desde su lado (`min(80vw, 20rem)`, alto completo) con disparador, cierre, fondo, Escape y cierre al elegir un enlace. | Ancha: fija su ancho, `sticky` y sus modos de columna. Angosta: llena el panel y desplaza su contenido, sin panel, fondo ni disparador propios. El `label` del registro nombra el contenido. |
+| `left-side` / `right-side` | una | Ancha: la pieza es hijo directo de la fila del contenido, a un lado del `main`. Angosta (bajo `md`): panel desde su lado (`min(80vw, 20rem)`, alto completo) con disparador, cierre, fondo, Escape y cierre al elegir un enlace. | Ancha: fija su ancho, `sticky` y sus modos de columna. Angosta: llena el panel y desplaza su contenido, sin panel, fondo ni disparador propios. El `label` de la pieza nombra el contenido. |
 | `footer` | varias | Bloque centrado (`max-w-4xl`) sobre la línea fija del proyecto, en flujo normal y en orden de registro; oculto si ninguna pieza dibuja. | Contenido de bloque. |
 | `background` | una | Capa fija del tamaño de la ventana detrás de todo, `aria-hidden` y sin eventos de puntero. Sin pieza, el patrón del tema. | Decorativa: llena la capa; sin contenido con significado ni interacción. |
 - El control de ancho del contenido (`ContentWidthToggle`) es del layout y se muestra en todas las páginas.
@@ -80,7 +84,7 @@ Común a toda pieza: recibe un solo prop, `context` (hoy el `DocumentPageContext
 - El JSON de variables del tema se serializa en `data-theme-variables` desde `CompileTheme`, no desde entrada del usuario sin validar (los tokens se validan en `theme`).
 
 ## Pruebas
-`npx vitest run src/layouts` (`LayoutRegions.test.ts`: registro, orden, cardinalidad y rechazos de las regiones). La cabecera, los laterales y las regiones vacías se verifican a mano en el navegador; no hay pruebas que lean el código fuente del layout. `themeStyles.test.ts` de `theme` impide `@variant` en los estilos de los componentes (Astro no da ámbito dentro y descarta las reglas con `:global`).
+`npx vitest run src/layouts` (`pieces/*.test.ts`: registro, validación de colocaciones, regiones de una página, guía y piezas registradas). La cabecera, los laterales y las regiones vacías se verifican a mano en el navegador; no hay pruebas que lean el código fuente del layout. `themeStyles.test.ts` de `theme` impide `@variant` en los estilos de los componentes (Astro no da ámbito dentro y descarta las reglas con `:global`).
 
 ## Decisiones y límites conocidos
 - Pendientes: la documentación del layout existe duplicada en `layout/` e `interfaz/layout/` con contenido distinto.

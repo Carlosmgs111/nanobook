@@ -38,6 +38,7 @@ function toUpdateDocumentRequest(
     tags: document.metadata.tags,
     draft: document.metadata.draft,
     position: document.metadata.position,
+    layout: document.metadata.layout,
   };
 }
 

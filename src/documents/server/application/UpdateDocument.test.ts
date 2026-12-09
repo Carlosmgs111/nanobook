@@ -5,7 +5,10 @@ import {
   DocumentAlreadyExistsError,
   DocumentNotFoundError,
   InvalidDocumentIdError,
+  InvalidDocumentLayoutError,
 } from "../domain/errors";
+import type { LayoutDeclaration } from "../domain/layout/DocumentLayout";
+import type { LayoutValidator } from "../domain/ports/LayoutValidator";
 import { AccessCheckFailedError, AccessDeniedError } from "../../../authorization/server";
 import { Document } from "../domain/Document";
 import { UpdateDocument } from "./UpdateDocument";
@@ -46,6 +49,66 @@ const savedUpdates = (repository: ReturnType<typeof createRepository>) =>
   (repository.updateMany as Mock).mock.calls[0][1] as Array<{ document: Document; expectedRevision?: number }>;
 
 describe("UpdateDocument", () => {
+  describe("layout", () => {
+    const repositoryWith = (layout?: LayoutDeclaration) =>
+      createRepository({ getById: vi.fn().mockResolvedValue(Result.ok(stored("intro", layout ? { layout } : {}))) });
+    const update = (repository: ReturnType<typeof createRepository>, input: object, validate: LayoutValidator = () => []) =>
+      new UpdateDocument(repository, createEventBus(), allowAllAuthorizer(), validate).execute("book-a", edit(input), "writer");
+
+    it("keeps the stored layout when the edit leaves it out", async () => {
+      const repository = repositoryWith({ "left-side": ["navigation"] });
+
+      await update(repository, {});
+
+      expect(savedUpdates(repository)[0].document.getMetadata().layout).toEqual({ "left-side": ["navigation"] });
+    });
+
+    it("replaces it with the one in the edit, and an empty map clears it", async () => {
+      const replaced = repositoryWith({ "left-side": ["navigation"] });
+      const cleared = repositoryWith({ "left-side": ["navigation"] });
+
+      await update(replaced, { layout: { "right-side": "toc" } });
+      await update(cleared, { layout: {} });
+
+      expect(savedUpdates(replaced)[0].document.getMetadata().layout).toEqual({ "right-side": ["toc"] });
+      expect(savedUpdates(cleared)[0].document.getMetadata().layout).toEqual({});
+    });
+
+    it("keeps an unchanged stored layout that names a retired piece, without validating it", async () => {
+      const retired: LayoutDeclaration = { "left-side": ["retired"], "right-side": [{ toc: { depth: 2 } }] };
+      const repository = repositoryWith(retired);
+      const validate = vi.fn<LayoutValidator>(() => [{ region: "left-side", name: "retired", message: "no existe" }]);
+
+      const result = await update(repository, { layout: { "right-side": [{ toc: { depth: 2 } }], "left-side": "retired" } }, validate);
+
+      expect(result.isSuccess).toBe(true);
+      expect(validate).not.toHaveBeenCalled();
+      expect(savedUpdates(repository)[0].document.getMetadata().layout).toEqual(retired);
+    });
+
+    it("still rejects a changed layout that names a retired piece", async () => {
+      const repository = repositoryWith({ "left-side": ["retired"] });
+
+      const result = await update(repository, { layout: { "left-side": ["retired", "toc"] } }, () => [
+        { region: "left-side", name: "retired", message: "no existe" },
+      ]);
+
+      expect(result.getError()).toBeInstanceOf(InvalidDocumentLayoutError);
+      expect(repository.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("rejects an invalid layout without saving", async () => {
+      const repository = repositoryWith();
+
+      const result = await update(repository, { layout: { "left-side": "ghost" } }, () => [
+        { region: "left-side", name: "ghost", message: "no existe" },
+      ]);
+
+      expect(result.getError()).toBeInstanceOf(InvalidDocumentLayoutError);
+      expect(repository.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
   it("saves the edit by a writer who is not the owner, keeping server-owned fields", async () => {
     const repository = createRepository({ getById: vi.fn().mockResolvedValue(Result.ok(stored("intro"))) });
     const bus = createEventBus();

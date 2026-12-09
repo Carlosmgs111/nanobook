@@ -47,6 +47,7 @@ const context: DocumentPageContext = {
   session={user}
   theme={theme}
   context={context}
+  layout={document.getLayout().placements()}
 >
   <div class="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--theme-border)] pb-6">
     <h1>Vista previa de {entry.title}</h1>

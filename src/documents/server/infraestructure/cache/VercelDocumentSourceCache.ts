@@ -23,7 +23,7 @@ const nanobookTag = (nanobookId: string) => `nanobook:${nanobookId}`;
 export class VercelDocumentSourceCache implements DocumentSourceCache {
   constructor(
     private readonly runtimeCache: RuntimeCache = getCache({
-      namespace: "document:v2",
+      namespace: "document:v3",
       namespaceSeparator: ":",
     }),
     private readonly parser: DocumentParser = new UnifiedDocumentParser(),

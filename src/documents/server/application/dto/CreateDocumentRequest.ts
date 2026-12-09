@@ -9,4 +9,6 @@ export interface CreateDocumentRequest {
   tags?: string[];
   draft?: boolean;
   position?: number;
+  /** Declaración `layout` (región → piezas). Ausente: se copia la del índice padre o la por defecto. */
+  layout?: unknown;
 }

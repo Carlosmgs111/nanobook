@@ -20,5 +20,6 @@ export function toDocumentInput(
     tags: request.tags,
     draft: request.draft,
     position: request.position,
+    ...(request.layout !== undefined ? { layout: request.layout } : {}),
   };
 }

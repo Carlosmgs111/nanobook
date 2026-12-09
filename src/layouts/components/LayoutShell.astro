@@ -4,6 +4,7 @@ import Header from "./Header.astro";
 import Footer from "./Footer.astro";
 import Background from "./Background.astro";
 import SidePanel from "./SidePanel.astro";
+import type { PageRegions } from "../pieces";
 import ToastHost from "../../toast/browser/ToastHost.astro";
 import SignOutController from "../../profiles/browser/ui/SignOutController.astro";
 
@@ -11,21 +12,21 @@ interface Props {
   loginHref?: string;
   userName?: string;
   signedIn: boolean;
-  context?: unknown;
+  regions: PageRegions;
 }
 
 const {
   loginHref,
   userName,
   signedIn,
-  context,
+  regions,
 } = Astro.props;
 ---
 
 <body
   class="relative min-h-screen overflow-x-hidden bg-[var(--theme-page-bg)] text-[var(--theme-text)]"
 >
-  <Background context={context} />
+  <Background regions={regions} />
   <div
     class="fixed top-0 left-0 right-0 h-px bg-[var(--theme-border)]"
     aria-hidden="true"
@@ -40,14 +41,14 @@ const {
     loginHref={loginHref}
     userName={userName}
     signedIn={signedIn}
-    context={context}
+    regions={regions}
   />
   <div
     id="content-wrapper"
     class="content-wrapper z-10 mx-auto flex gap-6 md:px-6 md:py-12"
     data-content-mode="constrained"
   >
-    <SidePanel side="left" context={context} />
+    <SidePanel side="left" regions={regions} />
     <main
       class="border-x border-[var(--theme-border-subtle)] md:px-6 flex-1 min-w-0 overflow-x-hidden md:overflow-x-visible"
     >
@@ -57,9 +58,9 @@ const {
         </div>
       </div>
     </main>
-    <SidePanel side="right" context={context} />
+    <SidePanel side="right" regions={regions} />
   </div>
-  <Footer context={context} />
+  <Footer regions={regions} />
   <ToastHost />
   <SignOutController />
 

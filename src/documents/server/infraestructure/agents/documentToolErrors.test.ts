@@ -6,6 +6,7 @@ import {
   DocumentRevisionConflictError,
   InvalidDocumentError,
   InvalidDocumentIdError,
+  InvalidDocumentLayoutError,
   ParentNotFoundError,
 } from "../../domain/errors";
 import { translateDocumentToolError } from "./documentToolErrors";
@@ -31,6 +32,15 @@ describe("translateDocumentToolError", () => {
     expect(error?.message).toContain("revisión 3");
     expect(error?.message).toContain("La revisión actual es 5");
     expect(error?.message).toContain("get_document");
+  });
+
+  it("tells the agent which pieces of the layout are wrong", () => {
+    const error = translateDocumentToolError(
+      new InvalidDocumentLayoutError([{ region: "left-side", name: "ghost", message: "no existe" }]),
+    );
+
+    expect(error?.code).toBe(422);
+    expect(error?.message).toContain("left-side · ghost: no existe");
   });
 
   it("translates access errors first", () => {

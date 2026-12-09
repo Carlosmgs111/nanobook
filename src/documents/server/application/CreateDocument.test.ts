@@ -5,7 +5,10 @@ import {
   DocumentAlreadyExistsError,
   InvalidDocumentIdError,
   ParentNotFoundError,
+  InvalidDocumentLayoutError,
 } from "../domain/errors";
+import type { LayoutDeclaration } from "../domain/layout/DocumentLayout";
+import type { LayoutValidator } from "../domain/ports/LayoutValidator";
 import { AccessCheckFailedError, AccessDeniedError } from "../../../authorization/server";
 import { CreateDocument } from "./CreateDocument";
 import { allowAllAuthorizer, buildDocumentInput, createDocument, createEventBus, createRepository, denyAllAuthorizer, failingAuthorizer } from "./test/factories";
@@ -14,6 +17,58 @@ const published = (bus: ReturnType<typeof createEventBus>) =>
   (bus.publish as Mock).mock.calls.map(([event]) => [event.name, event.documentId, event.nanobookId]);
 
 describe("CreateDocument", () => {
+  describe("layout", () => {
+    const defaultLayout: LayoutDeclaration = { "left-side": ["navigation"] };
+    let lastRepository: ReturnType<typeof createRepository>;
+    const create = (input: object, parentLayout?: LayoutDeclaration, validate: LayoutValidator = () => []) => {
+      const parent = createDocument("index", {
+        title: "Root",
+        description: "d",
+        id: "root",
+        ...(parentLayout ? { layout: parentLayout } : {}),
+      });
+      const repository = createRepository({
+        getByPath: vi.fn(async (_nanobookId: string, path: string) => Result.ok(path === "index" ? parent : null)),
+      });
+      lastRepository = repository;
+      return new CreateDocument(repository, createEventBus(), allowAllAuthorizer(), { validate, defaultLayout })
+        .execute("book-a", buildDocumentInput({ id: "child", path: "intro", ...input }), "author-1");
+    };
+
+    it("uses the layout the input brings", async () => {
+      const result = await create({ layout: { "right-side": "toc" } }, { footer: [] });
+
+      expect(result.getValue().getMetadata().layout).toEqual({ "right-side": ["toc"] });
+    });
+
+    it("copies the parent's layout when the input brings none, even an empty one", async () => {
+      expect((await create({}, { "right-side": ["toc"] })).getValue().getMetadata().layout).toEqual({ "right-side": ["toc"] });
+      expect((await create({}, {})).getValue().getMetadata().layout).toEqual({});
+    });
+
+    it("falls back to the default when the parent declares none", async () => {
+      expect((await create({})).getValue().getMetadata().layout).toEqual(defaultLayout);
+    });
+
+    it("gives the root index the default layout", async () => {
+      const repository = createRepository();
+
+      const result = await new CreateDocument(repository, createEventBus(), allowAllAuthorizer(), { validate: () => [], defaultLayout })
+        .execute("book-a", buildDocumentInput({ id: "root", path: "index" }), "author-1");
+
+      expect(result.getValue().getMetadata().layout).toEqual(defaultLayout);
+    });
+
+    it("rejects an invalid layout in the input without creating", async () => {
+      const result = await create({ layout: { "left-side": "ghost" } }, undefined, () => [
+        { region: "left-side", name: "ghost", message: "no existe" },
+      ]);
+
+      expect(result.getError()).toBeInstanceOf(InvalidDocumentLayoutError);
+      expect(lastRepository.create).not.toHaveBeenCalled();
+    });
+  });
+
   it("persists the document owned by the actor and publishes DocumentCreated", async () => {
     const repository = createRepository();
     const bus = createEventBus();

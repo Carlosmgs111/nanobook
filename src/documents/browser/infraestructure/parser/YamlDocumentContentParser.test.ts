@@ -46,6 +46,17 @@ describe("YamlDocumentContentParser", () => {
     });
   });
 
+  it("pasa el layout del frontmatter y conserva el de la base si se quita la clave", () => {
+    const base = buildSerializedEntry({ metadata: { layout: { "left-side": ["navigation"] } } as never });
+    const parser = new YamlDocumentContentParser();
+
+    const edited = parser.parse(base, "---\ntitle: \"T\"\nlayout:\n  right-side: [toc]\n---\n");
+    const removed = parser.parse(base, '---\ntitle: "T"\n---\n');
+
+    expect(edited.getValue().metadata.layout).toEqual({ "right-side": ["toc"] });
+    expect(removed.getValue().metadata.layout).toEqual({ "left-side": ["navigation"] });
+  });
+
   it("falla con InvalidDocumentContentError ante YAML inválido", () => {
     const result = new YamlDocumentContentParser().parse(
       buildSerializedEntry(),
