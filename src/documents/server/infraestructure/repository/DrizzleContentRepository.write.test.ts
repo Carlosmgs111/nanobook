@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/libsql/migrator";
 
@@ -34,6 +34,39 @@ describe("DrizzleContentRepository write paths", () => {
   });
 
   afterEach(() => connection.client.close());
+
+  it("stores the layout and reads it back", async () => {
+    const document = Document.create("intro", {
+      id: "a1",
+      title: "Intro",
+      description: "d",
+      author: "A",
+      ownerId: "owner-1",
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      layout: { "left-side": ["navigation"], footer: [] },
+    }, "# body").getValue();
+    await repository.create("book-a", document);
+
+    const read = (await repository.getById("book-a", "a1")).getValue();
+
+    expect(read?.getMetadata().layout).toEqual({ "left-side": ["navigation"], footer: [] });
+  });
+
+  it("ignores an unreadable stored layout with a warning instead of failing", async () => {
+    await repository.create("book-a", make("intro", "a1"));
+    await connection.db.run(
+      sql`UPDATE document SET metadata_json = json_set(metadata_json, '$.layout', json('[1]')) WHERE id = 'a1'`,
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const read = await repository.getById("book-a", "a1");
+
+    expect(read.isSuccess).toBe(true);
+    expect(read.getValue()?.getMetadata().layout).toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
 
   it("creates documents per nanobook and refuses a duplicate path inside one", async () => {
     expect((await repository.create("book-a", make("guide/index", "a1"))).isSuccess).toBe(true);

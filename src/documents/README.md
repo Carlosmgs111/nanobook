@@ -88,7 +88,7 @@ documents/
 
 **Persistencia / caché / externos**
 - Tablas `document`, `document_access`, `document_unlock_attempt` (`DrizzleDocumentSchema.ts`; referencian `nanobook` y `user`).
-- Caché de fuente: clave `nanobookId:publicPath`. En memoria, invalidar un nanobook rota su versión; en Vercel (namespace `document:v2`) cada entrada lleva la etiqueta `nanobook:<id>` e invalidar expira esa etiqueta. Leer un documento cacheado cuesta una consulta a la caché; un fallo, una lectura más y una escritura. Vercel: TTL 3600 s como tope (la invalidación real es por etiqueta), máx. 2 MB por entrada, fallos de caché tolerados.
+- Caché de fuente: clave `nanobookId:publicPath`. En memoria, invalidar un nanobook rota su versión; en Vercel (namespace `document:v3`) cada entrada lleva la etiqueta `nanobook:<id>` e invalidar expira esa etiqueta. Leer un documento cacheado cuesta una consulta a la caché; un fallo, una lectura más y una escritura. Vercel: TTL 3600 s como tope (la invalidación real es por etiqueta), máx. 2 MB por entrada, fallos de caché tolerados.
 - Navegador: `sessionStorage` (documentos serializados y previews; nunca contraseñas) y un Web Worker.
 
 **Librerías relevantes:** `drizzle-orm`/`@libsql/client`, `unified`/`remark-parse`/`mdast-util-to-string`/`github-slugger` (headings), `yaml` (frontmatter), `@vercel/functions` (Runtime Cache), `node:crypto` (scrypt/HMAC/HKDF).

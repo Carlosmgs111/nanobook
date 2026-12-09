@@ -15,6 +15,7 @@ import type {
 import type { DocumentParser } from "../../domain/ports/DocumentParser";
 import type { DocumentMetadata } from "../../domain/types";
 import { serializeMetadata } from "../../domain/hash";
+import { DocumentLayout } from "../../domain/layout/DocumentLayout";
 import { document } from "../database/DrizzleDocumentSchema";
 
 type Database = LibSQLDatabase<any>;
@@ -167,6 +168,15 @@ export class DrizzleContentRepository implements ContentRepository {
     return Result.ok(documents.map((result) => result.getValue()));
   }
 
+  /** Tolerante: un layout guardado que no se puede leer se descarta con un aviso; no rompe la lectura. */
+  private storedLayout(documentId: string, value: unknown) {
+    if (value === undefined) return undefined;
+    const layout = DocumentLayout.parse(value);
+    if (layout.isSuccess) return layout.getValue().toDeclaration();
+    console.warn(`Documento ${documentId}: se ignora el layout guardado. ${layout.getError().message}`);
+    return undefined;
+  }
+
   private mapRow(row: typeof document.$inferSelect) {
     let metadata: DocumentMetadata;
     try {
@@ -180,6 +190,7 @@ export class DrizzleContentRepository implements ContentRepository {
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
         author: parsed.author ?? "Nanobook",
+        layout: this.storedLayout(row.id, parsed.layout),
       };
     } catch (error) {
       return Result.fail(
