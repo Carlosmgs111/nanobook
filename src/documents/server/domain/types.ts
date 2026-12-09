@@ -1,4 +1,5 @@
 import type { Heading } from "./Heading";
+import type { LayoutDeclaration } from "./layout/DocumentLayout";
 
 export interface DocumentMetadata {
   /** Stable identity persisted with the document when available. */
@@ -21,6 +22,8 @@ export interface DocumentMetadata {
   /** Declares an index document as the root of an independently navigable Nanobook. */
   nanobook?: boolean;
   position?: number;
+  /** Qué pieza ocupa cada región del layout (forma del autor). Ausente: ninguna región. */
+  layout?: LayoutDeclaration;
 }
 
 export interface Entry {
