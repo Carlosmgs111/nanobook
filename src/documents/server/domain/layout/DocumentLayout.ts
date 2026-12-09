@@ -69,7 +69,8 @@ export class DocumentLayout {
     const regions = new Map<string, LayoutPieceRef[]>();
     for (const [region, raw] of Object.entries(value)) {
       const refs: LayoutPieceRef[] = [];
-      for (const entry of Array.isArray(raw) ? raw : [raw]) {
+      // Una región sin valor (`left-side:` en YAML) es una región vacía.
+      for (const entry of Array.isArray(raw) ? raw : raw == null ? [] : [raw]) {
         const ref = toRef(entry);
         if ("problem" in ref) issues.push({ region, name: ref.name ?? "", message: ref.problem });
         else refs.push(ref);
@@ -82,13 +83,13 @@ export class DocumentLayout {
 
   /** La declaración en la forma del autor, con listas en todas las regiones. */
   toDeclaration(): LayoutDeclaration {
-    const declaration: LayoutDeclaration = {};
-    for (const [region, refs] of this.regions) {
-      declaration[region] = refs.map(({ name, props }) =>
-        Object.keys(props).length === 0 ? name : { [name]: structuredClone(props) },
-      );
-    }
-    return declaration;
+    // `fromEntries` define propiedades propias: una región llamada `__proto__` no toca el prototipo.
+    return Object.fromEntries(
+      [...this.regions].map(([region, refs]) => [
+        region,
+        refs.map(({ name, props }) => (Object.keys(props).length === 0 ? name : { [name]: structuredClone(props) })),
+      ]),
+    );
   }
 
   /** Las piezas en orden de región y de declaración. */

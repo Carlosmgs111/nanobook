@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 import { InvalidDocumentLayoutError } from "../errors";
 import { DocumentLayout } from "./DocumentLayout";
 
@@ -65,5 +66,24 @@ describe("DocumentLayout", () => {
     props.depth = 9;
 
     expect(layout.placements()[0].props).toEqual({ depth: 3 });
+  });
+
+  it("treats a region with a null value as empty", () => {
+    const layout = DocumentLayout.parse({ "left-side": null }).getValue();
+
+    expect(layout.placements()).toEqual([]);
+    expect(layout.toDeclaration()).toEqual({ "left-side": [] });
+  });
+
+  it("round-trips a region named __proto__ without touching the prototype", () => {
+    const layout = DocumentLayout.parse(JSON.parse('{"__proto__":["nav"]}')).getValue();
+    const declaration = layout.toDeclaration();
+
+    expect(Object.prototype.hasOwnProperty.call(declaration, "__proto__")).toBe(true);
+    expect(Object.getPrototypeOf(declaration)).toBe(Object.prototype);
+
+    const reread = DocumentLayout.parse(parseYaml(layout.toFrontmatterYaml()).layout).getValue();
+    expect(reread.placements()).toEqual(layout.placements());
+    expect(reread.placements()).toEqual([{ region: "__proto__", name: "nav", props: {} }]);
   });
 });
