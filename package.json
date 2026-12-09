@@ -21,6 +21,8 @@
     "database:migrate:staging": "tsx --env-file=.env.staging scripts/database-migrate.ts",
     "documents:migrate-index-list": "tsx --env-file-if-exists=.env scripts/migrate-index-list-block.ts",
     "documents:migrate-index-list:staging": "tsx --env-file=.env.staging scripts/migrate-index-list-block.ts",
+    "documents:migrate-layout": "tsx --env-file-if-exists=.env scripts/migrate-document-layout.ts",
+    "documents:migrate-layout:staging": "tsx --env-file=.env.staging scripts/migrate-document-layout.ts",
     "profile:change-username": "tsx --env-file-if-exists=.env scripts/change-profile-username.ts",
     "profile:change-username:staging": "tsx --env-file=.env.staging scripts/change-profile-username.ts",
     "test:astro": "vitest run --config vitest.astro.config.ts"
