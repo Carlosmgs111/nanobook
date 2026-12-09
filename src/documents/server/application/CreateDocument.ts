@@ -15,6 +15,9 @@ import { DocumentCreated } from "../domain/events/DocumentCreated";
 import { Document } from "../domain/Document";
 import { DocumentId } from "../domain/DocumentId";
 import { DocumentPath } from "../domain/DocumentPath";
+import type { LayoutValidator } from "../domain/ports/LayoutValidator";
+import type { LayoutDeclaration } from "../domain/layout/DocumentLayout";
+import { checkLayout } from "./layout/checkLayout";
 import type { DocumentInput } from "./dto/DocumentInput";
 import { publishAll } from "./publishAll";
 import { requireDocumentWrite, type DocumentWriteAccessError } from "./access/documentAccess";
@@ -31,6 +34,11 @@ export class CreateDocument {
     private repository: ContentRepository,
     private eventBus: EventBus,
     private authorizer: Authorizer,
+    /** Validación contra el registro de piezas y layout para documentos sin padre que lo declare. */
+    private layouts: { validate: LayoutValidator; defaultLayout: LayoutDeclaration } = {
+      validate: () => [],
+      defaultLayout: {},
+    },
   ) {}
 
   async execute(
@@ -54,6 +62,13 @@ export class CreateDocument {
     const parent = await this.findParent(nanobookId, path);
     if (!parent.isSuccess) return Result.fail(parent.getError());
 
+    // El layout es explícito en cada documento: el que trae la entrada, o una copia del padre o del valor
+    // por defecto, que desde entonces es del documento.
+    const layout = input.layout !== undefined
+      ? checkLayout(input.layout, this.layouts.validate)
+      : Result.ok(structuredClone(parent.getValue()?.getMetadata().layout ?? this.layouts.defaultLayout));
+    if (!layout.isSuccess) return Result.fail(layout.getError());
+
     // La auditoría y el dueño los fija el servidor; no pueden venir del editor.
     const now = new Date();
     const documentResult = Document.create(
@@ -69,6 +84,7 @@ export class CreateDocument {
         draft: input.draft,
         tags: input.tags,
         cover: input.cover,
+        layout: layout.getValue(),
       },
       input.content,
       undefined,

@@ -65,6 +65,7 @@ export function createDocument(
       cover: metadata.cover,
       draft: metadata.draft,
       position: metadata.position,
+      layout: metadata.layout,
     },
     content
   ).getValue();
