@@ -1,11 +1,12 @@
 ---
 import LayoutRegion from "./LayoutRegion.astro";
+import type { PageRegions } from "../pieces";
 
 interface Props {
-  context?: unknown;
+  regions: PageRegions;
 }
 
-const { context } = Astro.props;
+const { regions } = Astro.props;
 
 // Dos capas: encima, lo que aporten los módulos compuestos en la región `footer` (oculta si queda vacía);
 // debajo, la línea del proyecto, que es del layout y está siempre.
@@ -13,7 +14,7 @@ const { context } = Astro.props;
 
 <footer class="z-10 py-8 text-center">
   <div class="mx-auto max-w-4xl px-6">
-    <div class="footer-region mb-6"><LayoutRegion name="footer" context={context} /></div>
+    <div class="footer-region mb-6"><LayoutRegion name="footer" regions={regions} /></div>
     <div class="rule mb-4"></div>
     <p class="tech-label">
       <a href="/" class="hover:text-[var(--theme-accent)] hover:underline">nanobook</a>

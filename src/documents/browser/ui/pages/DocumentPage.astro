@@ -73,6 +73,7 @@ const newHref = entry.isIndex
   description={challenged ? undefined : entry.description}
   theme={theme}
   context={context}
+  layout={document.getLayout().placements()}
 >
   {
     challenged ? (

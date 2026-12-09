@@ -8,9 +8,7 @@ import { RenderingModule } from "../../rendering/server";
 import { ProfileModule } from "../../profiles/server";
 import { NanobookModule } from "../../nanobooks/server";
 import { NavigationModule, navigationLayoutPieces } from "../../navigation/server";
-import { NavigationBlocksModule, NavigationLayoutModule } from "../../navigation/browser";
-import { createLayoutRegions, type LayoutRegions } from "../../layouts/regions";
-import { DocumentsLayoutModule } from "../../documents/browser/layoutPieces";
+import { NavigationBlocksModule } from "../../navigation/browser";
 import { createLayoutPieceRegistry, layoutPiecesGuide, validateLayout, type LayoutPieceRegistry } from "../../layouts/pieces";
 import { documentsLayoutPieces, type LayoutValidator } from "../../documents/server";
 import { defaultDocumentLayout } from "./defaultDocumentLayout";
@@ -32,7 +30,6 @@ export class Application {
     public readonly renderingModule: RenderingModule,
     public readonly authorizer: Authorizer,
     public readonly spreadsheetsServerModule: SpreadsheetsServerModule,
-    public readonly layoutRegions: LayoutRegions,
     public readonly layoutPieces: LayoutPieceRegistry,
   ) {}
 
@@ -76,10 +73,6 @@ export class Application {
         bookFor: nanobookModule.bookFor,
       },
     );
-    // Las regiones del layout las ocupan los módulos compuestos; el layout no los conoce.
-    const layoutRegions = createLayoutRegions();
-    NavigationLayoutModule.create(layoutRegions);
-    DocumentsLayoutModule.create(layoutRegions);
     const spreadsheetsServerModule = SpreadsheetsServerModule.create(
       nanobookModule.documentModule,
       agentModule.registerGuides,
@@ -99,7 +92,6 @@ export class Application {
       renderingModule,
       authorizer,
       spreadsheetsServerModule,
-      layoutRegions,
       layoutPieces,
     );
   }

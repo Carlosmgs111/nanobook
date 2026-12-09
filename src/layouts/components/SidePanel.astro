@@ -1,24 +1,24 @@
 ---
 import CloseSVG from "../../shared/icons/x.svg";
-import { getApp } from "../../application/server/Application";
 import LayoutRegion from "./LayoutRegion.astro";
+import type { PageRegions } from "../pieces";
 
 interface Props {
   side: "left" | "right";
-  context?: unknown;
+  regions: PageRegions;
 }
 
 // Un lateral del layout: columna en vistas anchas y panel desplegable desde su lado en las angostas
 // (bajo el corte `md` del tema). El despliegue es del layout (disparador `SidePanelToggle`, cierre, fondo y Escape); las piezas
 // de la región `<side>-side` solo aportan el contenido, que en vista angosta llena el panel.
-const { side, context } = Astro.props;
+const { side, regions } = Astro.props;
 const region = side === "left" ? "left-side" : "right-side";
-const label = (await getApp()).layoutRegions.labelFor(region) ?? "panel lateral";
+const label = regions.labelFor(region) ?? "panel lateral";
 ---
 
 <div class="side-panel-frame" data-side-panel={side} data-open="false">
   <div class="side-panel-backdrop" data-side-panel-close={side} aria-hidden="true"></div>
-  <div id={region} class="side-panel"><LayoutRegion name={region} context={context} /></div>
+  <div id={region} class="side-panel"><LayoutRegion name={region} regions={regions} /></div>
   <button
     type="button"
     class="side-panel-close h-9 w-9 items-center justify-center border border-[var(--theme-border)] bg-[var(--theme-page-bg)] text-[var(--theme-text)] hover:border-[var(--theme-accent)] hover:text-[var(--theme-accent)]"

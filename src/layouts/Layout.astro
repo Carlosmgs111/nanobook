@@ -7,6 +7,7 @@ import { getApp } from "../application/server/Application";
 import type { AppliedTheme } from "../theme/server";
 import { resolvePageTheme } from "./theme/resolvePageTheme";
 import type { AuthenticatedUser } from "../auth/shared/AuthSession";
+import { createPageRegions, validateLayout, type LayoutPlacementInput } from "./pieces";
 
 interface Props {
   title?: string;
@@ -17,6 +18,8 @@ interface Props {
   session?: AuthenticatedUser | null;
   /** Lo que la página sabe de la ruta, para las piezas de las regiones; el layout no lo lee. */
   context?: unknown;
+  /** Qué pieza ocupa cada región, como lo declara el documento. Sin `layout`, ninguna región. */
+  layout?: readonly LayoutPlacementInput[];
 }
 
 const {
@@ -26,8 +29,14 @@ const {
   canonicalHref,
   theme: suppliedTheme,
   context,
+  layout = [],
 } = Astro.props;
 const app = await getApp();
+const placed = validateLayout(app.layoutPieces, layout);
+for (const issue of placed.issues) {
+  console.warn(`Layout de "${title}": se omite ${issue.name || "una pieza"} en ${issue.region}. ${issue.message}`);
+}
+const regions = createPageRegions(placed.pieces, context);
 const hasSuppliedSession = Object.hasOwn(Astro.props, "session");
 const session = hasSuppliedSession
   ? Astro.props.session ?? null
@@ -59,7 +68,7 @@ const { theme, colorModePreference } = pageTheme;
     loginHref={loginHref}
     userName={session?.name}
     signedIn={Boolean(session)}
-    context={context}
+    regions={regions}
   >
     <slot />
   </LayoutShell>
