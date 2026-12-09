@@ -46,7 +46,7 @@ layout:
 
 - Una referencia es un nombre (`navigation`) o un mapa de una entrada (`{ toc: {} }`). Las listas admiten ambas formas mezcladas.
 - `documents/server/domain/layout/`:
-  - `LayoutDeclaration` (dato plano, apto para JSON y `structuredClone`): `Record<string, { name: string; props: Record<string, unknown> }[]>`. Una región ausente está vacía.
+  - `LayoutDeclaration` (dato plano, apto para JSON y `structuredClone`), en la forma del autor y siempre con listas: `Record<string, (string | Record<string, Record<string, unknown>>)[]>`. Así el mismo dato viaja sin traducción entre el YAML del editor, la API y `metadataJson`. Una región ausente está vacía.
   - `DocumentLayout` (objeto de valor sobre la declaración):
     - `DocumentLayout.parse(value: unknown): Result<InvalidDocumentLayoutError, DocumentLayout>` valida solo la forma (claves de texto, referencias bien formadas) y normaliza las dos formas de referencia. No conoce regiones ni piezas: eso lo valida `layouts`.
     - `toDeclaration(): LayoutDeclaration`.
