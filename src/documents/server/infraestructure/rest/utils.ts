@@ -3,6 +3,7 @@ import {
   type DocumentServiceError,
   InvalidDocumentIdError,
   InvalidDocumentError,
+  InvalidDocumentLayoutError,
   DocumentNotFoundError,
   DocumentAlreadyExistsError,
   DocumentRevisionConflictError,
@@ -27,6 +28,10 @@ export function handleServiceError(
 ): Response {
   if (error instanceof AccessDeniedError || error instanceof AccessCheckFailedError) {
     return accessErrorResponse(error);
+  }
+
+  if (error instanceof InvalidDocumentLayoutError) {
+    return jsonResponse({ error: error.message, issues: error.issues }, 422);
   }
 
   if (
