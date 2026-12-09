@@ -66,7 +66,7 @@ export class CreateDocument {
     // por defecto, que desde entonces es del documento.
     const layout = input.layout !== undefined
       ? checkLayout(input.layout, this.layouts.validate)
-      : Result.ok(structuredClone(parent.getValue()?.getMetadata().layout ?? this.layouts.defaultLayout));
+      : Result.ok(parent.getValue()?.getMetadata().layout ?? this.layouts.defaultLayout);
     if (!layout.isSuccess) return Result.fail(layout.getError());
 
     // La auditoría y el dueño los fija el servidor; no pueden venir del editor.

@@ -19,6 +19,7 @@ const published = (bus: ReturnType<typeof createEventBus>) =>
 describe("CreateDocument", () => {
   describe("layout", () => {
     const defaultLayout: LayoutDeclaration = { "left-side": ["navigation"] };
+    let lastRepository: ReturnType<typeof createRepository>;
     const create = (input: object, parentLayout?: LayoutDeclaration, validate: LayoutValidator = () => []) => {
       const parent = createDocument("index", {
         title: "Root",
@@ -29,6 +30,7 @@ describe("CreateDocument", () => {
       const repository = createRepository({
         getByPath: vi.fn(async (_nanobookId: string, path: string) => Result.ok(path === "index" ? parent : null)),
       });
+      lastRepository = repository;
       return new CreateDocument(repository, createEventBus(), allowAllAuthorizer(), { validate, defaultLayout })
         .execute("book-a", buildDocumentInput({ id: "child", path: "intro", ...input }), "author-1");
     };
@@ -63,6 +65,7 @@ describe("CreateDocument", () => {
       ]);
 
       expect(result.getError()).toBeInstanceOf(InvalidDocumentLayoutError);
+      expect(lastRepository.create).not.toHaveBeenCalled();
     });
   });
 
