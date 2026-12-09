@@ -105,6 +105,15 @@ describe("registerDocumentAgentTools", () => {
     expect(repository.getByPath).not.toHaveBeenCalled();
   });
 
+  it("accepts a layout when creating and updating", () => {
+    const { tools } = setup();
+    const base = { nanobookId: "b", path: "p", title: "t", description: "", content: "", layout: { "left-side": ["navigation"] } };
+
+    expect(tools.get("create_document")!.input.safeParse(base).success).toBe(true);
+    expect(tools.get("update_document")!.input.safeParse({ ...base, id: "doc-1" }).success).toBe(true);
+    expect(tools.get("create_document")!.input.safeParse({ ...base, layout: "navigation" }).success).toBe(false);
+  });
+
   it("create_document usa al actor como autor por defecto y audita el documento nuevo", async () => {
     const { tools, deps } = setupWithDoubles();
     const date = new Date("2026-01-01");
