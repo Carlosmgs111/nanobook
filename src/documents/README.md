@@ -6,7 +6,7 @@
 
 ## Qué hace
 - **Servidor.** Es dueño del agregado `Document` (identidad estable, ruta mutable, revisión, frontmatter) y de su persistencia SQL con concurrencia optimista (`DrizzleContentRepository`).
-- Casos de uso de escritura (`CreateDocument`, `UpdateDocument`, `DeleteDocument`): cada uno exige permiso `write` vía `Authorizer`, fija en el servidor identidad, dueño y auditoría, y publica eventos `document.*`.
+- Casos de uso de escritura (`CreateDocument`, `UpdateDocument`, `DeleteDocument`): al crear sin `layout` se copia el del índice padre (o el por defecto); al actualizar, omitir `layout` conserva el actual y `layout: {}` lo vacía. Cada uno exige permiso `write` vía `Authorizer`, fija en el servidor identidad, dueño y auditoría, y publica eventos `document.*`.
 - Casos de uso de lectura (`GetDocument`, `GetAllDocuments`, `ReadDocument`, `ListReadableDocuments`, `ViewDocuments`): leen los documentos almacenados y aplican la protección por contraseña en un único punto (`ReadDocument`). `ViewDocuments` es la capacidad que consumen otros módulos (navigation) para listar los documentos de un nanobook ya acotados al lector.
 - Casos de uso de agente (`ListDocumentsForActor`, `ReadDocumentForActor`): leen a través de `ListReadableDocuments`/`ReadDocument` (que autorizan) y traducen `denied` a `AccessDeniedError`; leen con la identidad de un actor delegado (sin grants de contraseña); un documento protegido se trata como acceso prohibido. `registerDocumentAgentTools` registra con ellos y con `CreateDocument`/`UpdateDocument` las herramientas `list_documents`, `get_document`, `create_document` y `update_document` mediante el `RegisterTools` recibido.
 - Protección por contraseña de documentos: `DocumentPasswordAdmin` (`set`/`clear`), `UnlockDocument` (scrypt, grants firmados con HMAC en cookie, límite de intentos) más la política `DocumentPasswordPolicy`.
@@ -20,14 +20,17 @@ No hace: no decide quién puede leer/escribir un nanobook (la regla la decide `N
 documents/
   server/
     index.ts                    # DocumentModule (compositor) + exports públicos
+    layoutPieces.ts             # documentsLayoutPieces: la pieza `toc` (tabla de contenidos), para `left-side`/`right-side`
     domain/
-      Document.ts               # agregado: id, path, revisión, metadatos, redacted(), withSecured(), moveTo()
+      Document.ts               # agregado: id, path, revisión, metadatos, redacted(), withSecured(), moveTo(), getLayout()
+      layout/DocumentLayout.ts  # objeto de valor del `layout` del frontmatter: parse, placements(), toFrontmatterYaml()
       DocumentId.ts, DocumentPath.ts, DocumentReference.ts, DocumentSnapshot.ts
       types.ts, errors.ts, hash.ts, Heading.ts
       events/                   # DocumentCreated / Updated / Deleted
-      ports/                    # ContentRepository, DocumentParser
+      ports/                    # ContentRepository, DocumentParser, LayoutValidator
       access/                   # AccessGrantPolicy, puertos de acceso (ports.ts)
     application/
+      layout/checkLayout.ts     # parseo estricto y validación del layout, común a crear y actualizar
       Create/Update/DeleteDocument, GetDocument, GetAllDocuments, ReadDocument, ListReadableDocuments, ViewDocuments
       agents/                   # ListDocumentsForActor, ReadDocumentForActor (lecturas autorizadas de un actor delegado)
       DocumentSourceCache.ts (puerto), publishAll.ts
@@ -44,7 +47,6 @@ documents/
       rest/                     # controladores HTTP, DocumentRouteGuard (lectura de páginas), GrantCookie, utils, mappers/toDocumentInput
   browser/
     index.ts                    # EditionModule (compositor) + export de DocumentChanged
-    layoutPieces.ts             # DocumentsLayoutModule: la tabla de contenidos ocupa la región `right-side` del layout
     components/TableOfContents/ # TableOfContents (prop `context`: toma los títulos del `DocumentPageContext`; en vista angosta llena el panel derecho del layout), TocNav, TocIndicator, TocToggle (modo compacto, solo en la columna)
     domain/                     # model/StagedDocument, protectedFrontmatterFields, ports, errors, events/DocumentChanged
     application/                # RenderPreview, InitializeEditor, HandleEditorChange, SaveDocument, RenameDocument,
@@ -58,7 +60,7 @@ documents/
 ```
 
 **Capas del servidor**
-- **domain:** `Document` valida `path`/`id`, exige que `nanobook: true` solo vaya en un índice, y genera el frontmatter inicial. `DocumentPath` distingue ruta interna (`a/index`) de pública (`a`) y resuelve enlaces relativos. `DocumentId` es un UUID por defecto. `DocumentSnapshot` serializa/deserializa para la caché. Errores tipados en `errors.ts` (`DocumentAlreadyExistsError`, `DocumentRevisionConflictError`, `ParentNotFoundError`, etc.).
+- **domain:** `Document` valida `path`/`id`, exige que `nanobook: true` solo vaya en un índice, y genera el frontmatter inicial. `DocumentPath` distingue ruta interna (`a/index`) de pública (`a`) y resuelve enlaces relativos. `DocumentId` es un UUID por defecto. `DocumentSnapshot` serializa/deserializa para la caché. Errores tipados en `errors.ts` (`DocumentAlreadyExistsError`, `DocumentRevisionConflictError`, `ParentNotFoundError`, `InvalidDocumentLayoutError`, etc.). `DocumentLayout` guarda la declaración `layout` (región → piezas) como dato plano en `DocumentMetadata.layout`; `LayoutValidator` es el puerto con el que `CreateDocument`/`UpdateDocument` la validan contra el registro de piezas (lo implementa `application` con `layouts`), y una declaración inválida responde `InvalidDocumentLayoutError` (422, con sus `issues`).
 - **application:** un caso de uso por clase con `execute(...)` que devuelve `Result`. `UpdateDocument` arrastra a los descendientes cuando se renombra un índice y solo el documento editado lleva `expectedRevision`. `DeleteDocument` borra el subárbol solo si el documento es un índice.
 - **infraestructure:** persistencia Drizzle/libSQL con borrado lógico (`deletedAt`), índices únicos sobre rutas vivas y transacciones para `updateMany`/`deleteMany`.
 
@@ -88,13 +90,13 @@ documents/
 
 **Persistencia / caché / externos**
 - Tablas `document`, `document_access`, `document_unlock_attempt` (`DrizzleDocumentSchema.ts`; referencian `nanobook` y `user`).
-- Caché de fuente: clave `nanobookId:publicPath`. En memoria, invalidar un nanobook rota su versión; en Vercel (namespace `document:v3`) cada entrada lleva la etiqueta `nanobook:<id>` e invalidar expira esa etiqueta. Leer un documento cacheado cuesta una consulta a la caché; un fallo, una lectura más y una escritura. Vercel: TTL 3600 s como tope (la invalidación real es por etiqueta), máx. 2 MB por entrada, fallos de caché tolerados.
+- Caché de fuente: clave `nanobookId:publicPath`. En memoria, invalidar un nanobook rota su versión; en Vercel (namespace `document:v3`, que cambió al agregar `layout`) cada entrada lleva la etiqueta `nanobook:<id>` e invalidar expira esa etiqueta. Leer un documento cacheado cuesta una consulta a la caché; un fallo, una lectura más y una escritura. Vercel: TTL 3600 s como tope (la invalidación real es por etiqueta), máx. 2 MB por entrada, fallos de caché tolerados.
 - Navegador: `sessionStorage` (documentos serializados y previews; nunca contraseñas) y un Web Worker.
 
 **Librerías relevantes:** `drizzle-orm`/`@libsql/client`, `unified`/`remark-parse`/`mdast-util-to-string`/`github-slugger` (headings), `yaml` (frontmatter), `@vercel/functions` (Runtime Cache), `node:crypto` (scrypt/HMAC/HKDF).
 
 ## Cómo se usa
-- **Servidor** (`server/index.ts`): `DocumentModule.create(eventBus, authorization, agentTools, agentGuides)` compone repositorio, casos de uso, caché, controladores, **registra `DocumentPasswordPolicy`** en `authorization` y registra sus herramientas con el `RegisterTools` `agentTools` y su guía `documents` (con la regla del documento índice) con el `RegisterGuides` `agentGuides` (tipos de `agents/server`). No lo crea `Application` directamente: lo crea `NanobookModule` (que le reenvía las capacidades) y se accede como `app.nanobookModule.documentModule` (también lo reciben `navigation` y `spreadsheets/server`). Exporta tipos (`Document`, `Heading`, `DocumentPageContext`, DTOs, `ReadDocumentResult`), eventos, `ResolvedDocumentRoute`, `DocumentId`, `DocumentPath` y errores `DocumentAlreadyExistsError`/`DocumentRepositoryError`/`DocumentRevisionConflictError`. `DocumentPageContext` (`{ nanobookSlug, documentPath, headings }`) es lo que sus páginas (`DocumentPage`, `EditPage`, `NewPage`, `PreviewPage`) saben de la ruta: lo arman una vez y lo pasan a `Layout` (que lo reenvía a las piezas de las regiones: migas, lateral de navigation, tabla de contenidos) y, en `DocumentPage`, al cuerpo del documento (que lo reenvía a sus bloques, como `index-list`). Solo `DocumentPage` trae títulos; las demás pasan `headings: []`. Todas sus capacidades de lectura autorizan (`readDocument`, `readDocumentForWrite`, `listReadableDocuments`, `viewDocuments`, `canWriteDocuments`); `GetDocument` y `GetAllDocuments` son piezas internas de esos casos de uso y no se exponen.
+- **Servidor** (`server/index.ts`): `DocumentModule.create(eventBus, authorization, agentTools, agentGuides, documentLayouts)` (`documentLayouts`: `{ validate, defaultLayout }`) compone repositorio, casos de uso, caché, controladores, **registra `DocumentPasswordPolicy`** en `authorization` y registra sus herramientas con el `RegisterTools` `agentTools` y su guía `documents` (con la regla del documento índice) con el `RegisterGuides` `agentGuides` (tipos de `agents/server`). No lo crea `Application` directamente: lo crea `NanobookModule` (que le reenvía las capacidades) y se accede como `app.nanobookModule.documentModule` (también lo reciben `navigation` y `spreadsheets/server`). Exporta tipos (`Document`, `Heading`, `DocumentPageContext`, DTOs, `ReadDocumentResult`), eventos, `ResolvedDocumentRoute`, `DocumentId`, `DocumentPath` y errores `DocumentAlreadyExistsError`/`DocumentRepositoryError`/`DocumentRevisionConflictError`. `DocumentPageContext` (`{ nanobookSlug, documentPath, headings }`) es lo que sus páginas (`DocumentPage`, `EditPage`, `NewPage`, `PreviewPage`) saben de la ruta: lo arman una vez y lo pasan a `Layout` junto con el `layout` del documento (`document.getLayout().placements()`; lo reenvía a las piezas de las regiones: migas, lateral de navigation, tabla de contenidos) y, en `DocumentPage`, al cuerpo del documento (que lo reenvía a sus bloques, como `index-list`). Solo `DocumentPage` trae títulos; las demás pasan `headings: []`. `documentsLayoutPieces` es la pieza `toc` que `Application` registra en el registro de piezas del layout. Todas sus capacidades de lectura autorizan (`readDocument`, `readDocumentForWrite`, `listReadableDocuments`, `viewDocuments`, `canWriteDocuments`); `GetDocument` y `GetAllDocuments` son piezas internas de esos casos de uso y no se exponen.
 - **Navegador** (`browser/index.ts`): `EditionModule.create()` (expuesto como `app.editionModule` en `application/browser/Application.ts`) compone el flujo de edición. Nota: el nombre de la clase es `EditionModule`, no `DocumentModule`.
 
 Lectura desde una página (`pages/n/[nanobookSlug]/[...slug]/index.astro`), en el frontmatter y después de `nanobookModule.resolveRoute` (que solo resuelve el slug):
@@ -144,7 +146,7 @@ Flujo del editor en el navegador: `InitializeEditor` → `HandleEditorChange` (p
 
 ## Pruebas
 - Colocadas junto a lo que verifican (38 archivos `*.test.ts`): casos de uso (`server/application/*.test.ts`, `access/`, `agents/`, `event-handlers/`), `infraestructure/agents/registerDocumentAgentTools.test.ts`, controladores REST, política y persistencia de acceso (`DrizzleAccessPersistence.test.ts`), cachés, resolutores, repositorio, y en el navegador `EditorFlow`, `Save/Rename/Delete/RenderPreview`, `protectedFrontmatter`, `WorkerMarkdownRenderer`, `HttpDocumentWriter`, `YamlDocumentContentParser`, `SessionStorageDocumentStorage`. Fábricas de apoyo en `application/test/factories.ts` (cada entorno).
-- Ejecutar: `npx vitest run src/documents` (suite completa: `npm test`, que incluye la config Astro).
+- Migración única del layout a los documentos existentes: `npm run documents:migrate-layout` (`scripts/migrate-document-layout.ts`; `:staging` para staging), que escribe el layout por defecto en los documentos sin `layout`. Ejecutar: `npx vitest run src/documents` (suite completa: `npm test`, que incluye la config Astro).
 
 ## Decisiones y límites conocidos
 - **Pendientes conocidos:** `UnifiedMarkdownRenderer` tiene un `TODO` para extraer headings del preview (TOC); `GetAllDocuments` devuelve `[]` ante un fallo del repositorio (error silenciado); la cookie del grant tiene `Path=/n`, por lo que solo viaja a rutas bajo `/n`.
