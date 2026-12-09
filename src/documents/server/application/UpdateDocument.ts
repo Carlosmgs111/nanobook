@@ -3,6 +3,8 @@ import { Result } from "../../../shared/domain/Result";
 import type { EventBus } from "../../../shared/domain/bus/EventBus";
 import type { EventBusError } from "../../../shared/domain/bus/errors";
 import type { ContentRepository } from "../domain/ports/ContentRepository";
+import type { LayoutValidator } from "../domain/ports/LayoutValidator";
+import { checkLayout } from "./layout/checkLayout";
 import type { DocumentInput } from "./dto/DocumentInput";
 import { DocumentUpdated } from "../domain/events/DocumentUpdated";
 import {
@@ -29,6 +31,8 @@ export class UpdateDocument {
     private contentRepository: ContentRepository,
     private eventBus: EventBus,
     private authorizer: Authorizer,
+    /** Sin registro de piezas (pruebas) todo layout bien formado es válido. */
+    private validateLayout: LayoutValidator = () => [],
   ) {}
 
   async execute(
@@ -48,6 +52,10 @@ export class UpdateDocument {
     if (!existing) return Result.fail(new DocumentNotFoundError(documentId));
 
     const existingMetadata = existing.getMetadata();
+    const layout = input.layout === undefined
+      ? Result.ok(existingMetadata.layout)
+      : checkLayout(input.layout, this.validateLayout);
+    if (!layout.isSuccess) return Result.fail(layout.getError());
     const updatedResult = Document.create(
       input.path,
       {
@@ -57,6 +65,7 @@ export class UpdateDocument {
         tags: input.tags,
         draft: input.draft,
         position: input.position,
+        layout: layout.getValue(),
         // Identidad, auditoría y protección son del servidor: el cliente no las cambia.
         id: documentId,
         author: existingMetadata.author,

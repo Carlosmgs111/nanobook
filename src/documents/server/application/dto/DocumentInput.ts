@@ -10,4 +10,9 @@ export interface DocumentInput {
   tags?: string[];
   draft?: boolean;
   position?: number;
+  /**
+   * Declaración `layout` tal como llega (se valida al escribir). Ausente al actualizar: se conserva la
+   * guardada; `{}` la vacía.
+   */
+  layout?: unknown;
 }
