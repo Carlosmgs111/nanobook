@@ -8,7 +8,7 @@ interface Props {
 
 const { regions } = Astro.props;
 
-// Dos capas: encima, lo que aporten los módulos compuestos en la región `footer` (oculta si queda vacía);
+// Dos capas: encima, las piezas que el documento declare en la región `footer` (oculta si queda vacía);
 // debajo, la línea del proyecto, que es del layout y está siempre.
 ---
 

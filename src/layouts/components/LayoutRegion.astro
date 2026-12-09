@@ -15,4 +15,5 @@ const pieces = await Promise.all(
 );
 ---
 
+{/* `context` va después de las props de la pieza y gana: es un nombre reservado del layout. */}
 {pieces.map(({ Piece, props }) => <Piece {...props} context={regions.context} />)}
