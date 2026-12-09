@@ -23,7 +23,7 @@ async function compose() {
     register: (tool) => void names.push(tool.name),
   };
   const guides: RegisterGuides = { register: (guide) => void topics.push(guide.topic) };
-  await DocumentModule.create(new InMemoryEventBus(), authorization, registry, guides);
+  await DocumentModule.create(new InMemoryEventBus(), authorization, registry, guides, { validate: () => [], defaultLayout: {} });
   return { authorization, names, topics, registered: register.mock.calls.map(([policy]) => policy) };
 }
 

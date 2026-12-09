@@ -19,6 +19,8 @@ import { ReadDocumentForWrite } from "./application/ReadDocumentForWrite";
 import { ListReadableDocuments } from "./application/ListReadableDocuments";
 import { ReadDocument } from "./application/ReadDocument";
 import { UpdateDocument } from "./application/UpdateDocument";
+import type { LayoutDeclaration } from "./domain/layout/DocumentLayout";
+import type { LayoutValidator } from "./domain/ports/LayoutValidator";
 import { ViewDocuments } from "./application/ViewDocuments";
 import { CanWriteDocuments } from "./application/CanWriteDocuments";
 import { DEFAULT_ACCESS_GRANT_POLICY } from "./domain/access/AccessGrantPolicy";
@@ -40,6 +42,9 @@ import { UpdateDocumentController } from "./infraestructure/rest/UpdateDocumentC
 import { DocumentRouteGuard } from "./infraestructure/rest/DocumentRouteGuard";
 
 export { documentsLayoutPieces } from "./layoutPieces";
+export type { LayoutDeclaration, LayoutPlacement } from "./domain/layout/DocumentLayout";
+export type { LayoutValidator } from "./domain/ports/LayoutValidator";
+export type { DocumentLayoutIssue } from "./domain/errors";
 export type { Document } from "./domain/Document";
 export type { Heading } from "./domain/Heading";
 export type { DocumentPageContext } from "./DocumentPageContext";
@@ -87,12 +92,14 @@ export class DocumentModule {
     authorization: Authorization,
     agentTools: RegisterTools,
     agentGuides: RegisterGuides,
+    /** Cómo valida el layout el registro de piezas y qué layout recibe un documento sin padre que lo declare. */
+    layouts: { validate: LayoutValidator; defaultLayout: LayoutDeclaration },
   ) {
     const contentRepository = new DrizzleContentRepository(db, new UnifiedDocumentParser());
 
     // Escritura: cada caso de uso exige permiso de escritura sobre el nanobook.
-    const createDocument = new CreateDocument(contentRepository, eventBus, authorization);
-    const updateDocument = new UpdateDocument(contentRepository, eventBus, authorization);
+    const createDocument = new CreateDocument(contentRepository, eventBus, authorization, layouts);
+    const updateDocument = new UpdateDocument(contentRepository, eventBus, authorization, layouts.validate);
     const deleteDocument = new DeleteDocument(contentRepository, eventBus, authorization);
 
     // Lectura sin protección, con la caché de fuentes invalidada por los eventos de documento. Son piezas

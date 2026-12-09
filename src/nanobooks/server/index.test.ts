@@ -23,7 +23,7 @@ describe("NanobookModule.create", () => {
     const authorization = createAuthorizer();
     const register = vi.spyOn(authorization, "register");
     const { registry, guides } = fakeRegistry();
-    await NanobookModule.create(new InMemoryEventBus(), authorization, registry, guides);
+    await NanobookModule.create(new InMemoryEventBus(), authorization, registry, guides, { validate: () => [], defaultLayout: {} });
 
     const policy = register.mock.calls
       .map(([registered]) => registered)
@@ -34,7 +34,7 @@ describe("NanobookModule.create", () => {
 
   it("registra las herramientas de agente de nanobooks y de documentos", async () => {
     const { names, registry, guides } = fakeRegistry();
-    await NanobookModule.create(new InMemoryEventBus(), createAuthorizer(), registry, guides);
+    await NanobookModule.create(new InMemoryEventBus(), createAuthorizer(), registry, guides, { validate: () => [], defaultLayout: {} });
     expect(names).toEqual([
       "list_documents",
       "get_document",
@@ -49,7 +49,7 @@ describe("NanobookModule.create", () => {
 
   it("registra las guías de uso de documentos y de nanobooks", async () => {
     const { topics, registry, guides } = fakeRegistry();
-    await NanobookModule.create(new InMemoryEventBus(), createAuthorizer(), registry, guides);
+    await NanobookModule.create(new InMemoryEventBus(), createAuthorizer(), registry, guides, { validate: () => [], defaultLayout: {} });
     expect(topics).toEqual(["documents", "nanobooks"]);
   });
 });

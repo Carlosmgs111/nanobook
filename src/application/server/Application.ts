@@ -7,10 +7,13 @@ import { SpreadsheetsServerModule } from "../../spreadsheets/server";
 import { RenderingModule } from "../../rendering/server";
 import { ProfileModule } from "../../profiles/server";
 import { NanobookModule } from "../../nanobooks/server";
-import { NavigationModule } from "../../navigation/server";
+import { NavigationModule, navigationLayoutPieces } from "../../navigation/server";
 import { NavigationBlocksModule, NavigationLayoutModule } from "../../navigation/browser";
 import { createLayoutRegions, type LayoutRegions } from "../../layouts/regions";
 import { DocumentsLayoutModule } from "../../documents/browser/layoutPieces";
+import { createLayoutPieceRegistry, layoutPiecesGuide, validateLayout, type LayoutPieceRegistry } from "../../layouts/pieces";
+import { documentsLayoutPieces, type LayoutValidator } from "../../documents/server";
+import { defaultDocumentLayout } from "./defaultDocumentLayout";
 import type { RouteProtector } from "../../shared/server/capabilities/RouteProtector";
 import { InMemoryEventBus } from "../../shared/infrastructure/InMemoryEventBus";
 import { ThemeModule } from "../../theme/server";
@@ -30,6 +33,7 @@ export class Application {
     public readonly authorizer: Authorizer,
     public readonly spreadsheetsServerModule: SpreadsheetsServerModule,
     public readonly layoutRegions: LayoutRegions,
+    public readonly layoutPieces: LayoutPieceRegistry,
   ) {}
 
   static async create(): Promise<Application> {
@@ -49,11 +53,19 @@ export class Application {
     SpreadsheetsModule.create(renderingModule.blocks);
     NavigationBlocksModule.create(renderingModule.blocks);
     renderingModule.blocks.register([counterDemoBlock]);
+    // Piezas que los documentos pueden ubicar en las regiones del layout; cada módulo compuesto ofrece las suyas.
+    const layoutPieces = createLayoutPieceRegistry();
+    layoutPieces.register(navigationLayoutPieces);
+    layoutPieces.register(documentsLayoutPieces);
+    agentModule.registerGuides.register(layoutPiecesGuide(layoutPieces));
+    const validateDocumentLayout: LayoutValidator = (placements) =>
+      validateLayout(layoutPieces, placements).issues.map(({ region, name, message }) => ({ region, name, message }));
     const nanobookModule = await NanobookModule.create(
       eventBus,
       authorization,
       agentModule.registerTools,
       agentModule.registerGuides,
+      { validate: validateDocumentLayout, defaultLayout: defaultDocumentLayout(layoutPieces) },
     );
     // Navigation obtiene por petición quién mira (auth) y qué libro es (nanobooks); no depende de ellos.
     const navigationModule = await NavigationModule.create(
@@ -88,6 +100,7 @@ export class Application {
       authorizer,
       spreadsheetsServerModule,
       layoutRegions,
+      layoutPieces,
     );
   }
 }
