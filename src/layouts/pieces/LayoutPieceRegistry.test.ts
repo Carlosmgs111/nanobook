@@ -29,6 +29,12 @@ describe("createLayoutPieceRegistry", () => {
     expect(() => createLayoutPieceRegistry().register([definition])).toThrow(message);
   });
 
+  it("refuses a piece whose props declare the reserved context key", () => {
+    const definition = piece({ props: z.object({ context: z.string() }) });
+
+    expect(() => createLayoutPieceRegistry().register([definition])).toThrow(/prop reservado "context"/);
+  });
+
   it("refuses a duplicate name and then registers none of the batch", () => {
     const registry = createLayoutPieceRegistry();
     registry.register([piece()]);

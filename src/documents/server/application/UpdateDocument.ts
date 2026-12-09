@@ -5,12 +5,14 @@ import type { EventBusError } from "../../../shared/domain/bus/errors";
 import type { ContentRepository } from "../domain/ports/ContentRepository";
 import type { LayoutValidator } from "../domain/ports/LayoutValidator";
 import { checkLayout } from "./layout/checkLayout";
+import { DocumentLayout, type LayoutDeclaration } from "../domain/layout/DocumentLayout";
 import type { DocumentInput } from "./dto/DocumentInput";
 import { DocumentUpdated } from "../domain/events/DocumentUpdated";
 import {
   DocumentNotFoundError,
   DocumentAlreadyExistsError,
   InvalidDocumentIdError,
+  type InvalidDocumentLayoutError,
   type DocumentServiceError,
   type DocumentRepositoryError,
   type DocumentParseError,
@@ -25,6 +27,23 @@ export type UpdateDocumentError =
   | DocumentRepositoryError
   | DocumentParseError
   | EventBusError;
+
+/** Igualdad profunda de declaraciones, sin depender del orden de las claves de los props. */
+function sameDeclaration(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => sameDeclaration(item, b[i]));
+  }
+  if (typeof a === "object" && typeof b === "object" && a !== null && b !== null) {
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+    return (
+      keysA.length === keysB.length &&
+      keysA.every((key) => Object.hasOwn(b, key) && sameDeclaration((a as never)[key], (b as never)[key]))
+    );
+  }
+  return false;
+}
 
 export class UpdateDocument {
   constructor(
@@ -52,9 +71,7 @@ export class UpdateDocument {
     if (!existing) return Result.fail(new DocumentNotFoundError(documentId));
 
     const existingMetadata = existing.getMetadata();
-    const layout = input.layout === undefined
-      ? Result.ok(existingMetadata.layout)
-      : checkLayout(input.layout, this.validateLayout);
+    const layout = this.resolveLayout(input.layout, existingMetadata.layout);
     if (!layout.isSuccess) return Result.fail(layout.getError());
     const updatedResult = Document.create(
       input.path,
@@ -104,6 +121,26 @@ export class UpdateDocument {
     if (!published.isSuccess) return Result.fail(published.getError());
 
     return documents[0].withRevision(documents[0].getRevision() + 1);
+  }
+
+  /**
+   * Un layout igual al guardado se conserva sin validarlo: el editor lo devuelve siempre, y si nombra una
+   * pieza retirada del registro no debe impedir guardar el resto de la edición. Cualquier cambio se valida.
+   */
+  private resolveLayout(
+    requested: unknown,
+    stored: LayoutDeclaration | undefined,
+  ): Result<InvalidDocumentLayoutError, LayoutDeclaration | undefined> {
+    if (requested === undefined) return Result.ok(stored);
+    const parsed = DocumentLayout.parse(requested);
+    if (parsed.isSuccess) {
+      const storedParsed = DocumentLayout.parse(stored);
+      const unchanged =
+        storedParsed.isSuccess &&
+        sameDeclaration(parsed.getValue().toDeclaration(), storedParsed.getValue().toDeclaration());
+      if (unchanged) return Result.ok(stored);
+    }
+    return checkLayout(requested, this.validateLayout);
   }
 
   /** Renombrar un índice arrastra a todos sus descendientes; cualquier otro cambio afecta solo al documento. */

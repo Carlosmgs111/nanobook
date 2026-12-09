@@ -39,7 +39,7 @@ ${regions}
 ## Piezas
 ${pieces || "- (ninguna registrada)"}
 
-Al crear un documento sin \`layout\` se copia el de su índice. Al actualizarlo, omitir \`layout\` conserva el actual; \`layout: {}\` lo vacía.
+Al crear un documento sin \`layout\` se copia el de su índice o, si no hay índice, el layout por defecto. Al actualizarlo, omitir \`layout\` conserva el actual; \`layout: {}\` lo vacía.
 `,
   };
 }

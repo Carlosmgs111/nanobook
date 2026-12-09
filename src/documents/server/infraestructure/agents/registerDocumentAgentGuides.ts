@@ -29,7 +29,7 @@ Léelo antes con \`get_document\` y envía su \`id\` y su \`revision\` en \`upda
 
 ## Regiones de la página (\`layout\`)
 
-Cada documento declara en \`layout\` qué pieza ocupa cada región de su página (migas, navegación, tabla de contenidos…). Las piezas y regiones disponibles están en la guía \`layout\`. Al crear un documento sin \`layout\` se copia el de su índice. En \`update_document\`, omitir \`layout\` conserva el actual y \`layout: {}\` lo vacía.
+Cada documento declara en \`layout\` qué pieza ocupa cada región de su página (migas, navegación, tabla de contenidos…). Las piezas y regiones disponibles están en la guía \`layout\`. Al crear un documento sin \`layout\` se copia el de su índice o, si no hay índice, el layout por defecto. En \`update_document\`, omitir \`layout\` conserva el actual y \`layout: {}\` lo vacía.
 `;
 
 /** Guía de uso de los documentos para los agentes. */

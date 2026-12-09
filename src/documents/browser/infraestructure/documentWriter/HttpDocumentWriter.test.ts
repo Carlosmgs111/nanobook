@@ -44,6 +44,16 @@ describe("HttpDocumentWriter", () => {
     }
   });
 
+  it("al actualizar envía el layout del documento", async () => {
+    const fetchMock = respondWith(200, {});
+    const layout = { "left-side": ["navigation"], "right-side": [{ toc: { depth: 2 } }] };
+    const entry = buildSerializedEntry({ metadata: { layout } as never });
+
+    await new HttpDocumentWriter().updateDocument(entry.documentId, entry);
+
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).layout).toEqual(layout);
+  });
+
   it.each([401, 403, 409])("traduce la respuesta %i a EditionWriterError con status y mensaje", async (status) => {
     respondWith(status, { error: `rechazado ${status}`, expectedRevision: 3, actualRevision: 4 });
     const writer = new HttpDocumentWriter();

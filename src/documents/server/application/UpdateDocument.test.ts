@@ -74,6 +74,29 @@ describe("UpdateDocument", () => {
       expect(savedUpdates(cleared)[0].document.getMetadata().layout).toEqual({});
     });
 
+    it("keeps an unchanged stored layout that names a retired piece, without validating it", async () => {
+      const retired: LayoutDeclaration = { "left-side": ["retired"], "right-side": [{ toc: { depth: 2 } }] };
+      const repository = repositoryWith(retired);
+      const validate = vi.fn<LayoutValidator>(() => [{ region: "left-side", name: "retired", message: "no existe" }]);
+
+      const result = await update(repository, { layout: { "right-side": [{ toc: { depth: 2 } }], "left-side": "retired" } }, validate);
+
+      expect(result.isSuccess).toBe(true);
+      expect(validate).not.toHaveBeenCalled();
+      expect(savedUpdates(repository)[0].document.getMetadata().layout).toEqual(retired);
+    });
+
+    it("still rejects a changed layout that names a retired piece", async () => {
+      const repository = repositoryWith({ "left-side": ["retired"] });
+
+      const result = await update(repository, { layout: { "left-side": ["retired", "toc"] } }, () => [
+        { region: "left-side", name: "retired", message: "no existe" },
+      ]);
+
+      expect(result.getError()).toBeInstanceOf(InvalidDocumentLayoutError);
+      expect(repository.updateMany).not.toHaveBeenCalled();
+    });
+
     it("rejects an invalid layout without saving", async () => {
       const repository = repositoryWith();
 

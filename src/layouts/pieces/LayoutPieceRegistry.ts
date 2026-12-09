@@ -51,6 +51,10 @@ export function createLayoutPieceRegistry(): LayoutPieceRegistry {
         if (regions.length === 0) throw new Error(`La pieza "${name}" debe admitir al menos una región`);
         const unknown = regions.find((region) => !isLayoutRegion(region));
         if (unknown) throw new Error(`Región de layout desconocida "${unknown}" en la pieza "${name}"`);
+        // `context` lo inyecta el layout al dibujar la pieza: un autor no puede escribirlo.
+        if ((definition.props as { shape?: Record<string, unknown> }).shape?.context !== undefined) {
+          throw new Error(`La pieza "${name}" no puede declarar el prop reservado "context"`);
+        }
         if (next.has(name)) throw new Error(`Pieza duplicada "${name}"`);
         next.set(name, definition);
       }

@@ -1,4 +1,4 @@
-import type { LayoutDeclaration } from "../../documents/server/domain/layout/DocumentLayout";
+import type { LayoutDeclaration } from "../../documents/server";
 import type { LayoutPieceRegistry } from "../../layouts/pieces";
 
 /**
