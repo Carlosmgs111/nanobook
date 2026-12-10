@@ -217,10 +217,23 @@ const { headings, tocRootId, tocNavId, toggleId } = Astro.props;
         visibility 150ms ease;
     }
 
+    /* La lista se abre hacia el interior de la página: si el layout puso la pieza en el lateral izquierdo,
+       sale hacia la derecha para no quedar fuera del borde. El lado lo marca `SidePanel`. */
+    :global([data-side-panel="left"]) :global(#toc-root[data-toc-mode="compact"]) .toc-nav {
+      right: auto;
+      left: 100%;
+      transform: translateX(-8px);
+    }
+
     :global(#toc-root[data-toc-mode="compact"]:hover) .toc-nav,
     :global(#toc-root[data-toc-mode="compact"]:focus-within) .toc-nav {
       opacity: 1;
       visibility: visible;
+      transform: translateX(0);
+    }
+
+    :global([data-side-panel="left"]) :global(#toc-root[data-toc-mode="compact"]:hover) .toc-nav,
+    :global([data-side-panel="left"]) :global(#toc-root[data-toc-mode="compact"]:focus-within) .toc-nav {
       transform: translateX(0);
     }
 
