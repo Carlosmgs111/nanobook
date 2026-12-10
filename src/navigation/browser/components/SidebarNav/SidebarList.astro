@@ -65,6 +65,14 @@ const { entries, navigationService } = Astro.props;
     -ms-overflow-style: none;
   }
 
+  /* La lista recorta lo que sobresale (`overflow`), así que se ensancha 20rem hacia donde se abren las
+     etiquetas. En el lateral derecho se abren a la izquierda: el margen negativo y el relleno ensanchan
+     por ese lado sin mover los iconos. El lado lo marca `SidePanel`. */
+  :global([data-side-panel="right"]) :global(.sidebar-root[data-sidebar-mode="collapsed"]) .sidebar-list {
+    margin-left: -20rem;
+    padding-left: 20rem;
+  }
+
   .sidebar-list::-webkit-scrollbar {
     display: none;
   }
