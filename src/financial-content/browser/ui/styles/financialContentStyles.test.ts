@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const stylePath = "src/financial-content/browser/ui/styles/financial-content.css";
@@ -10,9 +10,17 @@ function stylesheet(): string {
 }
 
 describe("financial content styles", () => {
-  it("loads the module stylesheet once from the shared global stylesheet", () => {
+  it("is loaded by each block component, not by the shared global stylesheet", () => {
     const global = readFileSync(globalStylePath, "utf8");
-    expect([...global.matchAll(/@import\s+["'][^"']*\/financial-content\.css["']/g)]).toHaveLength(1);
+    expect(global).not.toMatch(/financial-content\.css/);
+    const componentsDir = "src/financial-content/browser/components";
+    const components = (readdirSync(componentsDir, { recursive: true }) as string[])
+      .filter((path) => path.endsWith(".astro"))
+      .map((path) => `${componentsDir}/${path.replaceAll("\\", "/")}`);
+    expect(components.length).toBeGreaterThan(0);
+    for (const path of components) {
+      expect(readFileSync(path, "utf8"), path).toMatch(/^import\s+["']\.\.\/\.\.\/ui\/styles\/financial-content\.css["'];?$/m);
+    }
   });
 
   it("styles all block kinds and the fallback with shared semantic roles", () => {
