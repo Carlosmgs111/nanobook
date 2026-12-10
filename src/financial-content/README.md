@@ -91,10 +91,10 @@ Reglas comunes: `unit` ∈ `number|percent|currency|multiple`; porcentajes en pu
 **Cómo se compone (registro).**
 - Servidor: `src/application/server/Application.ts` hace `FinancialContentServerModule.create(renderingModule.blocks, agentModule.registerGuides)`; la validación (`validate_markdown_blocks`) vive en `rendering` y valida contra el registro de bloques en cada llamada.
 - Vista previa: `src/documents/browser/infraestructure/renderer/WorkerMarkdownRenderer/worker-entry.ts` llama a `FinancialContentModule.create(blocks)`.
-- Estilos: `src/shared/styles/global.css` importa `financial-content/browser/ui/styles/financial-content.css`.
+- Estilos: cada componente de `browser/components` importa `ui/styles/financial-content.css` (Astro la empaqueta y la deduplica); `global.css` no la conoce.
 - Agentes: las guías (`financial-blocks` y una por bloque, consultables con `get_guide`) salen de `registerFinancialAgentGuides`; sus plantillas se validan en pruebas con el validador de `rendering` contra los esquemas reales.
 
-**Cómo quitarla.** (1) Borrar `FinancialContentServerModule.create(...)` en `Application.ts` y `FinancialContentModule.create(...)` en `worker-entry.ts` (con ello se pierden también las guías de estos bloques; la validación sigue en `rendering`); (3) quitar el `@import` en `global.css`; (4) borrar `src/financial-content/` y sus pruebas que importan `Application` (`FinancialNoteIntegration.test.ts`) y `application/shared/MarkdownRendererParity.test.ts` (usa el fixture financiero); (5) opcional: retirar `lightweight-charts` de `package.json`. `rendering` no depende de este módulo, así que no cambia; los documentos existentes con estas fences se publicarían como código normal.
+**Cómo quitarla.** (1) Borrar `FinancialContentServerModule.create(...)` en `Application.ts` y `FinancialContentModule.create(...)` en `worker-entry.ts` (con ello se pierden también las guías de estos bloques; la validación sigue en `rendering`); (3) borrar `src/financial-content/` y sus pruebas que importan `Application` (`FinancialNoteIntegration.test.ts`) y `application/shared/MarkdownRendererParity.test.ts` (usa el fixture financiero); (4) opcional: retirar `lightweight-charts` de `package.json`. `rendering` no depende de este módulo, así que no cambia; los documentos existentes con estas fences se publicarían como código normal.
 
 ## Dependencias
 - **Depende de:** `rendering/shared` (`BlockRegistry`, `ComponentBlockDefinition`) y, en estilos, de roles CSS de `theme`. Sin imports de otros módulos de negocio en código de producción.
