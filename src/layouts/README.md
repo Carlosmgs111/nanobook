@@ -87,4 +87,5 @@ Común a toda pieza: recibe sus props validados y `context` (hoy el `DocumentPag
 `npx vitest run src/layouts` (`pieces/*.test.ts`: registro, validación de colocaciones, regiones de una página, guía y piezas registradas). La cabecera, los laterales y las regiones vacías se verifican a mano en el navegador; no hay pruebas que lean el código fuente del layout. `themeStyles.test.ts` de `theme` impide `@variant` en los estilos de los componentes (Astro no da ámbito dentro y descarta las reglas con `:global`).
 
 ## Decisiones y límites conocidos
+- La declaración del layout de un documento vive hoy en documents; la dirección prevista para que pase a layouts está en «Decisiones y límites conocidos» de `src/documents/README.md`.
 - Pendientes: la documentación del layout existe duplicada en `layout/` e `interfaz/layout/` con contenido distinto.
