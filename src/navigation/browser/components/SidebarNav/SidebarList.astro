@@ -53,6 +53,8 @@ const { entries, navigationService } = Astro.props;
     gap: 0.5rem;
     flex: 1 1 0%;
     min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 
   :global(.sidebar-root[data-sidebar-mode="collapsed"]) .sidebar-list {
