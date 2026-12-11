@@ -124,7 +124,7 @@ describe("official theme styles", () => {
       "src/layouts/components/Background.astro",
       "src/documents/browser/ui/components/DocumentActionLink.astro",
       "src/layouts/components/ContentWidthToggle.astro",
-      "src/layouts/components/StateRestoreScripts.astro",
+      "src/layouts/components/ContentWidthRestore.astro",
       "src/theme/browser/ui/components/ColorModeToggle.astro",
       "src/theme/browser/ui/styles/contract.css",
     ];
@@ -234,15 +234,21 @@ describe("official theme styles", () => {
     expect(header).toContain('class="sticky top-0 z-50');
   });
 
-  it("stores the color mode in a cookie and only migrates legacy storage", () => {
+  it("stores the color mode in a cookie, not in storage", () => {
     const toggle = read("src/theme/browser/ui/components/ColorModeToggle.astro");
-    const restore = read("src/layouts/components/StateRestoreScripts.astro");
+    const scripts = read("src/theme/browser/ui/components/ThemeClientScripts.astro");
     expect(toggle).toContain("nanobook-color-mode=${next}");
     expect(toggle).toContain("root.dataset.colorMode = next");
     expect(toggle).not.toContain("localStorage");
-    expect(restore).toContain('localStorage.getItem("theme")');
-    expect(restore).toContain('localStorage.removeItem("theme")');
-    expect(restore).not.toContain("classList");
+    expect(scripts).not.toContain("localStorage");
+    expect(scripts).not.toContain("classList");
+  });
+
+  it("reaches the layout only through its contributions, never by import", () => {
+    for (const file of ["Header.astro", "LayoutShell.astro", "ContentWidthRestore.astro"]) {
+      expect(read(`src/layouts/components/${file}`), file).not.toContain("theme/browser");
+    }
+    expect(read("src/layouts/LandingLayout.astro")).not.toContain("theme/browser");
   });
 
   it("keeps color mode deterministic and excludes the removed system mode", () => {

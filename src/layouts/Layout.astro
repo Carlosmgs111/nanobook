@@ -7,6 +7,7 @@ import { getApp } from "../application/server/Application";
 import type { AppliedTheme } from "../theme/server";
 import { resolvePageTheme } from "./theme/resolvePageTheme";
 import type { AuthenticatedUser } from "../auth/shared/AuthSession";
+import { loadLayoutContributions } from "./contributions/loadLayoutContributions";
 import { createPageRegions, validateLayout, type LayoutPlacementInput } from "./pieces";
 
 interface Props {
@@ -37,6 +38,7 @@ for (const issue of placed.issues) {
   console.warn(`Layout de "${title}": se omite ${issue.name || "una pieza"} en ${issue.region}. ${issue.message}`);
 }
 const regions = createPageRegions(placed.pieces, context);
+const contributions = await loadLayoutContributions(app.layoutContributions);
 const hasSuppliedSession = Object.hasOwn(Astro.props, "session");
 const session = hasSuppliedSession
   ? Astro.props.session ?? null
@@ -68,6 +70,8 @@ const { theme, colorModePreference } = pageTheme;
     userName={session?.name}
     signedIn={Boolean(session)}
     regions={regions}
+    viewControls={contributions.viewControls}
+    pageScripts={contributions.pageScripts}
   >
     <slot />
   </LayoutShell>

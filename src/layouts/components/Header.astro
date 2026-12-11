@@ -1,18 +1,20 @@
 ---
 import LayoutRegion from "./LayoutRegion.astro";
 import SidePanelToggle from "./SidePanelToggle.astro";
-import ColorModeToggle from "../../theme/browser/ui/components/ColorModeToggle.astro";
 import ContentWidthToggle from "./ContentWidthToggle.astro";
 import type { PageRegions } from "../pieces";
+import type { ViewControl } from "../contributions/loadLayoutContributions";
 
 interface Props {
   loginHref?: string;
   userName?: string;
   signedIn: boolean;
   regions: PageRegions;
+  /** Controles que los módulos aportan al menú «Vista»; el ancho del contenido es del layout y va después. */
+  viewControls: readonly ViewControl[];
 }
 
-const { loginHref, userName, signedIn, regions } = Astro.props;
+const { loginHref, userName, signedIn, regions, viewControls } = Astro.props;
 // Las regiones las ocupan las piezas que declara el documento en su `layout` (p. ej. las migas de navigation). Los disparadores de los
 // laterales son del layout: aparecen en vista angosta si alguna pieza ocupa su lateral (el izquierdo junto a
 // la marca, el derecho al final de la franja de migas).
@@ -42,7 +44,7 @@ const { loginHref, userName, signedIn, regions } = Astro.props;
       <details class="menu-root view-menu" data-header-menu>
         <summary class="menu-trigger">Vista</summary>
         <div class="menu-panel menu-panel-view" aria-label="Preferencias de lectura">
-          <span>Modo de color</span><ColorModeToggle />
+          {viewControls.map(({ label, Component }) => <><span>{label}</span><Component /></>)}
           <span>Ancho del contenido</span><ContentWidthToggle />
         </div>
       </details>

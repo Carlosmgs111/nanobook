@@ -10,11 +10,12 @@ import { NanobookModule } from "../../nanobooks/server";
 import { NavigationModule, navigationLayoutPieces } from "../../navigation/server";
 import { NavigationBlocksModule } from "../../navigation/browser";
 import { createLayoutPieceRegistry, layoutPiecesGuide, validateLayout, type LayoutPieceRegistry } from "../../layouts/pieces";
+import { createLayoutContributionRegistry, type LayoutContributionRegistry } from "../../layouts/contributions";
 import { documentsLayoutPieces, type LayoutValidator } from "../../documents/server";
 import { defaultDocumentLayout } from "./defaultDocumentLayout";
 import type { RouteProtector } from "../../shared/server/capabilities/RouteProtector";
 import { InMemoryEventBus } from "../../shared/infrastructure/InMemoryEventBus";
-import { ThemeModule } from "../../theme/server";
+import { ThemeModule, themeLayoutContributions } from "../../theme/server";
 import { AgentModule } from "../../agents/server";
 
 export class Application {
@@ -31,6 +32,8 @@ export class Application {
     public readonly authorizer: Authorizer,
     public readonly spreadsheetsServerModule: SpreadsheetsServerModule,
     public readonly layoutPieces: LayoutPieceRegistry,
+    /** Lo que los módulos aportan al cromo del layout (controles del menú «Vista», scripts de página). */
+    public readonly layoutContributions: LayoutContributionRegistry,
   ) {}
 
   static async create(): Promise<Application> {
@@ -55,6 +58,8 @@ export class Application {
     layoutPieces.register(navigationLayoutPieces);
     layoutPieces.register(documentsLayoutPieces);
     agentModule.registerGuides.register(layoutPiecesGuide(layoutPieces));
+    const layoutContributions = createLayoutContributionRegistry();
+    layoutContributions.register(themeLayoutContributions);
     const validateDocumentLayout: LayoutValidator = (placements) =>
       validateLayout(layoutPieces, placements).issues.map(({ region, name, message }) => ({ region, name, message }));
     const nanobookModule = await NanobookModule.create(
@@ -93,6 +98,7 @@ export class Application {
       authorizer,
       spreadsheetsServerModule,
       layoutPieces,
+      layoutContributions,
     );
   }
 }

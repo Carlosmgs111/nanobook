@@ -1,0 +1,22 @@
+<script is:inline>
+  (function () {
+    if (window.__nanobookContentWidthRestored) return;
+    window.__nanobookContentWidthRestored = true;
+
+    function restoreContentWidth() {
+      const saved =
+        typeof localStorage !== "undefined"
+          ? localStorage.getItem("content-width-mode")
+          : null;
+      if (saved !== "full" && saved !== "constrained") return;
+
+      const headerInner = document.getElementById("header-inner");
+      if (headerInner) {
+        headerInner.setAttribute("data-content-mode", saved);
+      }
+    }
+
+    restoreContentWidth();
+    document.addEventListener("astro:after-swap", restoreContentWidth);
+  })();
+</script>
