@@ -1,13 +1,16 @@
 ---
 import "../shared/styles/global.css";
 import { ClientRouter } from "astro:transitions";
-import StateRestoreScripts from "./components/StateRestoreScripts.astro";
+import ContentWidthRestore from "./components/ContentWidthRestore.astro";
+import { getApp } from "../application/server/Application";
+import { loadLayoutContributions } from "./contributions/loadLayoutContributions";
 import ThemeHead from "./theme/ThemeHead.astro";
 import { resolvePageTheme } from "./theme/resolvePageTheme";
 
 const themeId = Astro.url.searchParams.get("theme") === "nanobook" ? "nanobook" : "monocromo";
 const pageTheme = await resolvePageTheme(Astro.cookies, undefined, themeId);
 const { theme, colorModePreference } = pageTheme;
+const { pageScripts } = await loadLayoutContributions((await getApp()).layoutContributions);
 ---
 <!doctype html>
 <html lang="es" data-theme={theme.baseId} data-theme-key={theme.key} data-color-mode={colorModePreference}>
@@ -21,7 +24,8 @@ const { theme, colorModePreference } = pageTheme;
     <ThemeHead {...pageTheme} />
   </head>
   <body>
-    <StateRestoreScripts />
+    {pageScripts.map((Script) => <Script />)}
+    <ContentWidthRestore />
     <slot />
   </body>
 </html>

@@ -9,9 +9,10 @@
 - `LandingLayout.astro`: documento para la landing pública; mismo mecanismo de tema, sin shell. Usa `monocromo` salvo `?theme=nanobook`.
 - `theme/resolvePageTheme.ts` y `theme/ThemeHead.astro`: lo que ambos documentos comparten del tema. `resolvePageTheme` toma el tema que trae la ruta (o resuelve el oficial indicado), lo compila y lee el modo de color de la cookie `nanobook-color-mode`; `ThemeHead` instala en el `<head>` las variables (`<style data-nanobook-theme>`) y el estado (`<meta data-theme-state>`).
 - `components/LayoutShell.astro`: estructura de la página (cabecera, `SidePanel` izquierdo, `main` con prosa, `SidePanel` derecho, footer, `ToastHost`, controladores de cierre de sesión y estado de autenticación) y coordina el ancho de contenido entre `#content-wrapper` y `#header-inner`.
-- `components/Header.astro`: marca, navegación del proyecto (Explorar, Mis nanobooks, Temas), menú «Vista» (modo de color y ancho), menú de cuenta/«Ingresar», migas del nanobook, y cierre de menús con Escape/clic fuera. Los enlaces dependientes de sesión llevan `data-auth-required` / `data-auth-anonymous`.
+- `components/Header.astro`: marca, navegación del proyecto (Explorar, Mis nanobooks, Temas), menú «Vista» (los controles aportados por módulos, como el modo de color, y el ancho), menú de cuenta/«Ingresar», migas del nanobook, y cierre de menús con Escape/clic fuera. Los enlaces dependientes de sesión llevan `data-auth-required` / `data-auth-anonymous`.
 - `components/ContentWidthToggle.astro`: botón de ancho constreñido/completo (`localStorage` `content-width-mode`).
-- `components/StateRestoreScripts.astro`: migra `localStorage.theme` a la cookie `nanobook-color-mode`, instala `ThemeNavigationController` y restaura el ancho de contenido tras `astro:after-swap`/`astro:page-load`.
+- `components/ContentWidthRestore.astro`: restaura el ancho de contenido guardado tras `astro:after-swap`.
+- `contributions/`: lo que un módulo aporta al cromo del layout sin que el layout lo importe. `LayoutContributionRegistry` admite dos espacios, `view-control` (un control con rótulo en el menú «Vista» de `Header`) y `page-script` (comportamiento de cliente que corre en toda página, también en `LandingLayout`). Cada módulo registra los suyos en `Application` (`theme` aporta el modo de color y `ThemeNavigationController`); `loadLayoutContribution` los carga con un glob que nombra los módulos que aportan, como `loadLayoutPiece`.
 - `components/Footer.astro`: encima, la región `footer` (lo que aporten los módulos; se oculta vacía); debajo, la línea fija del proyecto (marca y lema).
 - `components/Background.astro`: el fondo fijo detrás de todo. Pinta el patrón del tema (`.grid-overlay`) salvo que una pieza ocupe la región `background`; la envuelve con `aria-hidden` y sin eventos de puntero.
 - `components/LayoutRegion.astro` y `pieces/`: el documento declara qué pieza ocupa cada región. `pieces/` tiene el registro de piezas con nombre (`createLayoutPieceRegistry`; cada módulo registra `{ name, component, regions, props, label? }` al componer `Application`), `validateLayout` (valida las colocaciones contra el registro: pieza desconocida, región no admitida, props inválidas, cardinalidad), `createPageRegions`/`PageRegions` (las piezas válidas de una página, por región, con su `context`), `layoutPiecesGuide` (la guía `layout` para agentes, generada desde el registro) y `loadLayoutPiece` (carga diferida del componente con `import.meta.glob`, ruta `/src/<módulo>/browser/components/<Pieza>/<Pieza>.astro`). `Layout` valida una vez y `LayoutRegion` dibuja las piezas de su región con sus props y el `context` de la página. `header-bottom` y `footer` admiten varias piezas; `left-side`, `right-side` y `background`, una sola (`LAYOUT_REGION_CARDINALITY`). Una colocación inválida se omite con un aviso en el log; una región sin piezas no dibuja nada (la franja de migas se oculta con `:has`). El contrato de cada región está en «Contrato de las regiones».
@@ -32,7 +33,7 @@ src/layouts/
     Footer.astro
     Background.astro
     ContentWidthToggle.astro
-    StateRestoreScripts.astro
+    ContentWidthRestore.astro
     LayoutRegion.astro
     SidePanel.astro
     SidePanelToggle.astro
@@ -75,7 +76,7 @@ Común a toda pieza: recibe sus props validados y `context` (hoy el `DocumentPag
 - Rutas HTTP: ninguna propia.
 
 ## Dependencias
-- **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`, `ColorModeToggle`, `ThemeNavigationController`), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `toast` (`ToastHost`), `shared` (estilos, iconos).
+- **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`; no importa su código de navegador), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `toast` (`ToastHost`), `shared` (estilos, iconos).
 - **Lo usan:** las páginas y componentes de presentación listados arriba.
 - Acoplamientos a vigilar: depende de muchos módulos a la vez (por naturaleza de composición) y varios de ellos importan `Layout` de vuelta (p. ej. `ThemesPage`); mantener la lógica fuera del shell y los `<script>` cliente sin importar valores de servidor.
 

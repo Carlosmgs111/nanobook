@@ -66,11 +66,11 @@ const installation = app.themeModule.compileTheme.execute(theme);
 | `/api/nanobooks/[nanobookId]/theme` | POST | Asigna `{ reference }` -> 204 |
 
 - Páginas: `src/pages/themes.astro` (SSR; redirige a `/login?callbackURL=/themes` sin sesión) renderiza `theme/browser/ui/ThemesPage.astro` con `?theme=<id>` para editar. `ThemeEditorController.astro` monta el editor en cada `astro:page-load`.
-- Cliente: `new HttpThemeApi().list/get/create/update`. `ThemeNavigationController` se instala desde `layouts/components/StateRestoreScripts.astro`.
+- Cliente: `new HttpThemeApi().list/get/create/update`. `ThemeNavigationController` se instala con `ThemeClientScripts.astro`, que `theme` aporta al layout como `page-script` (`server/layoutContributions.ts`), igual que el `ColorModeToggle` en el menú «Vista».
 
 ## Dependencias
 - **Depende de:** `shared/` (`Result`, `drizzleDatabase`, `RouteProtector`, `theme/ThemeReference`); `authorization/server` solo en `AssignNanobookThemeController` para `AccessDeniedError`, `AccessCheckFailedError` y `accessErrorResponse`; `auth/shared/AuthSession` (tipo) y `layouts/Layout.astro` en `ThemesPage.astro`; `shared/styles` y `shared/icons`.
-- **Lo usan:** `layouts` (`Layout`, `LandingLayout`, `Header`, `StateRestoreScripts`) para resolver, compilar e instalar el tema; `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro` para resolver el tema del nanobook; `nanobooks` (`NanobookCard.astro`, valida `isThemeReference`); `application/server` (composición); `shared/styles/global.css` importa `contract.css`.
+- **Lo usan:** `layouts` (`Layout`, `LandingLayout`) para resolver, compilar e instalar el tema, y sus aportes (`ColorModeToggle`, `ThemeClientScripts`) mediante el registro de `layouts/contributions`; `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro` para resolver el tema del nanobook; `nanobooks` (`NanobookCard.astro`, valida `isThemeReference`); `application/server` (composición); `shared/styles/global.css` importa `contract.css`.
 - Acoplamientos a vigilar: (1) `theme/browser/ui/ThemesPage.astro` importa `layouts/Layout.astro` y `Layout` importa `ColorModeToggle` y `ThemeNavigationController` de `theme` (dependencia circular a nivel de carpetas, aceptada para componentes de presentación); (2) las pruebas `AssignNanobookTheme.test.ts` y `AssignNanobookThemeController.test.ts` importan `nanobooks/` y `authorization/` (el código de producción no importa `nanobooks`); (3) `theme/` tiene un entorno `shared/` que AGENTS.md no lista para este módulo.
 
 ## Seguridad y autorización

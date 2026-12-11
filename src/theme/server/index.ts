@@ -19,6 +19,7 @@ import type { NanobookThemeWriter } from "./application/AssignNanobookTheme";
 export type { AppliedTheme, ThemeReference } from "./application/ResolveTheme";
 export type { ThemeInstallation } from "./application/CompileTheme";
 export { normalizeColorModePreference } from "./application/ColorModePreference";
+export { themeLayoutContributions } from "./layoutContributions";
 
 export class ThemeModule {
   private constructor(
