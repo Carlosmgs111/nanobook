@@ -60,10 +60,7 @@ const { contentWidth } = Astro.props;
       let tocMode = "compact";
       if (wrapper.dataset.contentMode !== "constrained") return;
       if (event.detail.mode === "expanded") {
-        if (typeof localStorage !== "undefined") {
-          localStorage.setItem("toc-mode", tocMode);
-        }
-        tocRoot.dispatchEvent(
+        tocRoot?.dispatchEvent(
           new CustomEvent("toc:mode", {
             detail: { mode: tocMode, source: "content-width" },
           })
@@ -77,9 +74,6 @@ const { contentWidth } = Astro.props;
         if (wrapper.dataset.contentMode !== "constrained") return;
         let sidebarMode = "collapsed";
         if (event.detail.mode === "standard") {
-          if (typeof localStorage !== "undefined") {
-            localStorage.setItem("sidebar-mode", sidebarMode);
-          }
           sidebar.dispatchEvent(
             new CustomEvent("sidebar:mode", {
               detail: { mode: sidebarMode, source: "content-width" },

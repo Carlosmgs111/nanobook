@@ -2,6 +2,7 @@
 import SidebarHeader from "./SidebarHeader.astro";
 import SidebarList from "./SidebarList.astro";
 import { resolveNavigation } from "../../ui/resolveNavigation";
+import { SIDEBAR_MODE_COOKIE, normalizeSidebarMode } from "./sidebarMode";
 import type { DocumentPageContext } from "../../../../documents/server";
 
 interface Props {
@@ -26,15 +27,16 @@ const sortedEntries = entries
 
 const toggleId = "sidebar-mode-toggle";
 const display = Boolean(resolved);
+const mode = normalizeSidebarMode(Astro.cookies.get(SIDEBAR_MODE_COOKIE)?.value);
 ---
 
 {display && navigation && (
 <aside
   id="sidebar"
   class="sidebar-root"
-  data-sidebar-mode="expanded"
+  data-sidebar-mode={mode}
 >
-  <SidebarHeader toggleId={toggleId} parentEntry={parentEntry} book={bookLink} />
+  <SidebarHeader toggleId={toggleId} mode={mode} parentEntry={parentEntry} book={bookLink} />
   <SidebarList
     entries={sortedEntries}
     navigationService={navigation}
@@ -131,31 +133,3 @@ const display = Boolean(resolved);
     }
   }
 </style>
-
-<script is:inline>
-  (function () {
-    if (window.__nanobookSidebarRestored) return;
-    window.__nanobookSidebarRestored = true;
-
-    function restoreSidebar() {
-      const saved =
-        typeof localStorage !== "undefined"
-          ? localStorage.getItem("sidebar-mode")
-          : null;
-      if (saved !== "collapsed" && saved !== "expanded") return;
-
-      const sidebar = document.getElementById("sidebar");
-      const toggle = document.getElementById("sidebar-mode-toggle");
-      if (!sidebar || !toggle) return;
-
-      sidebar.dataset.sidebarMode = saved;
-      toggle.dataset.sidebarMode = saved;
-      toggle.ariaPressed = String(saved === "collapsed");
-      toggle.ariaLabel =
-        saved === "expanded" ? "Contraer navegación" : "Expandir navegación";
-    }
-
-    restoreSidebar();
-    document.addEventListener("astro:after-swap", restoreSidebar);
-  })();
-</script>

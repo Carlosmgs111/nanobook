@@ -1,5 +1,6 @@
 ---
 import TocToggle from "./TocToggle.astro";
+import type { TocMode } from "./tocMode";
 
 interface Heading {
   depth: number;
@@ -12,15 +13,16 @@ interface Props {
   tocRootId: string;
   tocNavId: string;
   toggleId: string;
+  mode: TocMode;
 }
 
-const { headings, tocRootId, tocNavId, toggleId } = Astro.props;
+const { headings, tocRootId, tocNavId, toggleId, mode } = Astro.props;
 ---
 
 <nav id={tocNavId} data-toc-root-id={tocRootId} class="toc-nav" aria-label="En esta página">
   <div class="toc-nav-header">
     <span class="tech-label block w-full">En esta página</span>
-    <TocToggle toggleId={toggleId} tocRootId={tocRootId} />
+    <TocToggle toggleId={toggleId} tocRootId={tocRootId} mode={mode} />
   </div>
   <ul class="space-y-1 border-l border-[var(--theme-border)]">
     {

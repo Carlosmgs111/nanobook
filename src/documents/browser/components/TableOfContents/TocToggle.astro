@@ -1,13 +1,16 @@
 ---
 import ListSVG from "../../../../shared/icons/list.svg";
 import ListCompactSVG from "../../../../shared/icons/list-compact.svg";
+import type { TocMode } from "./tocMode";
 
 interface Props {
   toggleId: string;
   tocRootId: string;
+  /** El modo que el servidor leyó de la cookie: el botón llega ya en su estado. */
+  mode: TocMode;
 }
 
-const { toggleId, tocRootId } = Astro.props;
+const { toggleId, tocRootId, mode } = Astro.props;
 ---
 
 <button
@@ -15,8 +18,8 @@ const { toggleId, tocRootId } = Astro.props;
   type="button"
   class="toc-toggle hidden h-9 w-9 items-center justify-center border border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-accent)] hover:text-[var(--theme-accent)] md:flex aspect-square"
   aria-label="Cambiar modo del índice"
-  aria-pressed="false"
-  data-toc-mode="standard"
+  aria-pressed={String(mode === "compact")}
+  data-toc-mode={mode}
 >
   <span class="toc-toggle-icon-standard" aria-hidden="true">
     <ListSVG />
@@ -49,22 +52,12 @@ const { toggleId, tocRootId } = Astro.props;
     const toggle = document.getElementById(toggleId);
     if (!root || !toggle) return;
 
-    function getSavedTocMode() {
-      if (typeof localStorage === "undefined") return "standard";
-      const saved = localStorage.getItem("toc-mode");
-      return saved === "compact" ? "compact" : "standard";
-    }
-
     function setTocMode(mode) {
       root.dataset.tocMode = mode;
       toggle.dataset.tocMode = mode;
       toggle.ariaPressed = String(mode === "compact");
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("toc-mode", mode);
-      }
+      document.cookie = `nanobook-toc-mode=${mode}; Path=/; Max-Age=31536000; SameSite=Lax`;
     }
-
-    setTocMode(getSavedTocMode());
 
     root.addEventListener("toc:mode", (event) => {
       const { mode } = event.detail;

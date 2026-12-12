@@ -1,16 +1,24 @@
 ---
 import ChevronLeftSVG from "../../../../shared/icons/chevron-left.svg";
 import ChevronRightSVG from "../../../../shared/icons/chevron-right.svg";
-const { toggleId } = Astro.props;
+import type { SidebarMode } from "./sidebarMode";
+
+interface Props {
+  toggleId: string;
+  /** El modo que el servidor leyó de la cookie: el botón llega ya en su estado. */
+  mode: SidebarMode;
+}
+
+const { toggleId, mode } = Astro.props;
 ---
 
 <button
   id={toggleId}
   type="button"
   class="sidebar-mode-toggle hidden md:flex h-9 w-9 aspect-square items-center justify-center border border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-accent)] hover:text-[var(--theme-accent)]"
-  aria-label="Contraer navegación"
-  aria-pressed="false"
-  data-sidebar-mode="expanded"
+  aria-label={mode === "expanded" ? "Contraer navegación" : "Expandir navegación"}
+  aria-pressed={String(mode === "collapsed")}
+  data-sidebar-mode={mode}
 >
   <span class="sidebar-toggle-icon-expanded" aria-hidden="true">
     <ChevronLeftSVG />
@@ -25,26 +33,16 @@ const { toggleId } = Astro.props;
     const sidebar = document.getElementById("sidebar");
     const toggle = document.getElementById(toggleId);
 
-    function getSavedSidebarMode() {
-      if (typeof localStorage === "undefined") return "expanded";
-      const saved = localStorage.getItem("sidebar-mode");
-      return saved === "collapsed" ? "collapsed" : "expanded";
-    }
-
     function setSidebarMode(root, button, mode) {
       root.dataset.sidebarMode = mode;
       button.dataset.sidebarMode = mode;
       button.ariaPressed = String(mode === "collapsed");
       button.ariaLabel =
         mode === "expanded" ? "Contraer navegación" : "Expandir navegación";
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem("sidebar-mode", mode);
-      }
+      document.cookie = `nanobook-sidebar-mode=${mode}; Path=/; Max-Age=31536000; SameSite=Lax`;
     }
 
     function initSidebarMode(root, button) {
-      setSidebarMode(root, button, getSavedSidebarMode());
-
       button.addEventListener("click", () => {
         const current = root.getAttribute("data-sidebar-mode") || "expanded";
         const next = current === "expanded" ? "collapsed" : "expanded";

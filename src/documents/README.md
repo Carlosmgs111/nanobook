@@ -47,7 +47,7 @@ documents/
       rest/                     # controladores HTTP, DocumentRouteGuard (lectura de páginas), GrantCookie, utils, mappers/toDocumentInput
   browser/
     index.ts                    # EditionModule (compositor) + export de DocumentChanged
-    components/TableOfContents/ # TableOfContents (prop `context`: toma los títulos del `DocumentPageContext`; en vista angosta llena el panel derecho del layout), TocNav, TocIndicator, TocToggle (modo compacto, solo en la columna)
+    components/TableOfContents/ # TableOfContents (prop `context`: toma los títulos del `DocumentPageContext`; en vista angosta llena el panel derecho del layout), TocNav, TocIndicator, TocToggle (modo compacto, solo en la columna; se guarda en la cookie `nanobook-toc-mode`, que `TableOfContents` lee en el servidor)
     domain/                     # model/StagedDocument, protectedFrontmatterFields, ports, errors, events/DocumentChanged
     application/                # RenderPreview, InitializeEditor, HandleEditorChange, SaveDocument, RenameDocument,
                                 # DeleteDocument, CreateDocument, GetRenderedDocument, protectedFrontmatter, ports/DocumentWriter
