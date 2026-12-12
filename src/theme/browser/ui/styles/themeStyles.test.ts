@@ -124,7 +124,6 @@ describe("official theme styles", () => {
       "src/layouts/components/Background.astro",
       "src/documents/browser/ui/components/DocumentActionLink.astro",
       "src/layouts/components/ContentWidthToggle.astro",
-      "src/layouts/components/ContentWidthRestore.astro",
       "src/theme/browser/ui/components/ColorModeToggle.astro",
       "src/theme/browser/ui/styles/contract.css",
     ];
@@ -245,7 +244,7 @@ describe("official theme styles", () => {
   });
 
   it("reaches the layout only through its contributions, never by import", () => {
-    for (const file of ["Header.astro", "LayoutShell.astro", "ContentWidthRestore.astro"]) {
+    for (const file of ["Header.astro", "LayoutShell.astro", "ContentWidthToggle.astro"]) {
       expect(read(`src/layouts/components/${file}`), file).not.toContain("theme/browser");
     }
     expect(read("src/layouts/LandingLayout.astro")).not.toContain("theme/browser");

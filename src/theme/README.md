@@ -49,9 +49,9 @@ Flujo de aplicación: `ResolveTheme.execute(ref)` superpone los tokens del tema 
 
 ## Cómo se usa
 - Punto de entrada: `src/theme/server/index.ts` exporta `ThemeModule` (`ThemeModule.create(routeProtector, nanobookThemeWriter)`), los tipos `AppliedTheme`, `ThemeReference`, `ThemeInstallation` y `normalizeColorModePreference`. `src/application/server/Application.ts` lo compone con `routeProtector` y `nanobookModule.setNanobookTheme`. Expone: `resolveTheme`, `compileTheme`, `getAssignableTheme`, `createTheme`, `updateTheme`, `listThemes`, `getTheme`, `collectionRoutes`, `itemRoutes`, `assignNanobookThemeRoute`.
-- Ejemplo (páginas SSR y layouts):
+- Ejemplo (`layouts/theme/resolvePageTheme.ts`; las páginas pasan solo la referencia a `Layout` con `theme={nanobook.getSettings().theme}`):
 ```ts
-const theme = await app.themeModule.resolveTheme.execute(nanobook.getSettings().theme, Astro.request);
+const theme = await app.themeModule.resolveTheme.execute(nanobook.getSettings().theme);
 const installation = app.themeModule.compileTheme.execute(theme);
 // <style data-nanobook-theme is:inline set:html={installation.cssText}></style>
 ```
@@ -70,7 +70,7 @@ const installation = app.themeModule.compileTheme.execute(theme);
 
 ## Dependencias
 - **Depende de:** `shared/` (`Result`, `drizzleDatabase`, `RouteProtector`, `theme/ThemeReference`); `authorization/server` solo en `AssignNanobookThemeController` para `AccessDeniedError`, `AccessCheckFailedError` y `accessErrorResponse`; `auth/shared/AuthSession` (tipo) y `layouts/Layout.astro` en `ThemesPage.astro`; `shared/styles` y `shared/icons`.
-- **Lo usan:** `layouts` (`Layout`, `LandingLayout`) para resolver, compilar e instalar el tema, y sus aportes (`ColorModeToggle`, `ThemeClientScripts`) mediante el registro de `layouts/contributions`; `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro` para resolver el tema del nanobook; `nanobooks` (`NanobookCard.astro`, valida `isThemeReference`); `application/server` (composición); `shared/styles/global.css` importa `contract.css`.
+- **Lo usan:** `layouts` (`Layout`, `LandingLayout`) para resolver, compilar e instalar el tema, y sus aportes (`ColorModeToggle`, `ThemeClientScripts`) mediante el registro de `layouts/contributions`; `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro` pasan a `Layout` la referencia del tema del nanobook; `nanobooks` (`NanobookCard.astro`, valida `isThemeReference`); `application/server` (composición); `shared/styles/global.css` importa `contract.css`.
 - Acoplamientos a vigilar: (1) `theme/browser/ui/ThemesPage.astro` importa `layouts/Layout.astro` y `Layout` importa `ColorModeToggle` y `ThemeNavigationController` de `theme` (dependencia circular a nivel de carpetas, aceptada para componentes de presentación); (2) las pruebas `AssignNanobookTheme.test.ts` y `AssignNanobookThemeController.test.ts` importan `nanobooks/` y `authorization/` (el código de producción no importa `nanobooks`); (3) `theme/` tiene un entorno `shared/` que AGENTS.md no lista para este módulo.
 
 ## Seguridad y autorización

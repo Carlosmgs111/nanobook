@@ -21,7 +21,7 @@ interface Props {
 }
 
 const { nanobook, user } = Astro.props;
-const { themeModule, renderingModule } = app;
+const { renderingModule } = app;
 const nanobookId = nanobook.getId();
 // documents decide si quien mira puede escribir sus documentos (acciones de edición), con el mismo
 // lector de la petición que usan la ruta y la navegación.
@@ -29,10 +29,7 @@ const canEdit = await app.nanobookModule.documentModule.canWriteDocuments.execut
   nanobookId,
   app.authServerModule.viewerFor(Astro.request),
 );
-const theme = await themeModule.resolveTheme.execute(
-  nanobook.getSettings().theme,
-  Astro.request
-);
+const theme = nanobook.getSettings().theme;
 
 export const prerender = false;
 

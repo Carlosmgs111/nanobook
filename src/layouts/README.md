@@ -10,8 +10,8 @@
 - `theme/resolvePageTheme.ts` y `theme/ThemeHead.astro`: lo que ambos documentos comparten del tema. `resolvePageTheme` toma el tema que trae la ruta (o resuelve el oficial indicado), lo compila y lee el modo de color de la cookie `nanobook-color-mode`; `ThemeHead` instala en el `<head>` las variables (`<style data-nanobook-theme>`) y el estado (`<meta data-theme-state>`).
 - `components/LayoutShell.astro`: estructura de la página (cabecera, `SidePanel` izquierdo, `main` con prosa, `SidePanel` derecho, footer, `ToastHost`, controladores de cierre de sesión y estado de autenticación) y coordina el ancho de contenido entre `#content-wrapper` y `#header-inner`.
 - `components/Header.astro`: marca, navegación del proyecto (Explorar, Mis nanobooks, Temas), menú «Vista» (los controles aportados por módulos, como el modo de color, y el ancho), menú de cuenta/«Ingresar», migas del nanobook, y cierre de menús con Escape/clic fuera. Los enlaces dependientes de sesión llevan `data-auth-required` / `data-auth-anonymous`.
-- `components/ContentWidthToggle.astro`: botón de ancho constreñido/completo (`localStorage` `content-width-mode`).
-- `components/ContentWidthRestore.astro`: restaura el ancho de contenido guardado tras `astro:after-swap`.
+- `components/ContentWidthToggle.astro`: botón de ancho constreñido/completo; guarda la elección en la cookie `nanobook-content-width` y llega ya en su estado.
+- `contentWidth.ts`: nombre de la cookie del ancho y `normalizeContentWidth`. `Layout` la lee y escribe `data-content-mode` en `#content-wrapper`, `#header-inner` y el botón desde el servidor, sin script de restauración ni salto al cargar.
 - `contributions/`: lo que un módulo aporta al cromo del layout sin que el layout lo importe. `LayoutContributionRegistry` admite dos espacios, `view-control` (un control con rótulo en el menú «Vista» de `Header`) y `page-script` (comportamiento de cliente que corre en toda página, también en `LandingLayout`). Cada módulo registra los suyos en `Application` (`theme` aporta el modo de color y `ThemeNavigationController`); `loadLayoutContribution` los carga con un glob que nombra los módulos que aportan, como `loadLayoutPiece`.
 - `components/Footer.astro`: encima, la región `footer` (lo que aporten los módulos; se oculta vacía); debajo, la línea fija del proyecto (marca y lema).
 - `components/Background.astro`: el fondo fijo detrás de todo. Pinta el patrón del tema (`.grid-overlay`) salvo que una pieza ocupe la región `background`; la envuelve con `aria-hidden` y sin eventos de puntero.
@@ -33,7 +33,6 @@ src/layouts/
     Footer.astro
     Background.astro
     ContentWidthToggle.astro
-    ContentWidthRestore.astro
     LayoutRegion.astro
     SidePanel.astro
     SidePanelToggle.astro
@@ -48,14 +47,14 @@ src/layouts/
 ```
 - **Capas (domain / application / infraestructure):** No aplica. Es un adaptador de presentación de Astro; la lógica vive en los módulos que consume.
 - **Puertos:** No aplica; consume `getApp()` (`Application` del servidor) en el frontmatter SSR.
-- **Eventos / DOM:** el shell escucha `content:mode` en `#content-wrapper` y propaga `data-content-mode` a `#header-inner`; los scripts se re-ejecutan en `astro:after-swap` / `astro:page-load` y usan banderas globales (`__nanobookColorModeMigrated`, `__nanobookContentWidthRestored`, `__nanobookThemeNavigation`) para no duplicar listeners con `ClientRouter`.
-- **Persistencia:** cookie `nanobook-color-mode` (modo de color) y `localStorage` `content-width-mode`; no hay base de datos ni servicios externos.
+- **Eventos / DOM:** el shell escucha `content:mode` en `#content-wrapper` y propaga `data-content-mode` a `#header-inner`; los scripts se re-ejecutan en `astro:after-swap` / `astro:page-load` y usan banderas globales (como `__nanobookThemeNavigation`) para no duplicar listeners con `ClientRouter`.
+- **Persistencia:** cookie `nanobook-color-mode` (modo de color) y cookie `nanobook-content-width` (ancho del contenido); no hay base de datos ni servicios externos.
 - **Librerías:** `astro` y `astro:transitions` (`ClientRouter`); estilos de `src/shared/styles/global.css` (importa `theme/browser/ui/styles/contract.css`) y Tailwind.
 
 ## Cómo se usa
-- Página típica (la mayoría recibe `theme` ya resuelto):
+- Página típica (el `theme` es la referencia del tema, `ThemeReference`, p. ej. la del nanobook; el layout la resuelve y la instala):
 ```astro
-<Layout title="Temas" description="..." session={session} theme={theme}
+<Layout title="Temas" description="..." session={session} theme={nanobook.getSettings().theme}
         >
   ...
 </Layout>

@@ -23,10 +23,7 @@ interface Props {
 
 const { nanobook, user, document } = Astro.props;
 const { renderingModule } = app;
-const theme = await app.themeModule.resolveTheme.execute(
-  nanobook.getSettings().theme,
-  Astro.request,
-);
+const theme = nanobook.getSettings().theme;
 if (!slug) return new Response("Document not found", { status: 404 });
 
 const renderedPage = await renderingModule.pageRenderer.renderDocument(document);

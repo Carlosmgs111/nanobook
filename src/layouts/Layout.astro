@@ -4,10 +4,11 @@ import { ClientRouter } from "astro:transitions";
 import LayoutShell from "./components/LayoutShell.astro";
 import ThemeHead from "./theme/ThemeHead.astro";
 import { getApp } from "../application/server/Application";
-import type { AppliedTheme } from "../theme/server";
+import type { ThemeReference } from "../shared/theme/ThemeReference";
 import { resolvePageTheme } from "./theme/resolvePageTheme";
 import type { AuthenticatedUser } from "../auth/shared/AuthSession";
 import { loadLayoutContributions } from "./contributions/loadLayoutContributions";
+import { CONTENT_WIDTH_COOKIE, normalizeContentWidth } from "./contentWidth";
 import { createPageRegions, validateLayout, type LayoutPlacementInput } from "./pieces";
 
 interface Props {
@@ -15,7 +16,8 @@ interface Props {
   description?: string;
   loginHref?: string;
   canonicalHref?: string;
-  theme?: AppliedTheme;
+  /** Tema que trae la ruta (p. ej. el del nanobook); el layout lo resuelve. Sin él, el oficial por defecto. */
+  theme?: ThemeReference;
   session?: AuthenticatedUser | null;
   /** Lo que la página sabe de la ruta, para las piezas de las regiones; el layout no lo lee. */
   context?: unknown;
@@ -44,6 +46,7 @@ const session = hasSuppliedSession
   ? Astro.props.session ?? null
   : await app.authServerModule.getSession(Astro.request, Astro.response.headers);
 const pageTheme = await resolvePageTheme(Astro.cookies, suppliedTheme);
+const contentWidth = normalizeContentWidth(Astro.cookies.get(CONTENT_WIDTH_COOKIE)?.value);
 const { theme, colorModePreference } = pageTheme;
 ---
 
@@ -70,6 +73,7 @@ const { theme, colorModePreference } = pageTheme;
     userName={session?.name}
     signedIn={Boolean(session)}
     regions={regions}
+    contentWidth={contentWidth}
     viewControls={contributions.viewControls}
     pageScripts={contributions.pageScripts}
   >
