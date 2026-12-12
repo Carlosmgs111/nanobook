@@ -21,10 +21,7 @@ interface Props {
 const { nanobook, user, document } = Astro.props;
 const { renderingModule } = app;
 const nanobookId = nanobook.getId();
-const theme = await app.themeModule.resolveTheme.execute(
-  nanobook.getSettings().theme,
-  Astro.request
-);
+const theme = nanobook.getSettings().theme;
 
 export const prerender = false;
 

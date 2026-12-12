@@ -3,6 +3,7 @@ import LayoutRegion from "./LayoutRegion.astro";
 import SidePanelToggle from "./SidePanelToggle.astro";
 import ContentWidthToggle from "./ContentWidthToggle.astro";
 import type { PageRegions } from "../pieces";
+import type { ContentWidth } from "../contentWidth";
 import type { ViewControl } from "../contributions/loadLayoutContributions";
 
 interface Props {
@@ -10,18 +11,19 @@ interface Props {
   userName?: string;
   signedIn: boolean;
   regions: PageRegions;
+  contentWidth: ContentWidth;
   /** Controles que los módulos aportan al menú «Vista»; el ancho del contenido es del layout y va después. */
   viewControls: readonly ViewControl[];
 }
 
-const { loginHref, userName, signedIn, regions, viewControls } = Astro.props;
+const { loginHref, userName, signedIn, regions, contentWidth, viewControls } = Astro.props;
 // Las regiones las ocupan las piezas que declara el documento en su `layout` (p. ej. las migas de navigation). Los disparadores de los
 // laterales son del layout: aparecen en vista angosta si alguna pieza ocupa su lateral (el izquierdo junto a
 // la marca, el derecho al final de la franja de migas).
 ---
 
 <header data-site-header class="sticky top-0 z-50 border-b border-[var(--theme-border)] bg-[var(--theme-page-bg)]">
-  <div id="header-inner" class="header-inner mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:flex md:flex-wrap md:gap-x-5 md:px-6" data-content-mode="constrained">
+  <div id="header-inner" class="header-inner mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:flex md:flex-wrap md:gap-x-5 md:px-6" data-content-mode={contentWidth}>
     <SidePanelToggle side="left" regions={regions} />
     <a href="/" class="brand-link shrink-0 font-semibold tracking-tight text-[var(--theme-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--theme-focus-ring)]" aria-label="Nanobook, volver al inicio"><span class="brand-mark" aria-hidden="true"></span>nanobook</a>
 
@@ -45,7 +47,7 @@ const { loginHref, userName, signedIn, regions, viewControls } = Astro.props;
         <summary class="menu-trigger">Vista</summary>
         <div class="menu-panel menu-panel-view" aria-label="Preferencias de lectura">
           {viewControls.map(({ label, Component }) => <><span>{label}</span><Component /></>)}
-          <span>Ancho del contenido</span><ContentWidthToggle />
+          <span>Ancho del contenido</span><ContentWidthToggle contentWidth={contentWidth} />
         </div>
       </details>
 

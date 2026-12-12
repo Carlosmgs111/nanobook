@@ -1,7 +1,6 @@
 ---
 import "../shared/styles/global.css";
 import { ClientRouter } from "astro:transitions";
-import ContentWidthRestore from "./components/ContentWidthRestore.astro";
 import { getApp } from "../application/server/Application";
 import { loadLayoutContributions } from "./contributions/loadLayoutContributions";
 import ThemeHead from "./theme/ThemeHead.astro";
@@ -25,7 +24,6 @@ const { pageScripts } = await loadLayoutContributions((await getApp()).layoutCon
   </head>
   <body>
     {pageScripts.map((Script) => <Script />)}
-    <ContentWidthRestore />
     <slot />
   </body>
 </html>
