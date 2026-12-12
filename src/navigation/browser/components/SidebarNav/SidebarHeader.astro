@@ -3,6 +3,7 @@ import HomeSVG from "../../../../shared/icons/home.svg";
 import FolderUpSVG from "../../../../shared/icons/folder-up.svg";
 import SidebarModeToggle from "./SidebarModeToggle.astro";
 import ToolTip from "./ToolTip.astro";
+import type { SidebarMode } from "./sidebarMode";
 
 interface ParentEntry {
   id: string;
@@ -16,11 +17,12 @@ interface ParentEntry {
 interface Props {
   parentEntry?: ParentEntry | null;
   toggleId: string;
+  mode: SidebarMode;
   /** Enlace a la portada del libro, ya resuelto por la navegación. */
   book?: { name: string; href: string };
 }
 
-const { parentEntry, toggleId, book } = Astro.props;
+const { parentEntry, toggleId, mode, book } = Astro.props;
 
 ---
 
@@ -50,7 +52,7 @@ const { parentEntry, toggleId, book } = Astro.props;
       </a>
     )
   }
-  <SidebarModeToggle toggleId={toggleId} />
+  <SidebarModeToggle toggleId={toggleId} mode={mode} />
 </div>
 
 <style>
