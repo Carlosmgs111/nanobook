@@ -39,6 +39,13 @@ describe("cascade layers", () => {
     expect(firstRule(read("src/rendering/browser/styles/markdown.css"))).toMatch(/^@layer nb-content\s*\{/);
   });
 
+  it("the typography plugin only reaches the rendered Markdown (.md-body), never the page's .prose", () => {
+    expect(read(GLOBAL)).toMatch(/@plugin "@tailwindcss\/typography"\s*\{\s*className:\s*md-body;\s*\}/);
+    // Tailwind solo emite `.md-body` si la clase aparece en el código: cada contenedor de Markdown la lleva.
+    expect(read("src/rendering/browser/ui/RenderedDocument.astro")).toContain('class="md-body"');
+    expect(read("src/documents/browser/ui/pages/PreviewPage.astro")).toContain('class="md-body"');
+  });
+
   it("both layouts fix the layer order inline, right after the charset and before any other sheet", () => {
     // Si la hoja de un componente llegara antes que global.css, su capa quedaría la última en prioridad.
     for (const layout of ["src/layouts/Layout.astro", "src/layouts/LandingLayout.astro"]) {

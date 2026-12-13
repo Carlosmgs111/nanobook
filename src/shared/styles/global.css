@@ -1,6 +1,9 @@
 @import "../../theme/browser/ui/styles/layers.css";
 @import "tailwindcss";
-@plugin "@tailwindcss/typography";
+/* El plugin solo estiliza el Markdown renderizado (`.md-body`); `.prose` es la tipografía de la página y no la toca. */
+@plugin "@tailwindcss/typography" {
+  className: md-body;
+}
 
 @import "../../theme/browser/ui/styles/contract.css" layer(nb-theme);
 @import "./base.css" layer(nb-theme);

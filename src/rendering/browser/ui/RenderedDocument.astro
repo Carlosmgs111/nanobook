@@ -27,7 +27,7 @@ const pieces = pieceResolver.resolve(html, (name) =>
 const hasBlocks = pieces.some((piece) => piece.kind === "island");
 ---
 
-<div {...attributes} data-has-blocks={hasBlocks ? "true" : undefined}>
+<div class="md-body" {...attributes} data-has-blocks={hasBlocks ? "true" : undefined}>
   {
     pieces.map((piece) =>
       piece.kind === "island" ? (
