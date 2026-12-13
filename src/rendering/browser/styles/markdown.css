@@ -6,6 +6,11 @@
  * Cada rol parte de tokens del núcleo `--theme-*`; un tema o nanobook puede redefinirlo desde `nb-overrides`.
  */
 @layer nb-content {
+  /* El plugin de tipografía limita su contenedor a 65ch; el ancho lo decide el layout (`ContentWidthToggle`). */
+  .md-body {
+    max-width: none;
+  }
+
   :root {
     --nb-rendering-inline-code-bg: var(--theme-surface-raised);
     --nb-rendering-inline-code-fg: var(--theme-content-primary);
