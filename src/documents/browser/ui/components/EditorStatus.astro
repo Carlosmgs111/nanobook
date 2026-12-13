@@ -17,17 +17,19 @@ const { message, variant } = Astro.props;
 </span>
 
 <style>
-  .status {
-    min-height: 1.25rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
+  @layer nb-components {
+    .status {
+      min-height: 1.25rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
 
-  .status-success {
-    color: var(--theme-status-success);
-  }
+    .status-success {
+      color: var(--theme-status-success);
+    }
 
-  .status-error {
-    color: var(--theme-status-error);
+    .status-error {
+      color: var(--theme-status-error);
+    }
   }
 </style>

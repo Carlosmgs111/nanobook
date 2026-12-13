@@ -28,17 +28,19 @@ const { contentWidth } = Astro.props;
 </button>
 
 <style>
-  #content-width-toggle[data-content-mode="full"] {
-    border-color: var(--theme-accent);
-    background: var(--theme-navigation-index-card-hover);
-    color: var(--theme-accent);
-  }
+  @layer nb-components {
+    #content-width-toggle[data-content-mode="full"] {
+      border-color: var(--theme-accent);
+      background: var(--theme-navigation-index-card-hover);
+      color: var(--theme-accent);
+    }
 
-  #content-width-toggle[data-content-mode="full"]
-    .content-width-icon-constrained,
-  #content-width-toggle[data-content-mode="constrained"]
-    .content-width-icon-full {
-    display: none;
+    #content-width-toggle[data-content-mode="full"]
+      .content-width-icon-constrained,
+    #content-width-toggle[data-content-mode="constrained"]
+      .content-width-icon-full {
+      display: none;
+    }
   }
 </style>
 

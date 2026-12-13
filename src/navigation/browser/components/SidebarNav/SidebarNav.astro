@@ -45,91 +45,94 @@ const mode = normalizeSidebarMode(Astro.cookies.get(SIDEBAR_MODE_COOKIE)?.value)
 )}
 
 <style>
-  /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
   @reference "../../../../shared/styles/global.css";
 
-  .sidebar-root {
-    position: relative;
-    border-right-width: 1px;
-    border-color: var(--theme-navigation-sidebar-border);
-    background-color: var(--theme-navigation-sidebar-bg);
-    border-radius: var(--theme-panel-radius);
-    box-shadow: var(--theme-decoration-shadow);
-    padding: 1.5rem;
-    transition-property: width, padding;
-    transition-duration: 200ms;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    overflow: hidden;
-    height: 100%;
-  }
+  @layer nb-components {
+    /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
 
-  .sidebar-root::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: inherit;
-    background-image: var(--theme-decoration-corner-image);
-    pointer-events: none;
-  }
-
-  .sidebar-root > * {
-    position: relative;
-    z-index: 2;
-  }
-
-  .sidebar-scroll {
-    overflow-y: auto;
-    flex: 1 1 0%;
-    min-height: 0;
-  }
-
-  @media (width < theme(--breakpoint-md)) {
-    .sidebar-scroll {
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-    .sidebar-scroll::-webkit-scrollbar {
-      display: none;
-    }
-  }
-
-  @media (width >= theme(--breakpoint-md)) {
     .sidebar-root {
-      position: sticky;
-      z-index: 40;
-      top: 8rem;
+      position: relative;
+      border-right-width: 1px;
+      border-color: var(--theme-navigation-sidebar-border);
+      background-color: var(--theme-navigation-sidebar-bg);
+      border-radius: var(--theme-panel-radius);
+      box-shadow: var(--theme-decoration-shadow);
+      padding: 1.5rem;
+      transition-property: width, padding;
+      transition-duration: 200ms;
       display: flex;
       flex-direction: column;
-      height: calc(100vh - 9rem);
-      max-height: calc(100vh - 9rem);
-      flex-shrink: 0;
-      border-width: 1px;
-      border-color: var(--theme-navigation-sidebar-border);
-      background-color: var(--theme-navigation-sidebar-bg-raised);
-      padding: 1rem;
-      width: 16rem;
+      width: 100%;
+      overflow: hidden;
+      height: 100%;
     }
 
-    .sidebar-root[data-sidebar-mode="collapsed"] {
-      width: 4rem;
-      padding-left: 0.75rem;
-      padding-right: 0.75rem;
-      overflow: unset;
+    .sidebar-root::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+      background-image: var(--theme-decoration-corner-image);
+      pointer-events: none;
     }
 
-    .sidebar-root[data-sidebar-mode="collapsed"] .sidebar-scroll {
+    .sidebar-root > * {
+      position: relative;
+      z-index: 2;
+    }
+
+    .sidebar-scroll {
       overflow-y: auto;
-      overflow-x: clip;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
+      flex: 1 1 0%;
+      min-height: 0;
     }
 
-    .sidebar-root[data-sidebar-mode="collapsed"]
+    @media (width < theme(--breakpoint-md)) {
+      .sidebar-scroll {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
       .sidebar-scroll::-webkit-scrollbar {
-      display: none;
+        display: none;
+      }
+    }
+
+    @media (width >= theme(--breakpoint-md)) {
+      .sidebar-root {
+        position: sticky;
+        z-index: 40;
+        top: 8rem;
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 9rem);
+        max-height: calc(100vh - 9rem);
+        flex-shrink: 0;
+        border-width: 1px;
+        border-color: var(--theme-navigation-sidebar-border);
+        background-color: var(--theme-navigation-sidebar-bg-raised);
+        padding: 1rem;
+        width: 16rem;
+      }
+
+      .sidebar-root[data-sidebar-mode="collapsed"] {
+        width: 4rem;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        overflow: unset;
+      }
+
+      .sidebar-root[data-sidebar-mode="collapsed"] .sidebar-scroll {
+        overflow-y: auto;
+        overflow-x: clip;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+
+      .sidebar-root[data-sidebar-mode="collapsed"]
+        .sidebar-scroll::-webkit-scrollbar {
+        display: none;
+      }
     }
   }
 </style>

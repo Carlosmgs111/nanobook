@@ -89,14 +89,16 @@ const {
 {pageScripts.map((Script) => <Script />)}
 
 <style>
-  :root {
-    --content-width-min: 1280px;
-  }
-  .content-wrapper {
-    max-width: 72rem;
-    gap: var(--theme-content-gap);
-  }
-  .content-wrapper[data-content-mode="full"] {
-    max-width: none;
+  @layer nb-components {
+    :root {
+      --content-width-min: 1280px;
+    }
+    .content-wrapper {
+      max-width: 72rem;
+      gap: var(--theme-content-gap);
+    }
+    .content-wrapper[data-content-mode="full"] {
+      max-width: none;
+    }
   }
 </style>

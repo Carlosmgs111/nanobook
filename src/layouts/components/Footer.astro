@@ -25,5 +25,7 @@ const { regions } = Astro.props;
 </footer>
 
 <style>
-  :global(.footer-region:not(:has(> :not(script, style)))) { display: none; }
+  @layer nb-components {
+    :global(.footer-region:not(:has(> :not(script, style)))) { display: none; }
+  }
 </style>
