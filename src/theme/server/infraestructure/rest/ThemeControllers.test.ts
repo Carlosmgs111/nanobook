@@ -46,10 +46,11 @@ describe("theme controllers", () => {
     }), "owner-1"));
 
     expect(response.status).toBe(201);
+    // `corners` es un campo retirado: se acepta al leer y no se devuelve.
     expect(await response.json()).toMatchObject({
       tokens: {
         shape: { cover: "book" },
-        decoration: { corners: "line", shadow: "offset", pattern: "stripes", patternScale: "fine", patternContrast: "balanced" },
+        decoration: { shadow: "offset", pattern: "stripes", patternScale: "fine", patternContrast: "balanced" },
       },
     });
   });

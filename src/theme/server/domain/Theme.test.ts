@@ -68,7 +68,6 @@ describe("Theme", () => {
     { light: { accent: "red;display:none" } },
     { typography: { family: "url(https://example.com/font)" } },
     { shape: { cover: "untrusted-css" } },
-    { decoration: { corners: "star" } },
     { decoration: { shadow: "blur(100px)" } },
     { unknown: "value" },
   ])("rejects unsafe or unknown tokens", (tokens) => {
@@ -85,5 +84,14 @@ describe("Theme", () => {
     const result = Theme.create(validTheme(overrides));
     expect(result.isSuccess).toBe(false);
     expect(result.getError().message).toContain(message);
+  });
+
+  it("reads themes saved with retired fields, ignoring them", () => {
+    const result = Theme.create(validTheme({
+      tokens: { layout: { readingMeasure: "narrow" }, decoration: { corners: "star", shadow: "soft" } } as never,
+    }));
+
+    expect(result.isSuccess).toBe(true);
+    expect(result.getValue().getTokens()).toEqual({ decoration: { shadow: "soft" } });
   });
 });

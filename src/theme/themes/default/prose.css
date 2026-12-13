@@ -15,16 +15,8 @@
   color: var(--theme-content-primary);
 }
 
-.prose :where(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote) {
-  max-width: var(--theme-reading-measure);
-}
-
-.prose #document-body {
-  --theme-reading-measure: 100%;
-}
-
 .prose p + p {
-  margin-block-start: var(--theme-paragraph-gap);
+  margin-block-start: 1.25rem;
 }
 
 .prose > :where(h2, h3):not(:first-child) {
@@ -124,7 +116,7 @@
   position: relative;
   width: calc(100% + (var(--content-pad) * 2));
   margin: 2.5rem calc(var(--content-pad) * -1);
-  height: var(--grid-step);
+  height: 32px;
   border: none;
   border-top: 1px solid var(--theme-border);
   border-bottom: 1px solid var(--theme-border);
@@ -144,17 +136,6 @@
     );
   background-size: auto, var(--theme-decoration-pattern-step) var(--theme-decoration-pattern-step), auto;
   overflow: visible;
-}
-
-/* Theme-selected corner treatment on horizontal rules */
-.prose hr::before,
-.hatch-divider::before {
-  content: "";
-  position: absolute;
-  inset: -7px;
-  pointer-events: none;
-  z-index: 2;
-  background: var(--theme-decoration-corner-image);
 }
 
 .prose hr::after,
@@ -191,40 +172,22 @@
   background-color: color-mix(in srgb, var(--theme-surface-bg) 90%, var(--theme-text));
 }
 
-/* Theme-selected corner accents on non-nested lists only */
-.prose :is(ul, ol):not([class]):not(.prose :is(ul, ol) :is(ul, ol)) {
-  position: relative;
-}
-
-.prose :is(ul, ol):not([class]):not(.prose :is(ul, ol) :is(ul, ol))::after {
-  content: "";
-  position: absolute;
-  inset: -7px;
-  pointer-events: none;
-  z-index: 2;
-  background: var(--theme-decoration-corner-image);
-}
-
 .prose ul:not([class]) li::marker {
   color: var(--theme-action-primary);
   font-size: 1.1em;
-  text-shadow: 0 0 8px var(--glow-color);
 }
 
 .prose ol:not([class]) li::marker {
   color: var(--theme-action-primary);
   font-weight: 600;
   font-family: var(--theme-font-code);
-  text-shadow: 0 0 8px var(--glow-color);
 }
 
 .prose :is(ul, ol) :is(ul, ol) li::marker {
   color: var(--theme-action-primary);
   opacity: 0.8;
-  text-shadow: 0 0 6px var(--glow-color);
 }
 
 .prose :is(ul, ol) :is(ul, ol) :is(ul, ol) li::marker {
   opacity: 0.65;
-  text-shadow: 0 0 4px var(--glow-color);
 }

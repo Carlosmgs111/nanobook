@@ -21,7 +21,7 @@ const defined = new Set([...contract.matchAll(/(--theme-[a-z0-9-]+)\s*:/g)].map(
 describe("token contract, walking every source file", () => {
   it("walks the project (not an empty list)", () => {
     expect(sources([".css", ".astro", ".ts"]).length).toBeGreaterThan(100);
-    expect(defined.size).toBeGreaterThan(50);
+    expect(defined.size).toBeGreaterThan(35);
   });
 
   it("every var(--theme-*) names a token the contract defines", () => {

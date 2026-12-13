@@ -3,31 +3,6 @@
  * La estructura y el comportamiento (desbordes, fences `graph`, marcador de tareas) son de `rendering`; aquí solo
  * va el aspecto. Cada valor parte de tokens del núcleo `--theme-*`. Se carga desde `global.css` en la capa `nb-content`.
  */
-/* Marcas de esquina de los elementos anidados del Markdown */
-.callout,
-.prose blockquote,
-.prose details,
-.prose table {
-  position: relative;
-  --corner-color: var(--theme-decoration-mark-color);
-}
-
-.callout::after,
-.prose blockquote::after,
-.prose details::after,
-.prose table::after {
-  content: "";
-  position: absolute;
-  inset: -7px;
-  pointer-events: none;
-  z-index: 2;
-  background: var(--theme-decoration-corner-image);
-}
-
-.prose blockquote blockquote::after {
-  content: none;
-}
-
 /* ─────────────────────────────────────────────
    Code
    ───────────────────────────────────────────── */
@@ -53,7 +28,7 @@
   border: 1px solid var(--theme-border);
   border-radius: var(--theme-panel-radius);
   background-color: color-mix(in srgb, var(--theme-text) 88%, var(--theme-page-bg) 12%);
-  background-image: var(--theme-content-pattern-image);
+  background-image: var(--theme-decoration-pattern-image);
   background-size: var(--theme-decoration-pattern-step) var(--theme-decoration-pattern-step);
 }
 
@@ -74,7 +49,6 @@
   border: 1.5px solid var(--theme-action-primary);
   border-radius: var(--theme-control-radius);
   background: transparent;
-  box-shadow: 0 0 8px var(--glow-color);
   vertical-align: middle;
   margin-right: 0.35rem;
   margin-top: -0.15em;
@@ -85,7 +59,6 @@
 .prose input[type="checkbox"]:checked {
   background: var(--theme-action-primary);
   border-color: var(--theme-action-primary);
-  box-shadow: 0 0 10px var(--glow-color);
 }
 
 .prose input[type="checkbox"]:checked::after {
@@ -112,12 +85,12 @@
 }
 
 .prose blockquote blockquote {
-  background-color: var(--layer-3);
-  border-left-color: var(--border-strong);
+  background-color: color-mix(in srgb, var(--theme-text) 9%, transparent);
+  border-left-color: var(--theme-border-strong);
 }
 
 .prose blockquote blockquote blockquote {
-  background-color: var(--layer-4);
+  background-color: color-mix(in srgb, var(--theme-text) 12%, transparent);
 }
 
 /* ─────────────────────────────────────────────
@@ -134,7 +107,7 @@
 }
 
 .prose tbody tr:nth-child(even) {
-  background-color: var(--theme-table-banding);
+  background-color: color-mix(in srgb, var(--theme-text) 3%, transparent);
 }
 
 .prose th,
@@ -144,10 +117,9 @@
 }
 
 .prose th {
-  color: var(--theme-table-header-fg);
-  text-shadow: 0 0 12px var(--glow-color);
-  background-color: var(--theme-table-header-bg);
-  background-image: var(--theme-content-pattern-image);
+  color: var(--theme-action-primary);
+  background-color: color-mix(in srgb, var(--theme-text) 6%, transparent);
+  background-image: var(--theme-decoration-pattern-image);
   background-size: var(--theme-decoration-pattern-step) var(--theme-decoration-pattern-step);
 }
 
@@ -158,7 +130,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid var(--theme-border-soft);
   border-radius: var(--theme-panel-radius);
-  background-color: var(--layer-1);
+  background-color: color-mix(in srgb, var(--theme-text) 3%, transparent);
   box-shadow: var(--theme-decoration-shadow);
 }
 
@@ -172,7 +144,7 @@
   padding: 0.75rem 1rem;
   margin-top: 0.5rem;
   border-radius: var(--theme-panel-radius);
-  background-color: var(--layer-2);
+  background-color: color-mix(in srgb, var(--theme-text) 6%, transparent);
 }
 
 /* ─────────────────────────────────────────────
@@ -182,7 +154,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid var(--theme-border-soft);
   border-radius: var(--theme-panel-radius);
-  background-color: var(--layer-1);
+  background-color: color-mix(in srgb, var(--theme-text) 3%, transparent);
   box-shadow: var(--theme-decoration-shadow);
 }
 
@@ -213,7 +185,7 @@
   padding: 0.75rem 1rem;
   margin-top: 0.5rem;
   border-radius: var(--theme-panel-radius);
-  background-color: var(--layer-2);
+  background-color: color-mix(in srgb, var(--theme-text) 6%, transparent);
 }
 
 /* ─────────────────────────────────────────────
@@ -224,7 +196,7 @@
   margin: 1.5rem 0;
   padding: 0.75rem 1rem;
   border-left: 2px solid var(--callout-border, var(--theme-border-strong));
-  background-color: var(--callout-bg, var(--layer-1));
+  background-color: var(--callout-bg, color-mix(in srgb, var(--theme-text) 3%, transparent));
   border-radius: var(--theme-panel-radius);
   box-shadow: var(--theme-decoration-shadow);
 }
@@ -257,21 +229,18 @@
   --callout-accent: var(--theme-status-warning);
   --callout-border: color-mix(in srgb, var(--theme-status-warning) 50%, transparent);
   --callout-bg: color-mix(in srgb, var(--theme-status-warning) 8%, transparent);
-  --corner-color: color-mix(in srgb, var(--theme-status-warning) 22%, transparent);
 }
 
 .callout-tip {
   --callout-accent: var(--theme-status-success);
   --callout-border: color-mix(in srgb, var(--theme-status-success) 50%, transparent);
   --callout-bg: color-mix(in srgb, var(--theme-status-success) 8%, transparent);
-  --corner-color: color-mix(in srgb, var(--theme-status-success) 22%, transparent);
 }
 
 .callout-info {
   --callout-accent: var(--theme-status-info);
   --callout-border: color-mix(in srgb, var(--theme-status-info) 50%, transparent);
   --callout-bg: color-mix(in srgb, var(--theme-status-info) 8%, transparent);
-  --corner-color: color-mix(in srgb, var(--theme-status-info) 22%, transparent);
 }
 
 /* En oscuro el bloque de código usa la superficie activa en lugar de invertir fondo y texto. */

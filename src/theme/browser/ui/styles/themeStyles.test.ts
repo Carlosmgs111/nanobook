@@ -84,7 +84,6 @@ describe("official theme styles", () => {
         "content-gap",
         "cover-radius",
         "cover-spine-width",
-        "decoration-corner-image",
         "decoration-pattern-image",
         "decoration-pattern-step",
         "decoration-pattern-contrast",
@@ -174,15 +173,12 @@ describe("official theme styles", () => {
     for (const variable of [
       "--theme-cover-radius",
       "--theme-cover-spine-width",
-      "--theme-decoration-corner-image",
       "--theme-decoration-pattern-image",
       "--theme-decoration-pattern-step",
-      "--theme-decoration-mark-color",
       "--theme-decoration-shadow",
     ]) {
       expect(contract).toContain(variable);
     }
-    expect(utilities).toContain("var(--theme-decoration-corner-image)");
     expect(hatch).toContain("var(--theme-decoration-pattern-image)");
     expect(cards).toContain("var(--theme-decoration-pattern-image)");
     expect(cards).toContain(".index-card[data-cover] .index-card-media");
@@ -190,11 +186,8 @@ describe("official theme styles", () => {
     expect(cards).toContain("var(--theme-cover-radius)");
     expect(cards).toContain("var(--theme-cover-spine-width)");
     expect(cards).toContain("var(--theme-decoration-shadow)");
-    expect(prose).toContain("var(--theme-decoration-corner-image)");
     expect(prose).toContain("var(--theme-decoration-pattern-image)");
-    expect(shell).toContain("glass-panel corner-plus");
     expect(sidebar).not.toContain("background-image: var(--theme-decoration-pattern-image)");
-    expect(sidebar).toContain("var(--theme-decoration-corner-image)");
     expect(sidebar).toContain("box-shadow: var(--theme-decoration-shadow)");
     expect(sidebar).toContain("border-radius: var(--theme-panel-radius)");
     for (const [file, source] of [["header", header], ["toc", toc], ["auth", auth], ["toast", toast], ["verify email", verifyEmail]] as const) {
@@ -355,21 +348,14 @@ describe("official theme styles", () => {
     const prose = read("src/theme/themes/default/prose.css");
     expect(markdown).not.toMatch(/data-theme=/);
     expect(prose).not.toMatch(/data-theme=/);
-    for (const token of ["content-pattern-image", "table-banding", "table-header-fg", "table-header-bg"]) {
-      expect(read("src/theme/browser/ui/styles/contract.css")).toContain(`--theme-${token}: var(--theme-light-${token},`);
-      expect(read("src/theme/browser/ui/styles/contract.css")).toContain(`--theme-${token}: var(--theme-dark-${token},`);
+    for (const retired of ["content-pattern-image", "table-banding", "table-header-fg", "table-header-bg", "decoration-corner-image", "decoration-glow", "reading-measure", "paragraph-gap", "decoration-pattern-color"]) {
+      expect(read("src/theme/browser/ui/styles/contract.css")).not.toContain(`--theme-${retired}:`);
     }
-    expect(markdown).toContain("var(--theme-content-pattern-image)");
-    expect(markdown).toContain("var(--theme-table-banding)");
+    expect(markdown).not.toMatch(/--layer-\d|--glow-color|--border-(?:soft|medium|strong)\b|corner-image/);
   });
 
   it("the default theme is the only catalog entry and any other id resolves to it", () => {
     const catalog = new OfficialThemeCatalog();
     for (const id of ["default", "classic", "nanobook", "missing"]) expect(catalog.get(id).id).toBe("default");
-    for (const mode of [catalog.get("default").light, catalog.get("default").dark]) {
-      expect(mode["content-pattern-image"]).toBe("var(--theme-decoration-pattern-image)");
-      expect(mode["table-banding"]).toBe("var(--layer-1)");
-      expect(mode["table-header-fg"]).toBe("var(--theme-action-primary)");
-    }
   });
 });

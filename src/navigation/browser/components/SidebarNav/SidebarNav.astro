@@ -68,16 +68,6 @@ const mode = normalizeSidebarMode(Astro.cookies.get(SIDEBAR_MODE_COOKIE)?.value)
       height: 100%;
     }
 
-    .sidebar-root::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      border-radius: inherit;
-      background-image: var(--theme-decoration-corner-image);
-      pointer-events: none;
-    }
-
     .sidebar-root > * {
       position: relative;
       z-index: 2;

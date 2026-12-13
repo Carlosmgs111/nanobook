@@ -212,7 +212,7 @@ const loginHref = "/login";
       font-size: 14px;
     }
     .nav-account {
-      border: 1px solid var(--border-medium);
+      border: 1px solid var(--theme-border-medium);
       padding: 11px 18px;
       border-radius: var(--theme-control-radius);
     }
@@ -279,8 +279,8 @@ const loginHref = "/login";
     .book-back {
       position: absolute;
       inset: 12px -15px -10px 13px;
-      background: var(--layer-3);
-      border: 1px solid var(--border-medium);
+      background: color-mix(in srgb, var(--theme-text) 9%, transparent);
+      border: 1px solid var(--theme-border-medium);
       border-radius: var(--theme-cover-radius);
       transform: rotate(7deg);
     }
@@ -290,7 +290,7 @@ const loginHref = "/login";
       display: flex;
       flex-direction: column;
       padding: 32px 30px 28px 38px;
-      border: 1px solid var(--border-medium);
+      border: 1px solid var(--theme-border-medium);
       border-radius: var(--theme-cover-radius);
       background: var(--theme-surface-bg);
       box-shadow: var(--theme-decoration-shadow);
@@ -300,7 +300,7 @@ const loginHref = "/login";
       content: "";
       position: absolute;
       inset: 0 auto 0 var(--theme-cover-spine-width);
-      border-right: 1px solid var(--border-medium);
+      border-right: 1px solid var(--theme-border-medium);
     }
     .book-brand {
       font-size: 13px;
@@ -322,7 +322,7 @@ const loginHref = "/login";
       display: block;
       width: 1px;
       height: 100%;
-      background: var(--border-strong);
+      background: var(--theme-border-strong);
       transform: rotate(30deg);
     }
     .book-foot {
@@ -333,7 +333,7 @@ const loginHref = "/login";
     }
     .catalog {
       border-top: 1px solid var(--theme-border);
-      background: var(--layer-1);
+      background: color-mix(in srgb, var(--theme-text) 3%, transparent);
       padding-block: 62px 80px;
       scroll-margin-top: 24px;
     }
@@ -380,7 +380,7 @@ const loginHref = "/login";
       flex-direction: column;
       position: relative;
       padding: 26px 28px 30px 38px;
-      border: 1px solid var(--border-medium);
+      border: 1px solid var(--theme-border-medium);
       background: var(--theme-page-bg);
       border-radius: var(--theme-cover-radius);
     }

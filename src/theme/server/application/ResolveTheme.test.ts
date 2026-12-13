@@ -84,7 +84,7 @@ describe("ResolveTheme", () => {
     const resolved = await new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository([legacy]))
       .execute({ kind: "custom", id: "legacy-hatch" });
 
-    expect(resolved.lightVariables["--theme-light-decoration-pattern-image"]).toContain("var(--theme-decoration-pattern-color)");
+    expect(resolved.lightVariables["--theme-light-decoration-pattern-image"]).toContain("color-mix(in srgb, var(--theme-text) var(--theme-decoration-pattern-contrast), transparent)");
   });
 
   it("resolves global pattern primitives for all potential consumers", async () => {
@@ -95,7 +95,7 @@ describe("ResolveTheme", () => {
     const result = await new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository([custom]))
       .execute({ kind: "custom", id: "global-pattern" });
 
-    expect(result.lightVariables["--theme-light-decoration-pattern-image"]).toContain("var(--theme-decoration-pattern-color)");
+    expect(result.lightVariables["--theme-light-decoration-pattern-image"]).toContain("color-mix(in srgb, var(--theme-text) var(--theme-decoration-pattern-contrast), transparent)");
     expect(result.darkVariables["--theme-dark-decoration-pattern-step"]).toBe("12px");
     expect(result.lightVariables["--theme-light-decoration-pattern-contrast"]).toBe("14%");
   });

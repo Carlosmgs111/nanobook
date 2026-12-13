@@ -21,14 +21,6 @@
   border-radius: inherit;
 }
 
-.glow {
-  box-shadow: 0 0 60px 0 var(--theme-decoration-glow);
-}
-
-.glow-text {
-  text-shadow: 0 0 40px var(--theme-decoration-glow);
-}
-
 .tech-label {
   font-family: var(--theme-font-code);
   font-size: 0.7rem;
@@ -46,54 +38,4 @@
     var(--theme-border) 80%,
     transparent 100%
   );
-}
-
-/* ─────────────────────────────────────────────
-   Corner accents
-   ───────────────────────────────────────────── */
-
-/* Large plus-shaped corner marks for main containers */
-.corner-plus {
-  position: relative;
-}
-
-.corner-plus::after {
-  content: "";
-  position: absolute;
-  inset: -7px;
-  pointer-events: none;
-  z-index: 2;
-  background: var(--theme-decoration-corner-image);
-}
-
-/* Small plus-shaped corner marks for nested/inner elements */
-.corner-plus-sm,
-.hatch-section {
-  position: relative;
-  --corner-color: var(--theme-decoration-mark-color);
-}
-
-.corner-plus-sm::after,
-.hatch-section::after {
-  content: "";
-  position: absolute;
-  inset: -7px;
-  pointer-events: none;
-  z-index: 2;
-  background: var(--theme-decoration-corner-image);
-}
-
-/* L-shaped corner marks for folder cards */
-.corner-L-sm {
-  position: relative;
-  --corner-color: var(--theme-decoration-mark-color);
-}
-
-.corner-L-sm::after {
-  content: "";
-  position: absolute;
-  inset: -7px;
-  pointer-events: none;
-  z-index: 2;
-  background: var(--theme-decoration-corner-image);
 }

@@ -1,5 +1,4 @@
 import {
-  cornerImage,
   densityValues,
   patternValues,
   shadowValue,
@@ -11,18 +10,6 @@ export type OfficialThemeId = "default";
 export const DEFAULT_THEME_ID: OfficialThemeId = "default";
 
 type ThemeValues = Readonly<Record<string, string>>;
-
-/**
- * Presentación del contenido (bloques de código y tablas) de los temas con textura: patrón en el `pre` y en la
- * cabecera de las tablas, franjas en las filas pares y cabecera con el color de acción. `classic` y `nanobook`
- * las dejan planas y quienes parten de ellos deben volver a pedir la textura.
- */
-const texturedContent: ThemeValues = {
-  "content-pattern-image": "var(--theme-decoration-pattern-image)",
-  "table-banding": "var(--layer-1)",
-  "table-header-fg": "var(--theme-action-primary)",
-  "table-header-bg": "var(--layer-2)",
-};
 
 export interface OfficialThemeDefinition {
   id: OfficialThemeId;
@@ -57,12 +44,7 @@ const base: OfficialThemeDefinition = {
     "decoration-pattern-contrast": patternValues("grid", "fine", "subtle").contrast,
     "cover-radius": "0px",
     "cover-spine-width": "0px",
-    "decoration-corner-image": "none",
     "decoration-shadow": "none",
-    "content-pattern-image": "none",
-    "table-banding": "transparent",
-    "table-header-fg": "var(--theme-content-muted)",
-    "table-header-bg": "var(--theme-surface-raised)",
   },
   dark: {
     "page-bg": "#131517",
@@ -89,12 +71,7 @@ const base: OfficialThemeDefinition = {
     "decoration-pattern-contrast": patternValues("grid", "fine", "subtle").contrast,
     "cover-radius": "0px",
     "cover-spine-width": "0px",
-    "decoration-corner-image": "none",
     "decoration-shadow": "none",
-    "content-pattern-image": "none",
-    "table-banding": "transparent",
-    "table-header-fg": "var(--theme-content-muted)",
-    "table-header-bg": "var(--theme-surface-raised)",
   },
 };
 
@@ -102,7 +79,6 @@ const defaultTheme: OfficialThemeDefinition = {
   id: "default",
   light: {
     ...base.light,
-    ...texturedContent,
     "page-bg": "#f1f1ee",
     "surface-bg": "#fdfdfb",
     text: "#1b1b1a",
@@ -121,7 +97,6 @@ const defaultTheme: OfficialThemeDefinition = {
   },
   dark: {
     ...base.dark,
-    ...texturedContent,
     "page-bg": "#171716",
     "surface-bg": "#222220",
     text: "#f0f0ec",
@@ -158,8 +133,6 @@ export class OfficialThemeCatalog {
         `color-mix(in srgb, var(--theme-${mode}-surface-bg) 92%, var(--theme-${mode}-text) 8%)`,
       "body-line-height": "1.75",
       "heading-scale": "1",
-      "paragraph-gap": "1.25rem",
-      "reading-measure": "100%",
       "space-inline": densityValues(defaultDensity).inline,
       "space-block": densityValues(defaultDensity).block,
       "space-section": densityValues(defaultDensity).section,

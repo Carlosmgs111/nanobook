@@ -46,7 +46,6 @@ export type ThemeTokens = {
   };
   layout?: {
     density?: "compact" | "comfortable" | "relaxed";
-    readingMeasure?: "narrow" | "standard" | "wide" | "full";
   };
   decoration?: {
     pattern?: "none" | "grid" | "texture" | "stripes" | "hatch";
@@ -54,7 +53,6 @@ export type ThemeTokens = {
     patternContrast?: "subtle" | "balanced" | "strong";
     /** @deprecated Read only for themes persisted before global pattern primitives. */
     pagePattern?: "none" | "grid" | "texture" | "stripes" | "hatch";
-    corners?: "none" | "cross" | "line";
     shadow?: "flat" | "offset" | "soft";
   };
 };
@@ -71,6 +69,8 @@ export function validateThemeTokens(
   ) {
     return new InvalidThemeError("tokens contiene campos no permitidos");
   }
+
+  value = withoutRetiredFields(value);
 
   for (const mode of ["light", "dark"] as const) {
     const colors = value[mode];
@@ -104,14 +104,12 @@ export function validateThemeTokens(
     },
     layout: {
       density: ["compact", "comfortable", "relaxed"],
-      readingMeasure: ["narrow", "standard", "wide", "full"],
     },
     decoration: {
       pattern: ["none", "grid", "texture", "stripes", "hatch"],
       patternScale: ["fine", "regular", "coarse"],
       patternContrast: ["subtle", "balanced", "strong"],
       pagePattern: ["none", "grid", "texture", "stripes", "hatch"],
-      corners: ["none", "cross", "line"],
       shadow: ["flat", "offset", "soft"],
     },
   } as const;
@@ -141,6 +139,28 @@ export function validateThemeTokens(
     delete tokens.decoration.pagePattern;
   }
   return tokens;
+}
+
+/**
+ * Lectura tolerante: los campos retirados del contrato (`layout.readingMeasure` y `decoration.corners`) se ignoran
+ * en lugar de invalidar un tema guardado antes de su retirada. Un grupo que queda vacío también se descarta.
+ */
+const RETIRED_FIELDS: Record<string, readonly string[]> = {
+  layout: ["readingMeasure"],
+  decoration: ["corners"],
+};
+
+function withoutRetiredFields(value: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...value };
+  for (const [group, retired] of Object.entries(RETIRED_FIELDS)) {
+    const entry = result[group];
+    if (!isRecord(entry)) continue;
+    const kept = Object.fromEntries(Object.entries(entry).filter(([key]) => !retired.includes(key)));
+    if (Object.keys(kept).length === Object.keys(entry).length) continue;
+    if (Object.keys(kept).length === 0) delete result[group];
+    else result[group] = kept;
+  }
+  return result;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

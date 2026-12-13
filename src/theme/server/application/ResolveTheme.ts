@@ -3,7 +3,7 @@ import {
   OfficialThemeCatalog,
   type OfficialThemeId,
 } from "../../shared/OfficialThemeCatalog";
-import { cornerImage, coverValues, patternImage, patternStep, patternContrast, shadowValue, rhythmValues, readingMeasureValue, densityValues } from "../../shared/ThemePresets";
+import { coverValues, patternImage, patternStep, patternContrast, shadowValue, rhythmValues, densityValues } from "../../shared/ThemePresets";
 import type { ThemeTokens } from "../domain/ThemeTokens";
 import type { ThemeRepository } from "../domain/ports/ThemeRepository";
 import type { ThemeReference } from "../../../shared/theme/ThemeReference";
@@ -96,7 +96,6 @@ function overlayTokens(
       const rhythm = rhythmValues(tokens.typography.rhythm);
       target["body-line-height"] = rhythm.lineHeight;
       target["heading-scale"] = rhythm.headingScale;
-      target["paragraph-gap"] = rhythm.paragraphGap;
     }
   }
 
@@ -121,7 +120,6 @@ function overlayTokens(
       target["space-block"] = density.block;
       target["space-section"] = density.section;
     }
-    if (tokens.layout.readingMeasure) target["reading-measure"] = readingMeasureValue(tokens.layout.readingMeasure);
   }
 
   if (tokens.decoration) {
@@ -138,11 +136,6 @@ function overlayTokens(
       const contrast = patternContrast(tokens.decoration.patternContrast);
       light["decoration-pattern-contrast"] = contrast;
       dark["decoration-pattern-contrast"] = contrast;
-    }
-    if (tokens.decoration.corners) {
-      const image = cornerImage(tokens.decoration.corners);
-      light["decoration-corner-image"] = image;
-      dark["decoration-corner-image"] = image;
     }
     if (tokens.decoration.shadow) {
       const shadow = shadowValue(tokens.decoration.shadow);
