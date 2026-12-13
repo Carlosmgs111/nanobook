@@ -110,83 +110,85 @@ const panelId = (name: string) => `nanobook-${id}-${name}`;
 <NanobookCardsController />
 
 <style>
-  [data-nanobook-card] {
-    position: relative;
-    border-radius: var(--theme-panel-radius);
-    box-shadow: var(--theme-decoration-shadow);
+  @layer nb-components {
+    [data-nanobook-card] {
+      position: relative;
+      border-radius: var(--theme-panel-radius);
+      box-shadow: var(--theme-decoration-shadow);
+    }
+    [data-nanobook-card][data-active-panel] { z-index: 30; }
+    .nanobook-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--theme-border-subtle);
+    }
+    .nanobook-actions button {
+      min-height: 2.5rem;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-control-radius);
+      background: var(--theme-surface-bg);
+      color: var(--theme-text);
+      padding: 0.45rem 0.75rem;
+      cursor: pointer;
+    }
+    .nanobook-actions button:hover,
+    .nanobook-actions button[aria-expanded="true"] {
+      border-color: var(--theme-accent);
+      background: var(--theme-navigation-index-card-hover);
+    }
+    .nanobook-actions .danger-action { color: var(--theme-status-error); }
+    [data-panel] {
+      position: absolute;
+      top: calc(100% + 0.65rem);
+      left: 0;
+      z-index: 1;
+      width: 100%;
+      max-height: min(70vh, 42rem);
+      overflow-y: auto;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-panel-radius);
+      background: var(--theme-surface-bg);
+      box-shadow: var(--theme-decoration-shadow);
+      padding: 1rem;
+    }
+    [data-panel][hidden] { display: none; }
+    .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .panel-heading button {
+      flex: 0 0 auto;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-control-radius);
+      background: var(--theme-page-bg);
+      color: var(--theme-text-muted);
+      padding: 0.3rem 0.55rem;
+      cursor: pointer;
+    }
+    .panel-heading button:hover { border-color: var(--theme-accent); color: var(--theme-accent); }
+    .theme-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+      gap: 0.6rem;
+    }
+    .theme-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      min-height: 4rem;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-control-radius);
+      background: var(--theme-page-bg);
+      padding: 0.7rem;
+      cursor: pointer;
+    }
+    .theme-option:has(input:checked),
+    .theme-option:focus-within {
+      border-color: var(--theme-accent);
+      box-shadow: 0 0 0 1px var(--theme-accent);
+    }
+    .theme-option input { margin-top: 0.2rem; accent-color: var(--theme-accent); }
+    .theme-option-copy { display: grid; gap: 0.2rem; }
+    .theme-option-name { font-weight: 600; }
+    .theme-option-kind { color: var(--theme-text-muted); font-size: 0.75rem; }
   }
-  [data-nanobook-card][data-active-panel] { z-index: 30; }
-  .nanobook-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding-top: 0.85rem;
-    border-top: 1px solid var(--theme-border-subtle);
-  }
-  .nanobook-actions button {
-    min-height: 2.5rem;
-    border: 1px solid var(--theme-border);
-    border-radius: var(--theme-control-radius);
-    background: var(--theme-surface-bg);
-    color: var(--theme-text);
-    padding: 0.45rem 0.75rem;
-    cursor: pointer;
-  }
-  .nanobook-actions button:hover,
-  .nanobook-actions button[aria-expanded="true"] {
-    border-color: var(--theme-accent);
-    background: var(--theme-navigation-index-card-hover);
-  }
-  .nanobook-actions .danger-action { color: var(--theme-status-error); }
-  [data-panel] {
-    position: absolute;
-    top: calc(100% + 0.65rem);
-    left: 0;
-    z-index: 1;
-    width: 100%;
-    max-height: min(70vh, 42rem);
-    overflow-y: auto;
-    border: 1px solid var(--theme-border);
-    border-radius: var(--theme-panel-radius);
-    background: var(--theme-surface-bg);
-    box-shadow: var(--theme-decoration-shadow);
-    padding: 1rem;
-  }
-  [data-panel][hidden] { display: none; }
-  .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
-  .panel-heading button {
-    flex: 0 0 auto;
-    border: 1px solid var(--theme-border);
-    border-radius: var(--theme-control-radius);
-    background: var(--theme-page-bg);
-    color: var(--theme-text-muted);
-    padding: 0.3rem 0.55rem;
-    cursor: pointer;
-  }
-  .panel-heading button:hover { border-color: var(--theme-accent); color: var(--theme-accent); }
-  .theme-options {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-    gap: 0.6rem;
-  }
-  .theme-option {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.65rem;
-    min-height: 4rem;
-    border: 1px solid var(--theme-border);
-    border-radius: var(--theme-control-radius);
-    background: var(--theme-page-bg);
-    padding: 0.7rem;
-    cursor: pointer;
-  }
-  .theme-option:has(input:checked),
-  .theme-option:focus-within {
-    border-color: var(--theme-accent);
-    box-shadow: 0 0 0 1px var(--theme-accent);
-  }
-  .theme-option input { margin-top: 0.2rem; accent-color: var(--theme-accent); }
-  .theme-option-copy { display: grid; gap: 0.2rem; }
-  .theme-option-name { font-weight: 600; }
-  .theme-option-kind { color: var(--theme-text-muted); font-size: 0.75rem; }
 </style>

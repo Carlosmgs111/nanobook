@@ -42,23 +42,26 @@ const mode = normalizeTocMode(Astro.cookies.get(TOC_MODE_COOKIE)?.value);
 )}
 
 <style>
-  /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
   @reference "../../../../shared/styles/global.css";
 
-  .toc-root {
-    position: relative;
-    display: block;
-    height: 100%;
-  }
+  @layer nb-components {
+    /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
 
-  @media (width >= theme(--breakpoint-md)) {
     .toc-root {
-      height: auto;
+      position: relative;
+      display: block;
+      height: 100%;
     }
 
-    .toc-root[data-toc-mode="compact"] {
-      height: inherit;
-      z-index: 40;
+    @media (width >= theme(--breakpoint-md)) {
+      .toc-root {
+        height: auto;
+      }
+
+      .toc-root[data-toc-mode="compact"] {
+        height: inherit;
+        z-index: 40;
+      }
     }
   }
 </style>

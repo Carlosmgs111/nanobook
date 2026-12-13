@@ -56,68 +56,70 @@ const {
 
 
 <style>
-  .editor-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--theme-border-subtle);
-  }
+  @layer nb-components {
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--theme-border-subtle);
+    }
 
-  .save-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--theme-border);
-    background: var(--theme-text);
-    color: var(--theme-page-bg);
-    padding: 0.5rem 1rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: opacity 0.15s ease;
-  }
+    .save-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--theme-border);
+      background: var(--theme-text);
+      color: var(--theme-page-bg);
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
 
-  .delete-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--theme-status-error);
-    background: transparent;
-    color: var(--theme-status-error);
-    padding: 0.5rem 1rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
+    .delete-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--theme-status-error);
+      background: transparent;
+      color: var(--theme-status-error);
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
-  .rename-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--theme-border);
-    background: transparent;
-    color: var(--theme-text);
-    padding: 0.5rem 1rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
+    .rename-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--theme-border);
+      background: transparent;
+      color: var(--theme-text);
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
-  .save-button:hover {
-    opacity: 0.9;
-  }
+    .save-button:hover {
+      opacity: 0.9;
+    }
 
-  .preview-link {
-    color: var(--theme-text);
-    text-decoration: none;
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--theme-text);
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
+    .preview-link {
+      color: var(--theme-text);
+      text-decoration: none;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--theme-text);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
 
-  .preview-link:hover {
-    opacity: 0.9;
+    .preview-link:hover {
+      opacity: 0.9;
+    }
   }
 </style>

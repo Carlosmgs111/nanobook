@@ -56,49 +56,52 @@ const { parentEntry, toggleId, mode, book } = Astro.props;
 </div>
 
 <style>
-  /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
   @reference "../../../../shared/styles/global.css";
 
-  .sidebar-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--theme-navigation-sidebar-border);
-    padding-bottom: 0.5rem;
-    gap: 0.5rem;
-  }
-  .sidebar-parent { order: 3; width: 100%; }
+  @layer nb-components {
+    /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
 
-  .sidebar-icon {
-    border-left: 2px solid transparent;
-    display: flex;
-    width: 2.5rem;
-    flex-shrink: 0;
-    justify-content: center;
-    padding: 0.5rem;
-    pointer-events: all;
-  }
-
-  .sidebar-text {
-    display: block;
-    width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-    padding: 0.5rem;
-    max-width: 18rem;
-    pointer-events: all;
-  }
-
-  @media (width >= theme(--breakpoint-md)) {
-    :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-header {
-      flex-direction: column-reverse;
+    .sidebar-header {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      margin-bottom: 0;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--theme-navigation-sidebar-border);
+      padding-bottom: 0.5rem;
+      gap: 0.5rem;
     }
-    :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-parent { display: none; }
-    :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-header > a:first-child { max-width: 2.5rem; overflow: hidden; }
+    .sidebar-parent { order: 3; width: 100%; }
+
+    .sidebar-icon {
+      border-left: 2px solid transparent;
+      display: flex;
+      width: 2.5rem;
+      flex-shrink: 0;
+      justify-content: center;
+      padding: 0.5rem;
+      pointer-events: all;
+    }
+
+    .sidebar-text {
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      padding: 0.5rem;
+      max-width: 18rem;
+      pointer-events: all;
+    }
+
+    @media (width >= theme(--breakpoint-md)) {
+      :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-header {
+        flex-direction: column-reverse;
+        align-items: center;
+        margin-bottom: 0;
+      }
+      :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-parent { display: none; }
+      :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-header > a:first-child { max-width: 2.5rem; overflow: hidden; }
+    }
   }
 </style>

@@ -94,8 +94,10 @@ const { nanobooks, themes, session } = Astro.props;
 </script>
 
 <style>
-  #create-nanobook {
-    border-radius: var(--theme-panel-radius);
-    box-shadow: var(--theme-decoration-shadow);
+  @layer nb-components {
+    #create-nanobook {
+      border-radius: var(--theme-panel-radius);
+      box-shadow: var(--theme-decoration-shadow);
+    }
   }
 </style>

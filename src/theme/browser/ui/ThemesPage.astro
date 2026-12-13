@@ -50,8 +50,10 @@ const { themes, selected, session } = Astro.props;
 </Layout>
 
 <style>
-  nav[aria-label="Biblioteca de temas"] a {
-    border-radius: var(--theme-control-radius);
-    box-shadow: var(--theme-decoration-shadow);
+  @layer nb-components {
+    nav[aria-label="Biblioteca de temas"] a {
+      border-radius: var(--theme-control-radius);
+      box-shadow: var(--theme-decoration-shadow);
+    }
   }
 </style>

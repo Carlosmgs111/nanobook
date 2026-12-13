@@ -30,8 +30,10 @@ import MoonSVG from "../../../../shared/icons/moon.svg";
 </script>
 
 <style>
-  .color-mode-icon-sun { display: none; }
-  .color-mode-icon-moon { display: block; }
-  :global(html[data-color-mode="dark"]) .color-mode-icon-sun { display: block; }
-  :global(html[data-color-mode="dark"]) .color-mode-icon-moon { display: none; }
+  @layer nb-components {
+    .color-mode-icon-sun { display: none; }
+    .color-mode-icon-moon { display: block; }
+    :global(html[data-color-mode="dark"]) .color-mode-icon-sun { display: block; }
+    :global(html[data-color-mode="dark"]) .color-mode-icon-moon { display: none; }
+  }
 </style>
