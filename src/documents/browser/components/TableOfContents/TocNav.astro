@@ -19,12 +19,12 @@ interface Props {
 const { headings, tocRootId, tocNavId, toggleId, mode } = Astro.props;
 ---
 
-<nav id={tocNavId} data-toc-root-id={tocRootId} class="toc-nav" aria-label="En esta página">
+<nav id={tocNavId} data-toc-root-id={tocRootId} class="toc-nav not-prose" aria-label="En esta página">
   <div class="toc-nav-header">
     <span class="tech-label block w-full">En esta página</span>
     <TocToggle toggleId={toggleId} tocRootId={tocRootId} mode={mode} />
   </div>
-  <ul class="space-y-1 border-l border-[var(--theme-border)]">
+  <ul class="space-y-1">
     {
       headings.map((heading) => (
         <li

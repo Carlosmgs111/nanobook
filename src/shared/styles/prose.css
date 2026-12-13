@@ -88,9 +88,9 @@
 }
 
 /* ─────────────────────────────────────────────
-   Links
+   Links (only the Markdown ones: a component's link or button, which carries a class, keeps its own colors)
    ───────────────────────────────────────────── */
-.prose a {
+.prose a:not([class]) {
   color: var(--theme-link);
   text-decoration: underline;
   text-decoration-color: var(--theme-border-soft);
@@ -98,7 +98,7 @@
   transition: text-decoration-color 150ms ease;
 }
 
-.prose a:hover {
+.prose a:not([class]):hover {
   text-decoration-color: var(--theme-action-hover);
 }
 
@@ -184,13 +184,13 @@
   content: none;
 }
 
-:root[data-theme="nanobook"] .prose :is(ul, ol),
+:root[data-theme="nanobook"] .prose :is(ul, ol):not([class]),
 :root[data-theme="nanobook"] .prose :is(ul, ol) :is(ul, ol),
 :root[data-theme="nanobook"] .prose :is(ul, ol) :is(ul, ol) :is(ul, ol) {
   border-left: 0;
 }
 
-:root[data-theme="nanobook"] .prose :is(ul, ol):not(.prose :is(ul, ol) :is(ul, ol))::after {
+:root[data-theme="nanobook"] .prose :is(ul, ol):not([class]):not(.prose :is(ul, ol) :is(ul, ol))::after {
   content: none;
 }
 
@@ -198,20 +198,20 @@
   border-inline: 0;
 }
 
-:root[data-theme="classic"] .prose :is(ul, ol),
+:root[data-theme="classic"] .prose :is(ul, ol):not([class]),
 :root[data-theme="classic"] .prose :is(ul, ol) :is(ul, ol),
 :root[data-theme="classic"] .prose :is(ul, ol) :is(ul, ol) :is(ul, ol) {
   border-left: 0;
 }
 
-:root[data-theme="classic"] .prose :is(ul, ol):not(.prose :is(ul, ol) :is(ul, ol))::after {
+:root[data-theme="classic"] .prose :is(ul, ol):not([class]):not(.prose :is(ul, ol) :is(ul, ol))::after {
   content: none;
 }
 
 /* ─────────────────────────────────────────────
    Nested lists
    ───────────────────────────────────────────── */
-.prose :is(ul, ol) {
+.prose :is(ul, ol):not([class]) {
   padding: 0.5rem 0 0.5rem 2.5rem;
   border-left: 1px solid var(--theme-border-soft);
   border-radius: var(--theme-panel-radius);
@@ -229,11 +229,11 @@
 }
 
 /* Theme-selected corner accents on non-nested lists only */
-.prose :is(ul, ol):not(.prose :is(ul, ol) :is(ul, ol)) {
+.prose :is(ul, ol):not([class]):not(.prose :is(ul, ol) :is(ul, ol)) {
   position: relative;
 }
 
-.prose :is(ul, ol):not(.prose :is(ul, ol) :is(ul, ol))::after {
+.prose :is(ul, ol):not([class]):not(.prose :is(ul, ol) :is(ul, ol))::after {
   content: "";
   position: absolute;
   inset: -7px;
@@ -242,13 +242,13 @@
   background: var(--theme-decoration-corner-image);
 }
 
-.prose ul li::marker {
+.prose ul:not([class]) li::marker {
   color: var(--theme-action-primary);
   font-size: 1.1em;
   text-shadow: 0 0 8px var(--glow-color);
 }
 
-.prose ol li::marker {
+.prose ol:not([class]) li::marker {
   color: var(--theme-action-primary);
   font-weight: 600;
   font-family: var(--theme-font-code);
