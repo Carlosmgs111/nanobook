@@ -1,4 +1,5 @@
 ---
+import "../../ui/styles/navigation.css";
 import { resolveNavigation } from "../../ui/resolveNavigation";
 import type { DocumentPageContext } from "../../../../documents/server";
 
@@ -27,17 +28,17 @@ const crumbs = (navigation?.service.getBreadcrumbs(slug) ?? []).map((crumb, inde
 {crumbs.length > 0 && (
 <nav class="breadcrumb" aria-label="Breadcrumb">
   <ol
-    class="flex flex-nowrap items-center gap-2 overflow-x-auto font-[family-name:var(--theme-font-code)] text-xs text-[var(--theme-navigation-breadcrumb-text)]"
+    class="flex flex-nowrap items-center gap-2 overflow-x-auto font-[family-name:var(--theme-font-code)] text-xs text-[var(--nb-navigation-breadcrumb-text)]"
   >
     {
       crumbs.map((crumb, index) => (
         <li class="flex min-w-0 max-w-[12rem] flex-shrink items-center gap-2">
           {index > 0 && (
-            <span class="flex-shrink-0 text-[var(--theme-navigation-breadcrumb-separator)]">/</span>
+            <span class="flex-shrink-0 text-[var(--nb-navigation-breadcrumb-separator)]">/</span>
           )}
           {crumb.current ? (
             <span
-              class="block truncate text-[var(--theme-navigation-breadcrumb-current)]"
+              class="block truncate text-[var(--nb-navigation-breadcrumb-current)]"
               aria-current="page"
               title={crumb.title}
             >
@@ -46,7 +47,7 @@ const crumbs = (navigation?.service.getBreadcrumbs(slug) ?? []).map((crumb, inde
           ) : (
             <a
               href={crumb.href}
-              class="block truncate transition-colors hover:text-[var(--theme-navigation-breadcrumb-hover)]"
+              class="block truncate transition-colors hover:text-[var(--nb-navigation-breadcrumb-hover)]"
               title={crumb.title}
               data-astro-prefetch="hover"
             >

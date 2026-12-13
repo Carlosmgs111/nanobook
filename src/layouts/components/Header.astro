@@ -136,7 +136,7 @@ const { loginHref, userName, signedIn, regions, contentWidth, viewControls } = A
     .menu-panel { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 70; display: flex; min-width: 11rem; flex-direction: column; gap: 0.2rem; border: 1px solid var(--theme-border); border-radius: var(--theme-panel-radius); background: var(--theme-surface-bg); padding: 0.4rem; box-shadow: var(--theme-decoration-shadow); }
     .menu-root:not([open]) > .menu-panel { display: none; }
     .menu-panel:not(.menu-panel-view) :is(a,button) { display: block; width: 100%; border: 0; border-radius: var(--theme-control-radius); background: transparent; color: var(--theme-text); padding: 0.5rem 0.6rem; text-align: left; font-size: 0.875rem; text-decoration: none; }
-    .menu-panel:not(.menu-panel-view) :is(a,button):hover { background: var(--theme-navigation-index-card-hover); color: var(--theme-accent); }
+    .menu-panel:not(.menu-panel-view) :is(a,button):hover { background: var(--theme-surface-hover); color: var(--theme-accent); }
     .menu-panel-view { display: grid; grid-template-columns: minmax(8rem, 1fr) auto; align-items: center; gap: 0.6rem; min-width: 14rem; padding: 0.75rem; font-size: 0.8rem; }
   }
 </style>

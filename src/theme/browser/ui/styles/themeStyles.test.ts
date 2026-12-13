@@ -44,10 +44,13 @@ describe("official theme styles", () => {
     const base = read("src/shared/styles/base.css");
     expect(contract).toContain("--theme-action-hover:");
     expect(contract).toContain("--theme-action-active:");
-    expect(contract).toContain("--theme-navigation-selected-bg:");
+    expect(contract).toContain("--theme-surface-hover:");
+    // Los roles de navegación son del módulo `navigation`, no del contrato del tema.
+    expect(contract).not.toContain("navigation");
+    expect(read("src/navigation/browser/ui/styles/navigation.css")).toContain("--nb-navigation-selected-bg:");
     // El fondo de los paneles laterales es del layout, no de navigation.
     expect(contract).toContain("--theme-drawer-backdrop:");
-    expect(contract).not.toContain("--theme-navigation-sidebar-backdrop");
+    expect(contract).not.toContain("sidebar-backdrop");
     expect(base).toContain("::selection");
     expect(base).toContain("--theme-focus-ring");
   });
@@ -321,7 +324,7 @@ describe("official theme styles", () => {
     expect(status).toContain("var(--theme-status-success)");
     expect(status).toContain("var(--theme-status-error)");
     expect(toolbar).toContain("var(--theme-status-error)");
-    expect(toc).toContain("var(--theme-navigation-index-card-hover)");
+    expect(toc).toContain("var(--theme-surface-hover)");
     expect(toc).not.toContain("#2c2c2ce2");
     expect(toc).not.toContain("#ffffff0d");
     expect(landing).toContain("var(--theme-font-body)");
@@ -349,11 +352,11 @@ describe("official theme styles", () => {
     expect(header).toContain("background: var(--theme-page-bg)");
     expect(header).toContain("color: var(--theme-text)");
     expect(header).toContain("border-radius: var(--theme-control-radius)");
-    expect(header).toContain("var(--theme-navigation-index-card-hover)");
+    expect(header).toContain("var(--theme-surface-hover)");
     expect(toc).toContain("background: var(--theme-surface-bg)");
     expect(toc).toContain("border-radius: var(--theme-panel-radius)");
     expect(toc).toContain("box-shadow: var(--theme-decoration-shadow)");
-    expect(toc).toContain("var(--theme-navigation-index-card-hover)");
+    expect(toc).toContain("var(--theme-surface-hover)");
     expect(actionLink).toContain("var(--theme-control-radius)");
     expect(tocToggle).toContain('.toc-toggle[data-toc-mode="compact"]');
     expect(contentWidth).toContain('#content-width-toggle[data-content-mode="full"]');

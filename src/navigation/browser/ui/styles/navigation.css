@@ -1,0 +1,19 @@
+/*
+ * Roles de color de `navigation` (id de módulo: `navigation`; sus tokens son `--nb-navigation-*`).
+ * Cada rol parte de los tokens del núcleo `--theme-*`, así que el módulo sale con la identidad del tema
+ * sin que `theme` lo conozca. Un tema o un nanobook puede redefinir cualquiera desde `nb-overrides`.
+ * Lo importan los componentes que los usan (`Breadcrumb` y los de `SidebarNav`); Vite lo deduplica.
+ */
+@layer nb-components {
+  :root {
+    --nb-navigation-breadcrumb-text: var(--theme-text-muted);
+    --nb-navigation-breadcrumb-current: var(--theme-text);
+    --nb-navigation-breadcrumb-separator: var(--theme-border);
+    --nb-navigation-breadcrumb-hover: var(--theme-accent);
+    --nb-navigation-sidebar-bg: var(--theme-page-bg);
+    --nb-navigation-sidebar-bg-raised: color-mix(in srgb, var(--theme-page-bg) 94%, var(--theme-text) 6%);
+    --nb-navigation-sidebar-border: var(--theme-border);
+    --nb-navigation-selected-bg: var(--theme-surface-raised);
+    --nb-navigation-selected-text: var(--theme-text);
+  }
+}

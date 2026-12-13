@@ -35,6 +35,27 @@ describe("token contract, walking every source file", () => {
     expect(unknown).toEqual([]);
   });
 
+  it("a module token --nb-<id>-* is declared and only used by the module that owns it", () => {
+    // Provisional: el id sale hoy del directorio del módulo; pasará al campo explícito de su registro.
+    const owners: Record<string, string> = { navigation: "src/navigation/" };
+    const declared = new Set<string>();
+    const uses: Array<[string, string]> = [];
+    for (const path of sources([".css", ".astro", ".ts"])) {
+      const source = readFileSync(path, "utf8");
+      for (const match of source.matchAll(/(--nb-[a-z0-9-]+)\s*:/g)) declared.add(match[1]);
+      for (const match of source.matchAll(/var\(\s*(--nb-[a-z0-9-]+)/g)) uses.push([path, match[1]]);
+    }
+    const problems: string[] = [];
+    for (const [path, name] of uses) {
+      const id = Object.keys(owners).find((candidate) => name.startsWith(`--nb-${candidate}-`));
+      if (!id) problems.push(`${path}: ${name} no pertenece a ningún módulo conocido`);
+      else if (!path.startsWith(owners[id])) problems.push(`${path}: ${name} es de ${id}`);
+      if (!declared.has(name)) problems.push(`${path}: ${name} no se declara en ninguna hoja`);
+    }
+    expect(uses.length).toBeGreaterThan(5);
+    expect(problems).toEqual([]);
+  });
+
   it("module styles never set a literal color; they use the theme's tokens", () => {
     const literal = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab)\(/;
     const offenders: string[] = [];
