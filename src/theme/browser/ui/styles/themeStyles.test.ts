@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OfficialThemeCatalog } from "../../../shared/OfficialThemeCatalog";
 import { InMemoryThemeRepository } from "../../../server/infraestructure/repository/InMemoryThemeRepository";
@@ -253,7 +253,17 @@ describe("official theme styles", () => {
     for (const file of ["Header.astro", "LayoutShell.astro", "ContentWidthToggle.astro"]) {
       expect(read(`src/layouts/components/${file}`), file).not.toContain("theme/browser");
     }
-    expect(read("src/layouts/LandingLayout.astro")).not.toContain("theme/browser");
+    // Lo único de `theme/browser` que importan los documentos es lo que va en el <head>: la instalación del tema y
+    // el orden de las capas. La resolución del tema va por el caso de uso `themeModule.resolvePageTheme`.
+    for (const file of ["Layout.astro", "LandingLayout.astro"]) {
+      const imports = [...read(`src/layouts/${file}`).matchAll(/from "(\.\.\/theme\/[^"]+)"/g)].map((match) => match[1]);
+      expect(imports.sort(), file).toEqual([
+        "../theme/browser/ui/LayerOrder.astro",
+        "../theme/browser/ui/ThemeHead.astro",
+        "../theme/server",
+      ]);
+    }
+    expect(existsSync("src/layouts/theme")).toBe(false);
   });
 
   it("keeps color mode deterministic and excludes the removed system mode", () => {

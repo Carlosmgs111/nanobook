@@ -3,14 +3,18 @@ import "../shared/styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import { getApp } from "../application/server/Application";
 import { loadLayoutContributions } from "./contributions/loadLayoutContributions";
-import ThemeHead from "./theme/ThemeHead.astro";
-import LayerOrder from "./theme/LayerOrder.astro";
-import { resolvePageTheme } from "./theme/resolvePageTheme";
+import ThemeHead from "../theme/browser/ui/ThemeHead.astro";
+import LayerOrder from "../theme/browser/ui/LayerOrder.astro";
+import { COLOR_MODE_COOKIE } from "../theme/server";
 
 const themeId = Astro.url.searchParams.get("theme") === "nanobook" ? "nanobook" : "monocromo";
-const pageTheme = await resolvePageTheme(Astro.cookies, undefined, themeId);
+const app = await getApp();
+const pageTheme = await app.themeModule.resolvePageTheme.execute({
+  officialId: themeId,
+  colorMode: Astro.cookies.get(COLOR_MODE_COOKIE)?.value,
+});
 const { theme, colorModePreference } = pageTheme;
-const { pageScripts } = await loadLayoutContributions((await getApp()).layoutContributions);
+const { pageScripts } = await loadLayoutContributions(app.layoutContributions);
 ---
 <!doctype html>
 <html lang="es" data-theme={theme.baseId} data-theme-key={theme.key} data-color-mode={colorModePreference}>

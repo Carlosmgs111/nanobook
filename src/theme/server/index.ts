@@ -13,18 +13,21 @@ import { ThemeItemController } from "./infraestructure/rest/ThemeItemController"
 import { AssignNanobookTheme } from "./application/AssignNanobookTheme";
 import { AssignNanobookThemeController } from "./infraestructure/rest/AssignNanobookThemeController";
 import { CompileTheme } from "./application/CompileTheme";
+import { ResolvePageTheme } from "./application/ResolvePageTheme";
 
 import type { NanobookThemeWriter } from "./application/AssignNanobookTheme";
 
 export type { AppliedTheme, ThemeReference } from "./application/ResolveTheme";
 export type { ThemeInstallation } from "./application/CompileTheme";
-export { normalizeColorModePreference } from "./application/ColorModePreference";
+export type { PageTheme, PageThemeRequest } from "./application/ResolvePageTheme";
+export { normalizeColorModePreference, COLOR_MODE_COOKIE } from "./application/ColorModePreference";
 export { themeLayoutContributions } from "./layoutContributions";
 
 export class ThemeModule {
   private constructor(
     public readonly resolveTheme: ResolveTheme,
     public readonly compileTheme: CompileTheme,
+    public readonly resolvePageTheme: ResolvePageTheme,
     public readonly getAssignableTheme: GetAssignableTheme,
     public readonly createTheme: CreateTheme,
     public readonly updateTheme: UpdateTheme,
@@ -60,9 +63,12 @@ export class ThemeModule {
       nanobookThemeWriter
     );
     const assignController = new AssignNanobookThemeController(assign);
+    const resolveTheme = new ResolveTheme(new OfficialThemeCatalog(), repository);
+    const compileTheme = new CompileTheme();
     return new ThemeModule(
-      new ResolveTheme(new OfficialThemeCatalog(), repository),
-      new CompileTheme(),
+      resolveTheme,
+      compileTheme,
+      new ResolvePageTheme(resolveTheme, compileTheme),
       getAssignableTheme,
       createTheme,
       updateTheme,

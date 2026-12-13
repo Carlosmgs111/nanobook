@@ -6,3 +6,6 @@ export function normalizeColorModePreference(
     ? value
     : "light";
 }
+
+/** Cookie donde `ColorModeToggle` guarda el modo de color y de donde lo lee el servidor al pintar la página. */
+export const COLOR_MODE_COOKIE = "nanobook-color-mode";

@@ -5,9 +5,9 @@
 **Nivel:** Núcleo (adaptador de Astro)  ·  **Entornos:** browser (componentes Astro SSR con scripts cliente)
 
 ## Qué hace
-- `Layout.astro`: documento completo para páginas autenticadas y de lectura. Obtiene la sesión (o usa la que recibe vía prop `session`), resuelve y compila el tema, lee la cookie `nanobook-color-mode`, y escribe `<html data-theme data-theme-key data-color-mode>`, `<style data-nanobook-theme>` y `<meta data-theme-state>`; activa `ClientRouter`.
+- `Layout.astro`: documento completo para páginas autenticadas y de lectura. Obtiene la sesión (o usa la que recibe vía prop `session`), pide el tema de la página a `themeModule.resolvePageTheme` (con la cookie `nanobook-color-mode`), y escribe `<html data-theme data-theme-key data-color-mode>`, `<style data-nanobook-theme>` y `<meta data-theme-state>`; activa `ClientRouter`.
 - `LandingLayout.astro`: documento para la landing pública; mismo mecanismo de tema, sin shell. Usa `monocromo` salvo `?theme=nanobook`.
-- `theme/resolvePageTheme.ts` y `theme/ThemeHead.astro`: lo que ambos documentos comparten del tema. `resolvePageTheme` toma el tema que trae la ruta (o resuelve el oficial indicado), lo compila y lee el modo de color de la cookie `nanobook-color-mode`; `ThemeHead` instala en el `<head>` las variables (`<style data-nanobook-theme>`) y el estado (`<meta data-theme-state>`).
+- Del tema, ambos documentos solo usan lo que `theme` les da: el caso de uso `themeModule.resolvePageTheme` (resuelve y compila el tema y lee el modo de color de la cookie), y los componentes `ThemeHead` (variables en `<style data-nanobook-theme>` y estado en `<meta data-theme-state>`) y `LayerOrder` (orden de capas `nb-*`, primer elemento del `<head>`), que viven en `theme/browser/ui`. `layouts` ya no tiene código de tema propio.
 - `components/LayoutShell.astro`: estructura de la página (cabecera, `SidePanel` izquierdo, `main` con prosa, `SidePanel` derecho, footer, `ToastHost`, controladores de cierre de sesión y estado de autenticación) y coordina el ancho de contenido entre `#content-wrapper` y `#header-inner`.
 - `components/Header.astro`: marca, navegación del proyecto (Explorar, Mis nanobooks, Temas), menú «Vista» (los controles aportados por módulos, como el modo de color, y el ancho), menú de cuenta/«Ingresar», migas del nanobook, y cierre de menús con Escape/clic fuera. Los enlaces dependientes de sesión llevan `data-auth-required` / `data-auth-anonymous`.
 - `components/ContentWidthToggle.astro`: botón de ancho constreñido/completo; guarda la elección en la cookie `nanobook-content-width` y llega ya en su estado.
@@ -24,9 +24,6 @@
 src/layouts/
   Layout.astro
   LandingLayout.astro
-  theme/
-    resolvePageTheme.ts
-    ThemeHead.astro
   components/
     LayoutShell.astro
     Header.astro

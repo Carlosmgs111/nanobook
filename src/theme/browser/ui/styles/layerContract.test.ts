@@ -38,7 +38,7 @@ describe("cascade layers", () => {
       const elements = [...head.matchAll(/<(meta|LayerOrder|ThemeHead|ClientRouter|title|link|style)\b/g)].map((match) => match[1]);
       expect(elements.slice(0, 2), layout).toEqual(["meta", "LayerOrder"]);
     }
-    const component = read("src/layouts/theme/LayerOrder.astro");
+    const component = read("src/theme/browser/ui/LayerOrder.astro");
     expect(component).toContain('layers.css?raw');
     expect(component).toContain("<style is:inline set:html={layerOrder}></style>");
   });

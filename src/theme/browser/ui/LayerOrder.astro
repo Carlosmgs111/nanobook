@@ -3,7 +3,7 @@
 // primera aparición: si la hoja de un componente (`@layer nb-components {…}`) llegara antes que `global.css`, esa
 // capa quedaría la última en prioridad y el reseteo de Tailwind le ganaría. Con esto el orden queda fijado antes
 // de cualquier otra hoja, sea cual sea el orden en que Astro las inyecte. La fuente es `layers.css`.
-import layerOrder from "../../theme/browser/ui/styles/layers.css?raw";
+import layerOrder from "./styles/layers.css?raw";
 ---
 
 <style is:inline set:html={layerOrder}></style>

@@ -48,13 +48,16 @@ src/theme/
 Flujo de aplicación: `ResolveTheme.execute(ref)` superpone los tokens del tema (si es `custom`) sobre el base oficial y prefija las claves -> `AppliedTheme {key, baseId, lightVariables, darkVariables}` -> `CompileTheme.execute` -> `ThemeInstallation {key, baseId, variables, cssText}` -> el layout lo escribe en `<style data-nanobook-theme>` y en `<meta data-theme-state>`. `contract.css` mapea `--theme-light-*` a `--theme-*` según `html[data-color-mode]`.
 
 ## Cómo se usa
-- Punto de entrada: `src/theme/server/index.ts` exporta `ThemeModule` (`ThemeModule.create(routeProtector, nanobookThemeWriter)`), los tipos `AppliedTheme`, `ThemeReference`, `ThemeInstallation` y `normalizeColorModePreference`. `src/application/server/Application.ts` lo compone con `routeProtector` y `nanobookModule.setNanobookTheme`. Expone: `resolveTheme`, `compileTheme`, `getAssignableTheme`, `createTheme`, `updateTheme`, `listThemes`, `getTheme`, `collectionRoutes`, `itemRoutes`, `assignNanobookThemeRoute`.
-- Ejemplo (`layouts/theme/resolvePageTheme.ts`; las páginas pasan solo la referencia a `Layout` con `theme={nanobook.getSettings().theme}`):
+- Punto de entrada: `src/theme/server/index.ts` exporta `ThemeModule` (`ThemeModule.create(routeProtector, nanobookThemeWriter)`), los tipos `AppliedTheme`, `ThemeReference`, `ThemeInstallation`, `PageTheme` y `PageThemeRequest`, y `normalizeColorModePreference` y `COLOR_MODE_COOKIE`. `src/application/server/Application.ts` lo compone con `routeProtector` y `nanobookModule.setNanobookTheme`. Expone: `resolveTheme`, `compileTheme`, `resolvePageTheme`, `getAssignableTheme`, `createTheme`, `updateTheme`, `listThemes`, `getTheme`, `collectionRoutes`, `itemRoutes`, `assignNanobookThemeRoute`.
+- Ejemplo (`Layout.astro`; las páginas pasan solo la referencia con `theme={nanobook.getSettings().theme}`). `resolvePageTheme` es el caso de uso único: el tema que trae la ruta o el oficial indicado, compilado, más el modo de color de la cookie:
 ```ts
-const theme = await app.themeModule.resolveTheme.execute(nanobook.getSettings().theme);
-const installation = app.themeModule.compileTheme.execute(theme);
-// <style data-nanobook-theme is:inline set:html={installation.cssText}></style>
+const { theme, installation, colorModePreference } = await app.themeModule.resolvePageTheme.execute({
+  supplied: suppliedTheme,
+  colorMode: Astro.cookies.get(COLOR_MODE_COOKIE)?.value,
+});
+// <ThemeHead> escribe <style data-nanobook-theme is:inline set:html={installation.cssText}></style>
 ```
+- `theme/browser/ui/ThemeHead.astro` y `LayerOrder.astro` son los componentes que `Layout` y `LandingLayout` ponen en el `<head>`; `LayerOrder` va primero porque el navegador ordena las capas por su primera aparición.
 - Referencia de tema por defecto (sin referencia o id oficial desconocido): `monocromo`. `LandingLayout` solo admite `?theme=nanobook`; en otro caso usa `monocromo`.
 - Endpoints (adaptadores finos en `src/pages/api`, todos `prerender = false` y protegidos con `routeProtector.protect(...)`; devuelven 401 sin `locals.currentUserId`):
 

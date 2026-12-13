@@ -2,11 +2,11 @@
 import "../shared/styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import LayoutShell from "./components/LayoutShell.astro";
-import ThemeHead from "./theme/ThemeHead.astro";
-import LayerOrder from "./theme/LayerOrder.astro";
+import ThemeHead from "../theme/browser/ui/ThemeHead.astro";
+import LayerOrder from "../theme/browser/ui/LayerOrder.astro";
 import { getApp } from "../application/server/Application";
 import type { ThemeReference } from "../shared/theme/ThemeReference";
-import { resolvePageTheme } from "./theme/resolvePageTheme";
+import { COLOR_MODE_COOKIE } from "../theme/server";
 import type { AuthenticatedUser } from "../auth/shared/AuthSession";
 import { loadLayoutContributions } from "./contributions/loadLayoutContributions";
 import { CONTENT_WIDTH_COOKIE, normalizeContentWidth } from "./contentWidth";
@@ -46,7 +46,10 @@ const hasSuppliedSession = Object.hasOwn(Astro.props, "session");
 const session = hasSuppliedSession
   ? Astro.props.session ?? null
   : await app.authServerModule.getSession(Astro.request, Astro.response.headers);
-const pageTheme = await resolvePageTheme(Astro.cookies, suppliedTheme);
+const pageTheme = await app.themeModule.resolvePageTheme.execute({
+  supplied: suppliedTheme,
+  colorMode: Astro.cookies.get(COLOR_MODE_COOKIE)?.value,
+});
 const contentWidth = normalizeContentWidth(Astro.cookies.get(CONTENT_WIDTH_COOKIE)?.value);
 const { theme, colorModePreference } = pageTheme;
 ---
