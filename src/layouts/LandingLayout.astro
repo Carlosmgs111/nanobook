@@ -4,6 +4,7 @@ import { ClientRouter } from "astro:transitions";
 import { getApp } from "../application/server/Application";
 import { loadLayoutContributions } from "./contributions/loadLayoutContributions";
 import ThemeHead from "./theme/ThemeHead.astro";
+import LayerOrder from "./theme/LayerOrder.astro";
 import { resolvePageTheme } from "./theme/resolvePageTheme";
 
 const themeId = Astro.url.searchParams.get("theme") === "nanobook" ? "nanobook" : "monocromo";
@@ -15,6 +16,7 @@ const { pageScripts } = await loadLayoutContributions((await getApp()).layoutCon
 <html lang="es" data-theme={theme.baseId} data-theme-key={theme.key} data-color-mode={colorModePreference}>
   <head>
     <meta charset="utf-8" />
+    <LayerOrder />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Escribe, organiza y comparte tus ideas en Nanobook. Explora nanobooks públicos o crea tu propio espacio de conocimiento." />
     <title>Nanobook — Tus ideas, organizadas para compartir</title>

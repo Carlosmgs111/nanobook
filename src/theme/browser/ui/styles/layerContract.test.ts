@@ -31,6 +31,18 @@ describe("cascade layers", () => {
     expect(read(GLOBAL).split("\n")[0]).toBe('@import "../../theme/browser/ui/styles/layers.css";');
   });
 
+  it("both layouts fix the layer order inline, right after the charset and before any other sheet", () => {
+    // Si la hoja de un componente llegara antes que global.css, su capa quedaría la última en prioridad.
+    for (const layout of ["src/layouts/Layout.astro", "src/layouts/LandingLayout.astro"]) {
+      const head = read(layout).split("<head>")[1].split("</head>")[0];
+      const elements = [...head.matchAll(/<(meta|LayerOrder|ThemeHead|ClientRouter|title|link|style)\b/g)].map((match) => match[1]);
+      expect(elements.slice(0, 2), layout).toEqual(["meta", "LayerOrder"]);
+    }
+    const component = read("src/layouts/theme/LayerOrder.astro");
+    expect(component).toContain('layers.css?raw');
+    expect(component).toContain("<style is:inline set:html={layerOrder}></style>");
+  });
+
   it("every <style> of a component is inside an nb-* layer", () => {
     const offenders: string[] = [];
     let checked = 0;

@@ -3,6 +3,7 @@ import "../shared/styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import LayoutShell from "./components/LayoutShell.astro";
 import ThemeHead from "./theme/ThemeHead.astro";
+import LayerOrder from "./theme/LayerOrder.astro";
 import { getApp } from "../application/server/Application";
 import type { ThemeReference } from "../shared/theme/ThemeReference";
 import { resolvePageTheme } from "./theme/resolvePageTheme";
@@ -59,6 +60,7 @@ const { theme, colorModePreference } = pageTheme;
 >
   <head>
     <meta charset="utf-8" />
+    <LayerOrder />
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     {description && <meta name="description" content={description} />}
