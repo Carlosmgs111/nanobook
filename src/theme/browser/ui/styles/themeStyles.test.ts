@@ -54,14 +54,6 @@ describe("official theme styles", () => {
     expect(base).toContain("::selection");
     expect(base).toContain("--theme-focus-ring");
   });
-  it("shows reading measure, navigation and focus in the theme preview", () => {
-    const editor = read("src/theme/browser/ui/ThemeEditor.astro");
-    expect(editor).toContain("preview-reading");
-    expect(editor).toContain("preview-navigation");
-    expect(editor).toContain("preview-focus");
-    expect(editor).toContain("--theme-light-reading-measure");
-    expect(editor).toContain("--theme-dark-reading-measure");
-  });
   it.each(["classic", "nanobook"] as const)("compiles both palettes for %s", async (theme) => {
     const resolved = await new ResolveTheme(
       new OfficialThemeCatalog(),
@@ -213,22 +205,6 @@ describe("official theme styles", () => {
     for (const [file, source] of [["header", headerSource], ["toc", tocSource], ["sidebar", sidebar], ["tooltip", tooltip], ["document index", documentIndex]] as const) {
       expect(source, file).not.toMatch(/backdrop-filter|backdrop-blur/);
     }
-  });
-
-  it("exposes identity presets and book samples in the theme editor", () => {
-    const editor = read("src/theme/browser/ui/ThemeEditor.astro");
-
-    expect(editor).toContain('data-theme-field="shape.cover"');
-    expect(editor).toContain('data-theme-field="decoration.corners"');
-    expect(editor).toContain('data-theme-field="decoration.shadow"');
-    expect(editor).toContain('data-theme-field="decoration.patternScale"');
-    expect(editor).toContain('data-theme-field="decoration.patternContrast"');
-    expect(editor).not.toContain('data-theme-field="decoration.pagePattern"');
-    expect(editor).toContain("Textura sutil");
-    expect(editor).toContain("Rayas diagonales");
-    expect(editor).toContain('class="preview-book"');
-    expect(editor).toContain('class="preview-card"');
-    expect(editor).toContain('class="preview-markdown"');
   });
 
   it("keeps header menus above the compact TOC and document content below both", () => {

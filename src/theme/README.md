@@ -10,7 +10,7 @@
 - Valida los tokens (`validateThemeTokens`): colores `#rrggbb`, tipografía, forma, layout y decoración con valores de un conjunto cerrado; rechaza campos no permitidos. Migra el campo heredado `decoration.pagePattern` a `decoration.pattern`.
 - Resuelve la referencia de tema de un nanobook (`ResolveTheme`) a variables `--theme-light-*` / `--theme-dark-*` y las compila (`CompileTheme`) en una hoja CSS determinista.
 - Valida y asigna la referencia de tema a un nanobook (`AssignNanobookTheme`), delegando la escritura en una función inyectada.
-- Provee el contrato visual (`browser/ui/styles/contract.css`), el editor de temas (`/themes`), la reaplicación del tema tras navegación de `ClientRouter` y el botón de modo claro/oscuro.
+- Provee el contrato visual (`browser/ui/styles/contract.css`), la reaplicación del tema tras navegación de `ClientRouter` y el botón de modo claro/oscuro.
 - NO persiste ni autoriza la asignación al nanobook (eso es de `nanobooks`), no importa módulos de negocio desde el código de producción, no admite CSS arbitrario, borrado de temas ni historial.
 
 ## Cómo está construido
@@ -20,8 +20,6 @@ src/theme/
     OfficialThemeCatalog.ts     # Definiciones light/dark de los 6 temas; get(id) cae a monocromo si el id no existe
     ThemePresets.ts             # Valores concretos de presets (patrón, esquinas, sombra, densidad, ritmo, portada)
     ThemeCss.ts                 # serializeThemeCss: variables -> ":root[data-theme-key]{...}" ordenado
-    ThemeContrast.ts            # analyzeThemeContrast: pares WCAG (4.5 / 3)
-    ColorPreview.ts
   server/
     index.ts                    # ThemeModule (compositor)
     domain/                     # Theme, ThemeTokens, errors, ports/ThemeRepository
@@ -32,7 +30,6 @@ src/theme/
       rest/                     # ThemeCollectionController, ThemeItemController, AssignNanobookThemeController, responses.ts
   browser/
     infrastructure/HttpThemeApi.ts      # Cliente fetch de /api/themes
-    ui/ThemesPage.astro, ThemeEditor.astro, ThemeEditorController(.astro/.ts)
     ui/ThemeNavigationController.ts     # Reinstala la hoja del tema tras navegar
     ui/components/ColorModeToggle.astro
     ui/styles/contract.css              # Selecciona paleta activa y deriva roles semánticos del núcleo (`--theme-*`); los roles de un solo módulo no viven aquí: los declara su dueño como `--nb-<idModulo>-*` (`navigation`, `rendering`)
@@ -68,13 +65,13 @@ const { theme, installation, colorModePreference } = await app.themeModule.resol
 | `/api/themes/[themeId]` | GET / PATCH | Lee / actualiza (`name`, `tokens`) un tema propio |
 | `/api/nanobooks/[nanobookId]/theme` | POST | Asigna `{ reference }` -> 204 |
 
-- Páginas: `src/pages/themes.astro` (SSR; redirige a `/login?callbackURL=/themes` sin sesión) renderiza `theme/browser/ui/ThemesPage.astro` con `?theme=<id>` para editar. `ThemeEditorController.astro` monta el editor en cada `astro:page-load`.
+- Páginas: ninguna; el editor de temas se retiró y se rehará sobre el módulo (ver `estilos-v1` para el anterior).
 - Cliente: `new HttpThemeApi().list/get/create/update`. `ThemeNavigationController` se instala con `ThemeClientScripts.astro`, que `theme` aporta al layout como `page-script` (`server/layoutContributions.ts`), igual que el `ColorModeToggle` en el menú «Vista».
 
 ## Dependencias
-- **Depende de:** `shared/` (`Result`, `drizzleDatabase`, `RouteProtector`, `theme/ThemeReference`); `authorization/server` solo en `AssignNanobookThemeController` para `AccessDeniedError`, `AccessCheckFailedError` y `accessErrorResponse`; `auth/shared/AuthSession` (tipo) y `layouts/Layout.astro` en `ThemesPage.astro`; `shared/styles` y `shared/icons`.
+- **Depende de:** `shared/` (`Result`, `drizzleDatabase`, `RouteProtector`, `theme/ThemeReference`); `authorization/server` solo en `AssignNanobookThemeController` para `AccessDeniedError`, `AccessCheckFailedError` y `accessErrorResponse`; `auth/shared/AuthSession` (tipo); `shared/styles` y `shared/icons`.
 - **Lo usan:** `layouts` (`Layout`, `LandingLayout`) para resolver, compilar e instalar el tema, y sus aportes (`ColorModeToggle`, `ThemeClientScripts`) mediante el registro de `layouts/contributions`; `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro` pasan a `Layout` la referencia del tema del nanobook; `nanobooks` (`NanobookCard.astro`, valida `isThemeReference`); `application/server` (composición); `shared/styles/global.css` importa `contract.css`.
-- Acoplamientos a vigilar: (1) `theme/browser/ui/ThemesPage.astro` importa `layouts/Layout.astro` y `Layout` importa `ColorModeToggle` y `ThemeNavigationController` de `theme` (dependencia circular a nivel de carpetas, aceptada para componentes de presentación); (2) las pruebas `AssignNanobookTheme.test.ts` y `AssignNanobookThemeController.test.ts` importan `nanobooks/` y `authorization/` (el código de producción no importa `nanobooks`); (3) `theme/` tiene un entorno `shared/` que AGENTS.md no lista para este módulo.
+- Acoplamientos a vigilar: (1) `Layout` importa `ColorModeToggle` y `ThemeNavigationController` de `theme` (dependencia circular a nivel de carpetas, aceptada para componentes de presentación); (2) las pruebas `AssignNanobookTheme.test.ts` y `AssignNanobookThemeController.test.ts` importan `nanobooks/` y `authorization/` (el código de producción no importa `nanobooks`); (3) `theme/` tiene un entorno `shared/` que AGENTS.md no lista para este módulo.
 
 ## Seguridad y autorización
 - Los endpoints `/api/themes*` y `/api/nanobooks/[id]/theme` se envuelven con `RouteProtector.protect`. Los controladores exigen `locals.currentUserId` (401 si falta).
@@ -83,7 +80,7 @@ const { theme, installation, colorModePreference } = await app.themeModule.resol
 - Los tokens se validan contra listas cerradas; no se acepta CSS libre. `ResolveTheme` no reaplica comprobación de propiedad al renderizar (`findById`), por lo que un nanobook público muestra el tema personalizado asignado.
 
 ## Pruebas
-Junto al código que verifican (dominio, `application/`, `infraestructure/rest`, `infraestructure/repository`, `shared/`, `browser/`). Ejecutar con `npx vitest run src/theme` (incluye `themeStyles.test.ts` sobre el contrato CSS, `ThemeEditorController.test.ts`, `ThemeNavigationController.test.ts`, `DrizzleThemeRepository.test.ts` y presets/contraste). `npm test` ejecuta además la configuración de Astro (`vitest.astro.config.ts`).
+Junto al código que verifican (dominio, `application/`, `infraestructure/rest`, `infraestructure/repository`, `shared/`, `browser/`). Ejecutar con `npx vitest run src/theme` (incluye `themeStyles.test.ts` sobre el contrato CSS, `ThemeNavigationController.test.ts`, `DrizzleThemeRepository.test.ts` y presets). `npm test` ejecuta además la configuración de Astro (`vitest.astro.config.ts`).
 
 ## Decisiones y límites conocidos
 - Comportamiento: un tema personalizado ausente cae a `monocromo` (`ResolveTheme` y `OfficialThemeCatalog.get`); la tabla es `theme`. Pendiente: `AssignNanobookThemeController` conserva `console.log` de depuración. Sin borrado de temas, historial ni recursos de imagen.

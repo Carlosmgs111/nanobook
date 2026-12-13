@@ -68,13 +68,13 @@ Común a toda pieza: recibe sus props validados y `context` (hoy el `DocumentPag
 | `footer` | varias | Bloque centrado (`max-w-4xl`) sobre la línea fija del proyecto, en flujo normal y en orden de registro; oculto si ninguna pieza dibuja. | Contenido de bloque. |
 | `background` | una | Capa fija del tamaño de la ventana detrás de todo, `aria-hidden` y sin eventos de puntero. Sin pieza, el patrón del tema. | Decorativa: llena la capa; sin contenido con significado ni interacción. |
 - El control de ancho del contenido (`ContentWidthToggle`) es del layout y se muestra en todas las páginas.
-- Usan `Layout`: `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro`, `auth/browser/ui/AuthForm.astro`, `nanobooks/browser/ui/NanobooksPage.astro`, `profiles/browser/ui/ProfilePage.astro`, `theme/browser/ui/ThemesPage.astro` y `pages/verify-email.astro`. Usa `LandingLayout`: `application/browser/ui/LandingPage.astro`.
+- Usan `Layout`: `documents/browser/ui/pages/{DocumentPage,EditPage,NewPage,PreviewPage}.astro`, `auth/browser/ui/AuthForm.astro`, `nanobooks/browser/ui/NanobooksPage.astro`, `profiles/browser/ui/ProfilePage.astro` y `pages/verify-email.astro`. Usa `LandingLayout`: `application/browser/ui/LandingPage.astro`.
 - Rutas HTTP: ninguna propia.
 
 ## Dependencias
 - **Depende de:** `application/server` (`getApp`: sesión y tema), `theme` (`normalizeColorModePreference`, `AppliedTheme`; no importa su código de navegador), `auth` (`AuthenticatedUser`), `profiles` (`SignOutController`), `toast` (`ToastHost`), `shared` (estilos, iconos).
 - **Lo usan:** las páginas y componentes de presentación listados arriba.
-- Acoplamientos a vigilar: depende de muchos módulos a la vez (por naturaleza de composición) y varios de ellos importan `Layout` de vuelta (p. ej. `ThemesPage`); mantener la lógica fuera del shell y los `<script>` cliente sin importar valores de servidor.
+- Acoplamientos a vigilar: depende de muchos módulos a la vez (por naturaleza de composición) y varios de ellos importan `Layout` de vuelta; mantener la lógica fuera del shell y los `<script>` cliente sin importar valores de servidor.
 
 ## Seguridad y autorización
 - No autoriza: solo muestra u oculta enlaces según `signedIn` (`hidden`, `data-auth-required`, `data-auth-anonymous`); la autorización real ocurre en las rutas y casos de uso. El estado de sesión siempre llega resuelto desde el servidor.

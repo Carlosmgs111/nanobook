@@ -19,7 +19,7 @@ src/
   pages/
     index.astro                      # Landing / catálogo público
     login.astro  verify-email.astro  consent.astro
-    profile.astro  nanobooks.astro  themes.astro
+    profile.astro  nanobooks.astro
     mcp.ts                           # Servidor MCP remoto (POST)
     .well-known/oauth-*/...ts        # Metadatos OAuth (delegan en Better Auth)
     n/[nanobookSlug]/[...slug]/      # index | edit | new | preview (.astro)
@@ -47,7 +47,6 @@ src/
 | `/consent` | `consent.astro` | `verifyOAuthQueryParams` (Better Auth OAuth provider); 400 si los parámetros no son válidos o vencieron | Parámetros OAuth firmados |
 | `/profile` | `profile.astro` | `profiles/browser/ui/ProfilePage` + `ProfileFormController` | Sin guarda SSR; los datos se cargan por `/api/me/profile` (401 si no hay sesión) |
 | `/nanobooks` | `nanobooks.astro` | `nanobookModule.listNanobooks(session.id)` + `themeModule.listThemes` | Sesión; redirige a `/login?callbackURL=/nanobooks` |
-| `/themes` | `themes.astro` | `themeModule.listThemes` / `getTheme` (`?theme=<id>`) | Sesión; redirige a `/login`; 403 `ThemeAccessDeniedError`, 404 otros |
 | `/n/:nanobookSlug/:slug*` | `n/[nanobookSlug]/[...slug]/index.astro` | `resolveRoute(... "read")` + `documentModule.resolveDocumentRoute` (sin slug usa `index`) | Lectura: `documents` pregunta `read` (404 si se deniega); 401 con desafío de contraseña; `noindex` si está protegido |
 | `/n/:nanobookSlug/:slug*/edit` | `edit.astro` | `resolveRoute(... "write")` + `documentModule.resolveWriteRoute` + `documents/browser/ui/pages/EditPage` | Sesión + `write` (401/403/404) |
 | `/n/:nanobookSlug/:slug*/new` | `new.astro` | idem, `NewPage` | Sesión + `write` |

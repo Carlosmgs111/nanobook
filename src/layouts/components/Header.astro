@@ -30,7 +30,6 @@ const { loginHref, userName, signedIn, regions, contentWidth, viewControls } = A
     <nav class="hidden items-center gap-4 text-sm md:flex" aria-label="Proyecto">
       <a href="/#nanobooks-publicos" class="hover:text-[var(--theme-accent)] hover:underline">Explorar</a>
       <a href="/nanobooks" class="hover:text-[var(--theme-accent)] hover:underline" aria-current={Astro.url.pathname === "/nanobooks" ? "page" : undefined} data-auth-required hidden={!signedIn}>Mis nanobooks</a>
-      <a href="/themes" class="hover:text-[var(--theme-accent)] hover:underline" aria-current={Astro.url.pathname === "/themes" ? "page" : undefined} data-auth-required hidden={!signedIn}>Temas</a>
     </nav>
 
     <div class="header-actions md:ml-auto md:flex md:items-center md:gap-2">
@@ -39,7 +38,6 @@ const { loginHref, userName, signedIn, regions, contentWidth, viewControls } = A
         <nav class="menu-panel" aria-label="Proyecto móvil">
           <a href="/#nanobooks-publicos">Explorar</a>
           <a href="/nanobooks" aria-current={Astro.url.pathname === "/nanobooks" ? "page" : undefined} data-auth-required hidden={!signedIn}>Mis nanobooks</a>
-          <a href="/themes" aria-current={Astro.url.pathname === "/themes" ? "page" : undefined} data-auth-required hidden={!signedIn}>Temas</a>
         </nav>
       </details>
 
