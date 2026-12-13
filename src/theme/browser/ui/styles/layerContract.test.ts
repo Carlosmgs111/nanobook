@@ -26,9 +26,17 @@ const firstRule = (css: string) =>
 describe("cascade layers", () => {
   it("declares the project's layers after Tailwind's, with ours before utilities and the overrides after", () => {
     expect(read(LAYERS)).toContain(
-      "@layer theme, base, components, nb-theme, nb-components, utilities, nb-overrides;",
+      "@layer theme, base, components, nb-theme, nb-components, utilities, nb-content, nb-overrides;",
     );
     expect(read(GLOBAL).split("\n")[0]).toBe('@import "../../theme/browser/ui/styles/layers.css";');
+  });
+
+  it("the page content (prose.css and markdown.css) sits after utilities so it wins over the typography plugin", () => {
+    const order = read(LAYERS).match(/@layer\s+([^;{]+);/)![1].split(",").map((name) => name.trim());
+    expect(order.indexOf("nb-content")).toBeGreaterThan(order.indexOf("utilities"));
+    expect(order.indexOf("nb-content")).toBeLessThan(order.indexOf("nb-overrides"));
+    expect(read(GLOBAL)).toContain('@import "./prose.css" layer(nb-content);');
+    expect(firstRule(read("src/rendering/browser/styles/markdown.css"))).toMatch(/^@layer nb-content\s*\{/);
   });
 
   it("both layouts fix the layer order inline, right after the charset and before any other sheet", () => {

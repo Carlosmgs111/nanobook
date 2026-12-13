@@ -5,7 +5,7 @@
  * Los carga `RenderedDocument`; las páginas que inyectan HTML renderizado sin él incluyen `MarkdownStyles.astro`.
  * Cada rol parte de tokens del núcleo `--theme-*`; un tema o nanobook puede redefinirlo desde `nb-overrides`.
  */
-@layer nb-components {
+@layer nb-content {
   :root {
     --nb-rendering-inline-code-bg: var(--theme-surface-raised);
     --nb-rendering-inline-code-fg: var(--theme-content-primary);

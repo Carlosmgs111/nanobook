@@ -5,5 +5,5 @@
 @import "../../theme/browser/ui/styles/contract.css" layer(nb-theme);
 @import "./base.css" layer(nb-theme);
 @import "./utilities.css" layer(nb-components);
-@import "./prose.css" layer(nb-components);
+@import "./prose.css" layer(nb-content);
 @import "./components/hatch.css" layer(nb-components);
