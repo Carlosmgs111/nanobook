@@ -6,6 +6,7 @@ describe("global stylesheet", () => {
     const imports = [...readFileSync("src/shared/styles/global.css", "utf8").matchAll(/@import\s+["']([^"']+)["']/g)]
       .map((match) => match[1]);
     const allowed = [
+      "../../theme/browser/ui/styles/layers.css",
       "tailwindcss",
       "../../theme/browser/ui/styles/contract.css",
       "./base.css",
