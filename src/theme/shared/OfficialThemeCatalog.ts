@@ -15,6 +15,18 @@ export type OfficialThemeId =
 
 type ThemeValues = Readonly<Record<string, string>>;
 
+/**
+ * Presentación del contenido (bloques de código y tablas) de los temas con textura: patrón en el `pre` y en la
+ * cabecera de las tablas, franjas en las filas pares y cabecera con el color de acción. `classic` y `nanobook`
+ * las dejan planas y quienes parten de ellos deben volver a pedir la textura.
+ */
+const texturedContent: ThemeValues = {
+  "content-pattern-image": "var(--theme-decoration-pattern-image)",
+  "table-banding": "var(--layer-1)",
+  "table-header-fg": "var(--theme-action-primary)",
+  "table-header-bg": "var(--layer-2)",
+};
+
 export interface OfficialThemeDefinition {
   id: OfficialThemeId;
   light: ThemeValues;
@@ -50,6 +62,10 @@ const classic: OfficialThemeDefinition = {
     "cover-spine-width": "0px",
     "decoration-corner-image": "none",
     "decoration-shadow": "none",
+    "content-pattern-image": "none",
+    "table-banding": "transparent",
+    "table-header-fg": "var(--theme-content-muted)",
+    "table-header-bg": "var(--theme-surface-raised)",
   },
   dark: {
     "page-bg": "#131517",
@@ -78,6 +94,10 @@ const classic: OfficialThemeDefinition = {
     "cover-spine-width": "0px",
     "decoration-corner-image": "none",
     "decoration-shadow": "none",
+    "content-pattern-image": "none",
+    "table-banding": "transparent",
+    "table-header-fg": "var(--theme-content-muted)",
+    "table-header-bg": "var(--theme-surface-raised)",
   },
 };
 
@@ -85,6 +105,7 @@ const monocromo: OfficialThemeDefinition = {
   id: "monocromo",
   light: {
     ...classic.light,
+    ...texturedContent,
     "page-bg": "#f1f1ee",
     "surface-bg": "#fdfdfb",
     text: "#1b1b1a",
@@ -103,6 +124,7 @@ const monocromo: OfficialThemeDefinition = {
   },
   dark: {
     ...classic.dark,
+    ...texturedContent,
     "page-bg": "#171716",
     "surface-bg": "#222220",
     text: "#f0f0ec",
@@ -155,6 +177,10 @@ const nanobook: OfficialThemeDefinition = {
     "cover-spine-width": "12px",
     "decoration-corner-image": "none",
     "decoration-shadow": shadowValue("offset"),
+    "content-pattern-image": "none",
+    "table-banding": "transparent",
+    "table-header-fg": "var(--theme-content-muted)",
+    "table-header-bg": "var(--theme-surface-raised)",
   },
   dark: {
     "page-bg": "#171916",
@@ -188,6 +214,10 @@ const nanobook: OfficialThemeDefinition = {
     "cover-spine-width": "12px",
     "decoration-corner-image": "none",
     "decoration-shadow": shadowValue("offset"),
+    "content-pattern-image": "none",
+    "table-banding": "transparent",
+    "table-header-fg": "var(--theme-content-muted)",
+    "table-header-bg": "var(--theme-surface-raised)",
   },
 };
 
@@ -195,6 +225,7 @@ const herbario: OfficialThemeDefinition = {
   id: "herbario",
   light: {
     ...nanobook.light,
+    ...texturedContent,
     "page-bg": "#eef1e8",
     "surface-bg": "#f8faf4",
     text: "#26332b",
@@ -215,6 +246,7 @@ const herbario: OfficialThemeDefinition = {
   },
   dark: {
     ...nanobook.dark,
+    ...texturedContent,
     "page-bg": "#17211b",
     "surface-bg": "#202d24",
     text: "#e7eee6",
@@ -236,6 +268,7 @@ const plano: OfficialThemeDefinition = {
   id: "plano",
   light: {
     ...classic.light,
+    ...texturedContent,
     "page-bg": "#edf2f4",
     "surface-bg": "#f8fbfc",
     text: "#1d2b32",
@@ -255,6 +288,7 @@ const plano: OfficialThemeDefinition = {
   },
   dark: {
     ...classic.dark,
+    ...texturedContent,
     "page-bg": "#111c22",
     "surface-bg": "#1a2931",
     text: "#e2edf1",
@@ -278,6 +312,7 @@ const companio: OfficialThemeDefinition = {
   id: "companio",
   light: {
     ...classic.light,
+    ...texturedContent,
     "page-bg": "#f3f7f4",
     "surface-bg": "#ffffff",
     text: "#101914",
@@ -304,6 +339,7 @@ const companio: OfficialThemeDefinition = {
   },
   dark: {
     ...classic.dark,
+    ...texturedContent,
     "page-bg": "#080b0a",
     "surface-bg": "#121816",
     text: "#eef8f1",

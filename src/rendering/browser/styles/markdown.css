@@ -76,7 +76,7 @@
     border: 1px solid var(--theme-border);
     border-radius: var(--theme-panel-radius);
     background-color: var(--nb-rendering-block-code-bg);
-    background-image: var(--theme-decoration-pattern-image);
+    background-image: var(--theme-content-pattern-image);
     background-size: var(--theme-decoration-pattern-step) var(--theme-decoration-pattern-step);
     overflow-x: auto;
   }
@@ -95,32 +95,6 @@
     display: block;
     line-height: 1;
     white-space: pre;
-  }
-
-  :root[data-theme="nanobook"] .prose tbody tr:nth-child(even) {
-    background: transparent;
-  }
-
-  :root[data-theme="nanobook"] .prose th {
-    color: var(--theme-content-muted);
-    background: var(--theme-surface-raised);
-    background-image: none;
-    text-shadow: none;
-  }
-
-  :root[data-theme="classic"] .prose pre {
-    background-image: none;
-  }
-
-  :root[data-theme="classic"] .prose tbody tr:nth-child(even) {
-    background: transparent;
-  }
-
-  :root[data-theme="classic"] .prose th {
-    color: var(--theme-content-muted);
-    background: var(--theme-surface-raised);
-    background-image: none;
-    text-shadow: none;
   }
 
   /* Task list items: hide the default marker */
@@ -196,7 +170,7 @@
   }
 
   .prose tbody tr:nth-child(even) {
-    background-color: var(--layer-1);
+    background-color: var(--theme-table-banding);
   }
 
   .prose th,
@@ -206,10 +180,10 @@
   }
 
   .prose th {
-    color: var(--theme-action-primary);
+    color: var(--theme-table-header-fg);
     text-shadow: 0 0 12px var(--glow-color);
-    background-color: var(--layer-2);
-    background-image: var(--theme-decoration-pattern-image);
+    background-color: var(--theme-table-header-bg);
+    background-image: var(--theme-content-pattern-image);
     background-size: var(--theme-decoration-pattern-step) var(--theme-decoration-pattern-step);
   }
 

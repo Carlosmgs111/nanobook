@@ -184,28 +184,8 @@
   content: none;
 }
 
-:root[data-theme="nanobook"] .prose :is(ul, ol):not([class]),
-:root[data-theme="nanobook"] .prose :is(ul, ol) :is(ul, ol),
-:root[data-theme="nanobook"] .prose :is(ul, ol) :is(ul, ol) :is(ul, ol) {
-  border-left: 0;
-}
-
-:root[data-theme="nanobook"] .prose :is(ul, ol):not([class]):not(.prose :is(ul, ol) :is(ul, ol))::after {
-  content: none;
-}
-
 :root[data-theme="classic"] main {
   border-inline: 0;
-}
-
-:root[data-theme="classic"] .prose :is(ul, ol):not([class]),
-:root[data-theme="classic"] .prose :is(ul, ol) :is(ul, ol),
-:root[data-theme="classic"] .prose :is(ul, ol) :is(ul, ol) :is(ul, ol) {
-  border-left: 0;
-}
-
-:root[data-theme="classic"] .prose :is(ul, ol):not([class]):not(.prose :is(ul, ol) :is(ul, ol))::after {
-  content: none;
 }
 
 /* ─────────────────────────────────────────────
@@ -213,7 +193,6 @@
    ───────────────────────────────────────────── */
 .prose :is(ul, ol):not([class]) {
   padding: 0.5rem 0 0.5rem 2.5rem;
-  border-left: 1px solid var(--theme-border-soft);
   border-radius: var(--theme-panel-radius);
   background-color: color-mix(in srgb, var(--theme-surface-bg) 96%, var(--theme-text));
   box-shadow: var(--theme-decoration-shadow);
@@ -221,7 +200,6 @@
 
 .prose :is(ul, ol) :is(ul, ol) {
   background-color: color-mix(in srgb, var(--theme-surface-bg) 93%, var(--theme-text));
-  border-left-color: var(--theme-border-medium);
 }
 
 .prose :is(ul, ol) :is(ul, ol) :is(ul, ol) {

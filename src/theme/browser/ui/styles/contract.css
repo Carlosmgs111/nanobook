@@ -42,6 +42,11 @@
   --theme-decoration-pattern-contrast: var(--theme-light-decoration-pattern-contrast);
   --theme-decoration-pattern-color: color-mix(in srgb, var(--theme-text) var(--theme-decoration-pattern-contrast), transparent);
   --theme-decoration-shadow: var(--theme-light-decoration-shadow);
+  /* Presentación del contenido (pre, tablas): un tema que no las define usa el valor por defecto. */
+  --theme-content-pattern-image: var(--theme-light-content-pattern-image, var(--theme-decoration-pattern-image));
+  --theme-table-banding: var(--theme-light-table-banding, var(--layer-1));
+  --theme-table-header-fg: var(--theme-light-table-header-fg, var(--theme-action-primary));
+  --theme-table-header-bg: var(--theme-light-table-header-bg, var(--layer-2));
 
   /* Foundation */
   --theme-content-primary: var(--theme-text);
@@ -120,6 +125,11 @@
   --theme-decoration-pattern-contrast: var(--theme-dark-decoration-pattern-contrast);
   --theme-decoration-pattern-color: color-mix(in srgb, var(--theme-text) var(--theme-decoration-pattern-contrast), transparent);
   --theme-decoration-shadow: var(--theme-dark-decoration-shadow);
+  /* Presentación del contenido (pre, tablas): un tema que no las define usa el valor por defecto. */
+  --theme-content-pattern-image: var(--theme-dark-content-pattern-image, var(--theme-decoration-pattern-image));
+  --theme-table-banding: var(--theme-dark-table-banding, var(--layer-1));
+  --theme-table-header-fg: var(--theme-dark-table-header-fg, var(--theme-action-primary));
+  --theme-table-header-bg: var(--theme-dark-table-header-bg, var(--layer-2));
   --theme-status-error: var(--theme-dark-status-error);
   --theme-status-warning: var(--theme-dark-status-warning);
   --theme-status-success: var(--theme-dark-status-success);
