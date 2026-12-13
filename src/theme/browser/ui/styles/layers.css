@@ -1,0 +1,12 @@
+/*
+ * Orden de la cascada del proyecto. Debe cargarse antes que cualquier otra hoja: una capa solo queda
+ * ordenada si se declara antes de usarla. Incluye las capas de Tailwind v4 para fijar dónde caen las nuestras.
+ *
+ *   nb-theme       valores por defecto del tema
+ *   nb-components  lo que cada módulo impone en sus componentes (todos los módulos escriben aquí)
+ *   nb-overrides   lo que fijan el usuario o el nanobook; gana a todo lo anterior y a las utilidades
+ *
+ * Las capas nb-theme y nb-components van antes de `utilities`: una clase de Tailwind puesta en el HTML puede
+ * retocar un componente. El CSS sin capa gana a todas, así que los estilos de módulo deben ir dentro de una.
+ */
+@layer theme, base, components, nb-theme, nb-components, utilities, nb-overrides;

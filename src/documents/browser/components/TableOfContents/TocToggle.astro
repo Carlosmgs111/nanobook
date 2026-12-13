@@ -30,19 +30,21 @@ const { toggleId, tocRootId, mode } = Astro.props;
 </button>
 
 <style>
-  .toc-toggle {
-    position: relative;
-  }
+  @layer nb-components {
+    .toc-toggle {
+      position: relative;
+    }
 
-  .toc-toggle[data-toc-mode="compact"] {
-    border-color: var(--theme-accent);
-    background: var(--theme-navigation-index-card-hover);
-    color: var(--theme-accent);
-  }
+    .toc-toggle[data-toc-mode="compact"] {
+      border-color: var(--theme-accent);
+      background: var(--theme-navigation-index-card-hover);
+      color: var(--theme-accent);
+    }
 
-  .toc-toggle[data-toc-mode="standard"] .toc-toggle-icon-standard,
-  .toc-toggle[data-toc-mode="compact"] .toc-toggle-icon-compact {
-    display: none;
+    .toc-toggle[data-toc-mode="standard"] .toc-toggle-icon-standard,
+    .toc-toggle[data-toc-mode="compact"] .toc-toggle-icon-compact {
+      display: none;
+    }
   }
 </style>
 
