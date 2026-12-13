@@ -1,6 +1,8 @@
 ---
 import type { ThemeDetailsDto } from "../infrastructure/HttpThemeApi";
 import ThemeEditorController from "./ThemeEditorController.astro";
+// La vista previa muestra Markdown (cita, código): carga su hoja, que ya no viaja con la base de `.prose`.
+import MarkdownStyles from "../../../rendering/browser/ui/MarkdownStyles.astro";
 import { OfficialThemeCatalog } from "../../shared/OfficialThemeCatalog";
 import { colorInputValue, raisedColorInputValue } from "../../shared/ColorPreview";
 interface Props {
@@ -397,6 +399,7 @@ const colors = [
   </aside>
 </section>
 <ThemeEditorController />
+<MarkdownStyles />
 
 <style>
   @layer nb-components {

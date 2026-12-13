@@ -42,9 +42,11 @@ rendering/
   browser/
     ui/RenderedDocument.astro   # pinta las piezas en orden
     ui/ComponentBlockStyles.astro # solo carga component-blocks.css (para páginas que no usan RenderedDocument)
+    ui/MarkdownStyles.astro       # solo carga markdown.css (la vista previa y el editor de temas, que no usan RenderedDocument)
     ui/BlockHost.astro          # carga el componente registrado y lo pinta
     ui/blockComponents.ts       # loadBlockComponent: import.meta.glob("/src/*/browser/components/*/*.astro")
     styles/component-blocks.css    # lo importan RenderedDocument.astro y ComponentBlockStyles.astro (la vista previa inyecta el HTML sin RenderedDocument)
+    styles/markdown.css            # presentación del Markdown (código, citas, tablas, detalles, tareas, avisos) y sus tokens `--nb-rendering-*` (id de módulo: `rendering`); lo importan RenderedDocument.astro y MarkdownStyles.astro. La tipografía base de página sigue en shared/styles/prose.css
 ```
 - **Puertos:** `RenderedPageCache` (`get(pageId, contentHash)`, `set`, `invalidate`), implementado por `VercelRenderedPageCache` (namespace `rendered-page:v1`, clave `pageId:contentHash`, etiqueta `page:<id>`, páginas de 2 MB o más no se cachean, fallos de lectura/escritura = fallo de caché). `PageDocument` y `PageSource` son contratos estructurales de entrada.
 - **Eventos que consume:** `document.created`, `document.updated`, `document.deleted` (por nombre; el evento trae `documentId`). No emite eventos.
