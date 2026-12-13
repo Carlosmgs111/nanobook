@@ -1,0 +1,23 @@
+/*
+ * Estructura y comportamiento del Markdown renderizado, sin apariencia (id de módulo: `rendering`).
+ * El aspecto lo pone el tema activo. Va en `nb-content` para ganar al plugin de tipografía (`utilities`).
+ */
+.md-body {
+  max-width: none;
+}
+
+.md-body pre {
+  overflow-x: auto;
+}
+
+/* Las fences `graph` usan filas apretadas para que las líneas de caja se conecten entre filas. */
+.md-body pre > code.language-graph {
+  display: block;
+  line-height: 1;
+  white-space: pre;
+}
+
+/* Los elementos de lista de tareas no llevan marcador: el checkbox lo sustituye. */
+.md-body li.task-list-item {
+  list-style: none;
+}

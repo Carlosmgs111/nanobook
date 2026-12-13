@@ -11,7 +11,9 @@ describe("global stylesheet", () => {
       "../../theme/browser/ui/styles/contract.css",
       "./base.css",
       "./utilities.css",
-      "./prose.css",
+      "../../theme/themes/default/prose.css",
+      "../../theme/themes/default/markdown.css",
+      "../../rendering/browser/styles/structure.css",
       "./components/hatch.css",
     ];
     expect(imports.filter((path) => !allowed.includes(path))).toEqual([]);

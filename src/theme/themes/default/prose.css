@@ -1,3 +1,7 @@
+/*
+ * Tema `default`, tipografía base de la página: contenedor `.prose`, títulos, enlaces, énfasis, regla horizontal y listas.
+ * Se carga desde `global.css` en la capa `nb-content`.
+ */
 /* ─────────────────────────────────────────────
    Prose container
    ───────────────────────────────────────────── */

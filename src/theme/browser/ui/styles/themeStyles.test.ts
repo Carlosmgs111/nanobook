@@ -109,7 +109,7 @@ describe("official theme styles", () => {
   it("uses the semantic contract in shared visual primitives", () => {
     const files = [
       "src/shared/styles/base.css",
-      "src/shared/styles/prose.css",
+      "src/theme/themes/default/prose.css",
       "src/shared/styles/utilities.css",
       "src/shared/styles/components/hatch.css",
       "src/shared/styles/components/index-card.css",
@@ -132,27 +132,25 @@ describe("official theme styles", () => {
     }
 
     const contract = read("src/theme/browser/ui/styles/contract.css");
-    const prose = read("src/shared/styles/prose.css");
-    const markdown = read("src/rendering/browser/styles/markdown.css");
+    const prose = read("src/theme/themes/default/prose.css");
+    const markdown = read("src/theme/themes/default/markdown.css");
     // El código y la cita son de `rendering`: el contrato del tema ya no los define.
     expect(contract).not.toMatch(/content-(?:inline|block)-code|content-quote/);
     expect(contract).not.toContain("--theme-content-inline-code-bg");
-    expect(markdown).toContain("--nb-rendering-block-code-bg: color-mix(in srgb, var(--theme-text) 88%, var(--theme-page-bg) 12%)");
-    expect(markdown).toContain("--nb-rendering-block-code-text: var(--theme-page-bg)");
-    expect(markdown).toContain("--nb-rendering-block-code-bg: var(--theme-surface-bg)");
-    expect(markdown).toContain("--nb-rendering-block-code-text: var(--theme-text)");
-    expect(markdown).toContain("var(--nb-rendering-inline-code-bg)");
-    expect(markdown).toContain("var(--nb-rendering-block-code-bg)");
+    expect(markdown).toContain("background-color: color-mix(in srgb, var(--theme-text) 88%, var(--theme-page-bg) 12%)");
+    expect(markdown).toContain("color: var(--theme-page-bg)");
+    expect(markdown).toMatch(/\[data-color-mode="dark"\] \.prose pre \{\s*background-color: var\(--theme-surface-bg\)/);
+    expect(markdown).toMatch(/\[data-color-mode="dark"\] \.prose pre code \{\s*color: var\(--theme-text\)/);
+    expect(markdown).toContain("background: var(--theme-surface-raised)");
     expect(prose).not.toContain('data-language="plaintext"');
     expect(markdown).not.toContain('data-language="plaintext"');
-    expect(markdown).toContain("color: var(--nb-rendering-block-code-text)");
   });
 
   it("tightens line spacing only for graph code fences", () => {
-    const prose = read("src/rendering/browser/styles/markdown.css");
+    const prose = read("src/rendering/browser/styles/structure.css");
 
-    expect(prose).toMatch(/\.prose pre\s*>\s*code\.language-graph\s*\{[^}]*line-height:\s*1;[^}]*white-space:\s*pre;/s);
-    expect(prose).not.toMatch(/\.prose pre code\s*\{[^}]*line-height:/s);
+    expect(prose).toMatch(/\.md-body pre\s*>\s*code\.language-graph\s*\{[^}]*line-height:\s*1;[^}]*white-space:\s*pre;/s);
+    expect(read("src/theme/themes/default/markdown.css")).not.toMatch(/\.prose pre code\s*\{[^}]*line-height:/s);
   });
 
   it("uses identity presets across the book shell and document components", () => {
@@ -160,7 +158,7 @@ describe("official theme styles", () => {
     const utilities = read("src/shared/styles/utilities.css");
     const hatch = read("src/shared/styles/components/hatch.css");
     const cards = read("src/shared/styles/components/index-card.css");
-    const prose = read("src/shared/styles/prose.css");
+    const prose = read("src/theme/themes/default/prose.css");
     const shell = read("src/layouts/components/LayoutShell.astro");
     const header = read("src/layouts/components/Header.astro");
     const toc = read("src/documents/browser/components/TableOfContents/TocNav.astro");
@@ -246,7 +244,7 @@ describe("official theme styles", () => {
     const preference = read("src/theme/server/application/ColorModePreference.ts");
     const toggle = read("src/theme/browser/ui/components/ColorModeToggle.astro");
     const contract = read("src/theme/browser/ui/styles/contract.css");
-    const prose = read("src/shared/styles/prose.css");
+    const prose = read("src/theme/themes/default/prose.css");
 
     expect(preference).toContain('ColorModePreference = "light" | "dark"');
     expect(preference).toContain(': "light";');
@@ -290,7 +288,7 @@ describe("official theme styles", () => {
     const toolbar = read("src/documents/browser/ui/components/EditorToolbar.astro");
     const toc = read("src/documents/browser/components/TableOfContents/TocNav.astro");
     const toast = read("src/toast/browser/ToastHost.astro");
-    const prose = read("src/rendering/browser/styles/markdown.css");
+    const prose = read("src/theme/themes/default/markdown.css");
     const nanobookCard = read("src/nanobooks/browser/ui/NanobookCard.astro");
     const nanobooksPage = read("src/nanobooks/browser/ui/NanobooksPage.astro");
     const newDocumentPage = read("src/documents/browser/ui/pages/NewPage.astro");
@@ -324,7 +322,7 @@ describe("official theme styles", () => {
 
   it("applies density and reading scale to the page layout", () => {
     const shell = read("src/layouts/components/LayoutShell.astro");
-    const prose = read("src/shared/styles/prose.css");
+    const prose = read("src/theme/themes/default/prose.css");
     expect(shell).toContain("gap: var(--theme-content-gap)");
     expect(prose).toContain("margin-block-start: var(--theme-content-gap)");
     expect(prose).toContain("font-size: var(--theme-font-scale)");
@@ -353,8 +351,8 @@ describe("official theme styles", () => {
   });
 
   it("pre and tables take their look from tokens the theme defines, never from the theme's name", () => {
-    const markdown = read("src/rendering/browser/styles/markdown.css");
-    const prose = read("src/shared/styles/prose.css");
+    const markdown = read("src/theme/themes/default/markdown.css");
+    const prose = read("src/theme/themes/default/prose.css");
     expect(markdown).not.toMatch(/data-theme=/);
     expect(prose).not.toMatch(/data-theme=/);
     for (const token of ["content-pattern-image", "table-banding", "table-header-fg", "table-header-bg"]) {

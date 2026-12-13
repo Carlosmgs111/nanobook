@@ -31,12 +31,14 @@ describe("cascade layers", () => {
     expect(read(GLOBAL).split("\n")[0]).toBe('@import "../../theme/browser/ui/styles/layers.css";');
   });
 
-  it("the page content (prose.css and markdown.css) sits after utilities so it wins over the typography plugin", () => {
+  it("the page content (the default theme sheets and rendering's structure.css) sits after utilities so it wins over the typography plugin", () => {
     const order = read(LAYERS).match(/@layer\s+([^;{]+);/)![1].split(",").map((name) => name.trim());
     expect(order.indexOf("nb-content")).toBeGreaterThan(order.indexOf("utilities"));
     expect(order.indexOf("nb-content")).toBeLessThan(order.indexOf("nb-overrides"));
-    expect(read(GLOBAL)).toContain('@import "./prose.css" layer(nb-content);');
-    expect(firstRule(read("src/rendering/browser/styles/markdown.css"))).toMatch(/^@layer nb-content\s*\{/);
+    for (const sheet of ["prose.css", "markdown.css"]) {
+      expect(read(GLOBAL)).toContain(`@import "../../theme/themes/default/${sheet}" layer(nb-content);`);
+    }
+    expect(read(GLOBAL)).toMatch(/rendering\/browser\/styles\/structure\.css" layer\(nb-content\)/);
   });
 
   it("the typography plugin only reaches the rendered Markdown (.md-body), never the page's .prose", () => {
