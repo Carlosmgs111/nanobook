@@ -1,4 +1,5 @@
 ---
+import "../../ui/styles/navigation.css";
 import FileSVG from "../../../../shared/icons/file.svg";
 import FolderSVG from "../../../../shared/icons/folder.svg";
 import LockSVG from "../../../../shared/icons/lock.svg";
@@ -87,23 +88,23 @@ const { entries, navigationService } = Astro.props;
       line-height: 1.25rem;
       width: 100%;
       min-width: 0;
-      color: var(--theme-navigation-breadcrumb-text);
+      color: var(--nb-navigation-breadcrumb-text);
       position: relative;
       z-index: 10;
     }
 
     .sidebar-link:hover .sidebar-icon,
     .sidebar-link:hover .sidebar-text {
-      border-color: var(--theme-navigation-sidebar-border);
-      background: var(--theme-navigation-index-card-hover);
+      border-color: var(--nb-navigation-sidebar-border);
+      background: var(--theme-surface-hover);
       color: var(--theme-content-primary);
     }
 
     .sidebar-link[aria-current="page"] .sidebar-icon,
     .sidebar-link[aria-current="page"] .sidebar-text {
       border-color: var(--theme-action-primary);
-      background: var(--theme-navigation-selected-bg);
-      color: var(--theme-navigation-selected-text);
+      background: var(--nb-navigation-selected-bg);
+      color: var(--nb-navigation-selected-text);
     }
 
     .sidebar-icon {

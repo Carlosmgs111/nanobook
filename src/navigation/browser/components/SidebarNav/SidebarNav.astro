@@ -1,4 +1,5 @@
 ---
+import "../../ui/styles/navigation.css";
 import SidebarHeader from "./SidebarHeader.astro";
 import SidebarList from "./SidebarList.astro";
 import { resolveNavigation } from "../../ui/resolveNavigation";
@@ -53,8 +54,8 @@ const mode = normalizeSidebarMode(Astro.cookies.get(SIDEBAR_MODE_COOKIE)?.value)
     .sidebar-root {
       position: relative;
       border-right-width: 1px;
-      border-color: var(--theme-navigation-sidebar-border);
-      background-color: var(--theme-navigation-sidebar-bg);
+      border-color: var(--nb-navigation-sidebar-border);
+      background-color: var(--nb-navigation-sidebar-bg);
       border-radius: var(--theme-panel-radius);
       box-shadow: var(--theme-decoration-shadow);
       padding: 1.5rem;
@@ -109,8 +110,8 @@ const mode = normalizeSidebarMode(Astro.cookies.get(SIDEBAR_MODE_COOKIE)?.value)
         max-height: calc(100vh - 9rem);
         flex-shrink: 0;
         border-width: 1px;
-        border-color: var(--theme-navigation-sidebar-border);
-        background-color: var(--theme-navigation-sidebar-bg-raised);
+        border-color: var(--nb-navigation-sidebar-border);
+        background-color: var(--nb-navigation-sidebar-bg-raised);
         padding: 1rem;
         width: 16rem;
       }

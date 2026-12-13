@@ -10,7 +10,7 @@
     padding-right: 1rem;
     border: 1px solid var(--theme-border);
     border-radius: var(--theme-cover-radius);
-    background: var(--theme-navigation-index-card-bg);
+    background: var(--theme-surface-bg);
     box-shadow: var(--theme-decoration-shadow);
     color: var(--theme-content-primary);
     text-decoration: none;
@@ -20,7 +20,7 @@
   .index-card:hover,
   .index-card:focus-visible {
     border-color: var(--theme-action-primary);
-    background-color: var(--theme-navigation-index-card-hover);
+    background-color: var(--theme-surface-hover);
   }
 
   .index-card:focus-visible {

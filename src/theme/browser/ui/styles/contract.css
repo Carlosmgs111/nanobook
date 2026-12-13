@@ -50,8 +50,6 @@
   --theme-action-hover: color-mix(in srgb, var(--theme-accent) 85%, var(--theme-page-bg) 15%);
   --theme-action-active: color-mix(in srgb, var(--theme-accent) 75%, var(--theme-page-bg) 25%);
   --theme-control-disabled: color-mix(in srgb, var(--theme-text) 40%, var(--theme-page-bg) 60%);
-  --theme-navigation-selected-bg: var(--theme-surface-raised);
-  --theme-navigation-selected-text: var(--theme-text);
   --theme-border-soft: color-mix(in srgb, var(--theme-text) 15%, transparent);
   --theme-border-medium: color-mix(in srgb, var(--theme-text) 25%, transparent);
   --theme-border-strong: color-mix(in srgb, var(--theme-text) 45%, transparent);
@@ -59,16 +57,8 @@
   /* Layout: fondo que oscurece la página tras un panel lateral desplegado */
   --theme-drawer-backdrop: color-mix(in srgb, var(--theme-text) 60%, transparent);
 
-  /* Navigation */
-  --theme-navigation-breadcrumb-text: var(--theme-text-muted);
-  --theme-navigation-breadcrumb-current: var(--theme-text);
-  --theme-navigation-breadcrumb-separator: var(--theme-border);
-  --theme-navigation-breadcrumb-hover: var(--theme-accent);
-  --theme-navigation-sidebar-bg: var(--theme-page-bg);
-  --theme-navigation-sidebar-bg-raised: color-mix(in srgb, var(--theme-page-bg) 94%, var(--theme-text) 6%);
-  --theme-navigation-sidebar-border: var(--theme-border);
-  --theme-navigation-index-card-bg: var(--theme-surface-bg);
-  --theme-navigation-index-card-hover: color-mix(in srgb, var(--theme-surface-bg) 92%, var(--theme-accent) 8%);
+  /* Superficie con hover: la comparten tarjetas, menús y paneles de varios módulos */
+  --theme-surface-hover: color-mix(in srgb, var(--theme-surface-bg) 92%, var(--theme-accent) 8%);
 
   /* Renderizado Markdown */
   /* El código inline se integra con la superficie; los bloques sin resaltado
