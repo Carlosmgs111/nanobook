@@ -1,0 +1,51 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Recorre todo `src` en vez de listar archivos: un módulo nuevo queda cubierto sin registrarse en ninguna lista.
+ * Comprueba dos cosas que ningún otro test ve: que cada `var(--theme-*)` exista en el contrato y que los
+ * estilos de los módulos no fijen colores literales.
+ */
+const CONTRACT = "src/theme/browser/ui/styles/contract.css";
+
+const sources = (extensions: readonly string[]) =>
+  (readdirSync("src", { recursive: true }) as string[])
+    .map((path) => `src/${path.replaceAll("\\", "/")}`)
+    .filter((path) => extensions.some((extension) => path.endsWith(extension)) && !/\.test\.[cm]?[jt]sx?$/.test(path));
+
+const contract = readFileSync(CONTRACT, "utf8");
+// Las variables `--theme-light-*` y `--theme-dark-*` las instala el tema compilado en `<style data-nanobook-theme>`.
+const installedByTheme = /^--theme-(?:light|dark)-/;
+const defined = new Set([...contract.matchAll(/(--theme-[a-z0-9-]+)\s*:/g)].map((match) => match[1]));
+
+describe("token contract, walking every source file", () => {
+  it("walks the project (not an empty list)", () => {
+    expect(sources([".css", ".astro", ".ts"]).length).toBeGreaterThan(100);
+    expect(defined.size).toBeGreaterThan(50);
+  });
+
+  it("every var(--theme-*) names a token the contract defines", () => {
+    const unknown: string[] = [];
+    for (const path of sources([".css", ".astro", ".ts"])) {
+      for (const match of readFileSync(path, "utf8").matchAll(/var\(\s*(--theme-[a-z0-9-]+)/g)) {
+        const name = match[1];
+        if (!defined.has(name) && !installedByTheme.test(name)) unknown.push(`${path}: ${name}`);
+      }
+    }
+    expect(unknown).toEqual([]);
+  });
+
+  it("module styles never set a literal color; they use the theme's tokens", () => {
+    const literal = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab)\(/;
+    const offenders: string[] = [];
+    for (const path of sources([".css", ".astro"])) {
+      // El contrato es quien define los valores; el resto solo los consume.
+      if (path === CONTRACT) continue;
+      const lines = readFileSync(path, "utf8").split("\n");
+      lines.forEach((line, index) => {
+        if (literal.test(line)) offenders.push(`${path}:${index + 1}: ${line.trim()}`);
+      });
+    }
+    expect(offenders).toEqual([]);
+  });
+});
