@@ -5,7 +5,7 @@
 **Nivel:** Capa superior  ·  **Entornos:** browser / server / shared
 
 ## Qué hace
-- Define los 6 temas oficiales (`classic`, `nanobook`, `herbario`, `plano`, `monocromo`, `companio`) en `shared/OfficialThemeCatalog.ts`.
+- Define el único tema incluido, `default`, en `shared/OfficialThemeCatalog.ts`; cualquier otro id oficial (incluidos los de temas retirados como `classic` o `monocromo`) se lee como `default`.
 - Gestiona temas personalizados por usuario: crear, listar, leer y actualizar (`Theme`, `CreateTheme`, `UpdateTheme`, `ListThemes`, `GetTheme`). Solo se guardan los tokens que el usuario cambió sobre un tema base oficial.
 - Valida los tokens (`validateThemeTokens`): colores `#rrggbb`, tipografía, forma, layout y decoración con valores de un conjunto cerrado; rechaza campos no permitidos. Migra el campo heredado `decoration.pagePattern` a `decoration.pattern`.
 - Resuelve la referencia de tema de un nanobook (`ResolveTheme`) a variables `--theme-light-*` / `--theme-dark-*` y las compila (`CompileTheme`) en una hoja CSS determinista.
@@ -17,7 +17,7 @@
 ```text
 src/theme/
   shared/                       # Puro, usable en browser y server
-    OfficialThemeCatalog.ts     # Definiciones light/dark de los 6 temas; get(id) cae a monocromo si el id no existe
+    OfficialThemeCatalog.ts     # Definición light/dark del tema `default`; get(id) siempre resuelve a él
     ThemePresets.ts             # Valores concretos de presets (patrón, esquinas, sombra, densidad, ritmo, portada)
     ThemeCss.ts                 # serializeThemeCss: variables -> ":root[data-theme-key]{...}" ordenado
   server/
@@ -55,7 +55,7 @@ const { theme, installation, colorModePreference } = await app.themeModule.resol
 // <ThemeHead> escribe <style data-nanobook-theme is:inline set:html={installation.cssText}></style>
 ```
 - `theme/browser/ui/ThemeHead.astro` y `LayerOrder.astro` son los componentes que `Layout` y `LandingLayout` ponen en el `<head>`; `LayerOrder` va primero porque el navegador ordena las capas por su primera aparición.
-- Referencia de tema por defecto (sin referencia o id oficial desconocido): `monocromo`. `LandingLayout` solo admite `?theme=nanobook`; en otro caso usa `monocromo`.
+- Referencia de tema por defecto (sin referencia o id oficial desconocido): `default`. `LandingLayout` usa siempre `default`.
 - Endpoints (adaptadores finos en `src/pages/api`, todos `prerender = false` y protegidos con `routeProtector.protect(...)`; devuelven 401 sin `locals.currentUserId`):
 
 | Ruta | Método | Función |
@@ -83,4 +83,4 @@ const { theme, installation, colorModePreference } = await app.themeModule.resol
 Junto al código que verifican (dominio, `application/`, `infraestructure/rest`, `infraestructure/repository`, `shared/`, `browser/`). Ejecutar con `npx vitest run src/theme` (incluye `themeStyles.test.ts` sobre el contrato CSS, `ThemeNavigationController.test.ts`, `DrizzleThemeRepository.test.ts` y presets). `npm test` ejecuta además la configuración de Astro (`vitest.astro.config.ts`).
 
 ## Decisiones y límites conocidos
-- Comportamiento: un tema personalizado ausente cae a `monocromo` (`ResolveTheme` y `OfficialThemeCatalog.get`); la tabla es `theme`. Pendiente: `AssignNanobookThemeController` conserva `console.log` de depuración. Sin borrado de temas, historial ni recursos de imagen.
+- Comportamiento: un tema personalizado ausente cae a `default` (`ResolveTheme` y `OfficialThemeCatalog.get`); la tabla es `theme`. Pendiente: `AssignNanobookThemeController` conserva `console.log` de depuración. Sin borrado de temas, historial ni recursos de imagen.

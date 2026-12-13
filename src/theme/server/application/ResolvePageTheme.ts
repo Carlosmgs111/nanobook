@@ -11,7 +11,7 @@ export interface PageTheme {
 export interface PageThemeRequest {
   /** La referencia al tema que trae la ruta (p. ej. la del nanobook). Sin ella se usa el oficial indicado. */
   supplied?: ThemeReference;
-  /** Tema oficial de reserva; por defecto `monocromo`. */
+  /** Tema oficial de reserva; por defecto `default`. */
   officialId?: string;
   /** Valor crudo de la cookie del modo de color; cualquier cosa distinta de `light`/`dark` es `light`. */
   colorMode?: string;
@@ -27,7 +27,7 @@ export class ResolvePageTheme {
     private readonly compileTheme: CompileTheme,
   ) {}
 
-  async execute({ supplied, officialId = "monocromo", colorMode }: PageThemeRequest = {}): Promise<PageTheme> {
+  async execute({ supplied, officialId = "default", colorMode }: PageThemeRequest = {}): Promise<PageTheme> {
     const theme = await this.resolveTheme.execute(supplied ?? { kind: "official", id: officialId });
     return {
       theme,

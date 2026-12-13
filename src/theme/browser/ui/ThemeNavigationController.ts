@@ -30,8 +30,8 @@ export class ThemeNavigationController {
     if (!marker) return;
     try {
       this.apply({
-        theme: marker.dataset.theme ?? "monocromo",
-        key: marker.dataset.themeKey ?? "official:monocromo",
+        theme: marker.dataset.theme ?? "default",
+        key: marker.dataset.themeKey ?? "official:default",
         colorMode: marker.dataset.colorMode as ThemeNavigationState["colorMode"],
         variables: JSON.parse(marker.dataset.themeVariables ?? "{}"),
       });

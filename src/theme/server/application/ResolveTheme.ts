@@ -1,4 +1,5 @@
 import {
+  DEFAULT_THEME_ID,
   OfficialThemeCatalog,
   type OfficialThemeId,
 } from "../../shared/OfficialThemeCatalog";
@@ -22,7 +23,7 @@ export class ResolveTheme {
   ) {}
 
   async execute(reference: ThemeReference | undefined, _request?: Request): Promise<AppliedTheme> {
-    const selected = reference ?? { kind: "official", id: "monocromo" } as const;
+    const selected = reference ?? { kind: "official", id: DEFAULT_THEME_ID } as const;
     if (selected.kind === "custom") {
       const found = await this.repository.findById(selected.id);
       if (found.isSuccess && found.getValue()) {

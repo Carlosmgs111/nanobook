@@ -7,7 +7,7 @@ import ThemeHead from "../theme/browser/ui/ThemeHead.astro";
 import LayerOrder from "../theme/browser/ui/LayerOrder.astro";
 import { COLOR_MODE_COOKIE } from "../theme/server";
 
-const themeId = Astro.url.searchParams.get("theme") === "nanobook" ? "nanobook" : "monocromo";
+const themeId = "default";
 const app = await getApp();
 const pageTheme = await app.themeModule.resolvePageTheme.execute({
   officialId: themeId,

@@ -6,7 +6,7 @@ const validTheme = (overrides: Record<string, unknown> = {}) => ({
   id: "theme-1",
   ownerId: "owner-1",
   name: "Editorial",
-  baseThemeId: "nanobook" as const,
+  baseThemeId: "default" as const,
   tokens: {},
   ...overrides,
 });
@@ -80,7 +80,7 @@ describe("Theme", () => {
     { ownerId: " ", message: "ownerId" },
     { name: " ", message: "name" },
     { name: "x".repeat(81), message: "80" },
-    { baseThemeId: "missing", message: "baseThemeId" },
+    { baseThemeId: " ", message: "baseThemeId" },
   ])("rejects invalid persisted invariants", ({ message, ...overrides }) => {
     const result = Theme.create(validTheme(overrides));
     expect(result.isSuccess).toBe(false);

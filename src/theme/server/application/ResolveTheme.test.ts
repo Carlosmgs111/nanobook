@@ -6,59 +6,30 @@ import { InMemoryThemeRepository } from "../infraestructure/repository/InMemoryT
 import { ResolveTheme } from "./ResolveTheme";
 
 describe("ResolveTheme", () => {
-  it("uses monocromo when no theme is selected", async () => {
-    const result = await new ResolveTheme(
-      new OfficialThemeCatalog(),
-      new InMemoryThemeRepository(),
-    ).execute(undefined);
+  it("resolves the default theme when no theme is selected", async () => {
+    const result = await new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository()).execute(undefined);
 
-    expect(result.key).toBe("official:monocromo");
-  });
-
-  it("resolves the complete classic theme", async () => {
-    const result = await new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository()).execute({
-      kind: "official",
-      id: "classic",
-    });
-
-    expect(result).toMatchObject({
-      key: "official:classic",
-      baseId: "classic",
-    });
-    expect(result.darkVariables["--theme-dark-page-bg"]).toBe("#131517");
+    expect(result).toMatchObject({ key: "official:default", baseId: "default" });
+    expect(result.lightVariables["--theme-light-page-bg"]).toBe("#f1f1ee");
     expect(Object.keys(result.lightVariables)).toEqual(
       Object.keys(result.darkVariables).map((key) => key.replace("--theme-dark-", "--theme-light-")),
     );
   });
 
-  it("resolves official identity presets for both themes", async () => {
-    const resolver = new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository());
-    const nanobook = await resolver.execute({ kind: "official", id: "nanobook" });
-    const classic = await resolver.execute({ kind: "official", id: "classic" });
+  it.each(["classic", "nanobook", "monocromo"])("reads the retired official id %s as the default theme", async (id) => {
+    const result = await new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository()).execute({ kind: "official", id });
 
-    expect(nanobook.lightVariables["--theme-light-cover-radius"]).toBe("3px 9px 9px 3px");
-    expect(nanobook.lightVariables["--theme-light-cover-spine-width"]).toBe("12px");
-    expect(nanobook.lightVariables["--theme-light-decoration-corner-image"]).toBe("none");
-    expect(nanobook.lightVariables["--theme-light-decoration-pattern-image"]).toContain("var(--theme-decoration-pattern-color)");
-    expect(nanobook.lightVariables["--theme-light-decoration-shadow"]).toContain("12px 12px 0");
-    expect(classic.lightVariables["--theme-light-cover-radius"]).toBe("0px");
-    expect(classic.lightVariables["--theme-light-decoration-corner-image"]).toBe("none");
-    expect(classic.lightVariables["--theme-light-decoration-shadow"]).toBe("none");
-    expect(classic.lightVariables["--theme-light-decoration-pattern-image"]).toContain("linear-gradient(");
-    expect(classic.darkVariables["--theme-dark-decoration-pattern-image"]).toContain("linear-gradient(");
-    expect(classic.lightVariables["--theme-light-decoration-pattern-image"]).toContain("var(--theme-decoration-pattern-color)");
-    expect(classic.lightVariables["--theme-light-decoration-pattern-step"]).toBe("32px");
-    expect(nanobook.lightVariables["--theme-light-decoration-pattern-contrast"]).toBe("4%");
+    expect(result.key).toBe("official:default");
   });
 
-  it("falls back to monocromo for an unknown official id", async () => {
+  it("falls back to the default theme for an unknown official id", async () => {
     const result = await new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository()).execute({
       kind: "official",
       id: "missing",
     });
 
-    expect(result.key).toBe("official:monocromo");
-    expect(result.baseId).toBe("monocromo");
+    expect(result.key).toBe("official:default");
+    expect(result.baseId).toBe("default");
   });
 
   it("overlays validated custom tokens on the selected official base", async () => {
@@ -75,7 +46,7 @@ describe("ResolveTheme", () => {
     ).execute({ kind: "custom", id: "custom-1" });
 
     expect(result.key).toBe("custom:custom-1");
-    expect(result.baseId).toBe("nanobook");
+    expect(result.baseId).toBe("default");
     expect(result.lightVariables["--theme-light-accent"]).toBe("#3159d8");
     expect(result.darkVariables["--theme-dark-accent"]).toBe("#8ca7ff");
     expect(result.lightVariables["--theme-light-font-heading"]).toContain("Georgia");
@@ -105,26 +76,6 @@ describe("ResolveTheme", () => {
     expect(result.lightVariables["--theme-light-font-body"]).toBe("system-ui, sans-serif");
   });
 
-  it("inherits new identity presets for legacy custom themes and allows overrides", async () => {
-    const legacy = Theme.create({
-      id: "legacy", ownerId: "owner-1", name: "Legacy", baseThemeId: "nanobook", tokens: {},
-    }).getValue();
-    const customized = Theme.create({
-      id: "custom-cover", ownerId: "owner-1", name: "Plain", baseThemeId: "nanobook",
-      tokens: { shape: { cover: "square" }, decoration: { corners: "none", shadow: "flat", pattern: "none" } },
-    }).getValue();
-    const resolver = new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository([legacy, customized]));
-    const inherited = await resolver.execute({ kind: "custom", id: "legacy" });
-    const overridden = await resolver.execute({ kind: "custom", id: "custom-cover" });
-
-    expect(inherited.lightVariables["--theme-light-cover-spine-width"]).toBe("12px");
-    expect(inherited.lightVariables["--theme-light-decoration-shadow"]).toContain("12px 12px 0");
-    expect(overridden.lightVariables["--theme-light-cover-spine-width"]).toBe("0px");
-    expect(overridden.lightVariables["--theme-light-decoration-corner-image"]).toBe("none");
-    expect(overridden.lightVariables["--theme-light-decoration-pattern-image"]).toBe("none");
-    expect(overridden.lightVariables["--theme-light-decoration-shadow"]).toBe("none");
-  });
-
   it("migrates persisted page patterns into the global primitive", async () => {
     const legacy = Theme.create({
       id: "legacy-hatch", ownerId: "owner-1", name: "Legacy hatch", baseThemeId: "nanobook",
@@ -149,11 +100,11 @@ describe("ResolveTheme", () => {
     expect(result.lightVariables["--theme-light-decoration-pattern-contrast"]).toBe("14%");
   });
 
-  it("falls back to the complete monocromo theme when a custom theme is missing", async () => {
+  it("falls back to the complete default theme when a custom theme is missing", async () => {
     const result = await new ResolveTheme(
       new OfficialThemeCatalog(), new InMemoryThemeRepository(),
     ).execute({ kind: "custom", id: "missing" });
-    expect(result.key).toBe("official:monocromo");
+    expect(result.key).toBe("official:default");
     expect(result.lightVariables["--theme-light-page-bg"]).toBe("#f1f1ee");
     expect(Object.keys(result.lightVariables)).toHaveLength(Object.keys(result.darkVariables).length);
   });
@@ -169,23 +120,10 @@ describe("ResolveTheme", () => {
     expect(result.lightVariables["--theme-light-link"]).toBe("#2144bb");
     expect(result.lightVariables["--theme-light-focus-ring"]).toBe("#3159d8");
     expect(result.lightVariables["--theme-light-selection-bg"]).toBe("#3159d8");
-    expect(result.lightVariables["--theme-light-selection-text"]).toBe("#fffaf4");
+    expect(result.lightVariables["--theme-light-selection-text"]).toBe("#ffffff");
     expect(result.lightVariables["--theme-light-surface-raised"]).toContain("color-mix");
     expect(result.darkVariables["--theme-dark-focus-ring"]).toBe("#ffcc00");
-    expect(result.darkVariables["--theme-dark-link"]).toBe("#e4a080");
+    expect(result.darkVariables["--theme-dark-link"]).toBe("#f0f0ec");
   });
 
-  it("uses the available width by default and keeps custom reading measures", async () => {
-    const custom = Theme.create({
-      id: "reading", ownerId: "owner-1", name: "Reading", baseThemeId: "nanobook",
-      tokens: { typography: { rhythm: "airy" }, layout: { readingMeasure: "narrow" } },
-    }).getValue();
-    const resolver = new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository([custom]));
-    const result = await resolver.execute({ kind: "custom", id: "reading" });
-    const legacy = await resolver.execute({ kind: "official", id: "nanobook" });
-    expect(result.lightVariables["--theme-light-reading-measure"]).toBe("60ch");
-    expect(result.darkVariables["--theme-dark-body-line-height"]).toBe("1.9");
-    expect(legacy.lightVariables["--theme-light-reading-measure"]).toBe("100%");
-    expect(legacy.lightVariables["--theme-light-body-line-height"]).toBe("1.75");
-  });
 });

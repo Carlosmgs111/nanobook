@@ -34,7 +34,7 @@ export class Theme {
       return Result.fail(
         new InvalidThemeError("name admite máximo 80 caracteres")
       );
-    if (!["classic", "nanobook", "herbario", "plano", "monocromo", "companio"].includes(data.baseThemeId)) {
+    if (typeof data.baseThemeId !== "string" || !data.baseThemeId.trim()) {
       return Result.fail(new InvalidThemeError("baseThemeId es inválido"));
     }
     const tokens = validateThemeTokens(data.tokens);
@@ -43,6 +43,8 @@ export class Theme {
     return Result.ok(
       new Theme({
         ...data,
+        // Solo existe un tema base; los ids de temas retirados se leen como `default`.
+        baseThemeId: "default",
         id,
         ownerId,
         name,

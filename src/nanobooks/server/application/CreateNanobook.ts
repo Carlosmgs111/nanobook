@@ -55,7 +55,7 @@ export class CreateNanobook {
       ...input,
       id: input.id ?? crypto.randomUUID(),
       ownerId,
-      settings: input.settings ?? { theme: { kind: "official", id: "monocromo" } },
+      settings: input.settings ?? { theme: { kind: "official", id: "default" } },
       setupStatus: "pending",
     });
     if (!result.isSuccess) return Result.fail(result.getError());

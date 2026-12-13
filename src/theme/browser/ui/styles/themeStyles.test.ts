@@ -356,10 +356,7 @@ describe("official theme styles", () => {
     const markdown = read("src/rendering/browser/styles/markdown.css");
     const prose = read("src/shared/styles/prose.css");
     expect(markdown).not.toMatch(/data-theme=/);
-    // Lo que queda por nombre en prose.css es la regla horizontal y el borde del `main` de classic.
-    expect([...prose.matchAll(/data-theme="[a-z]+"\]\s+([^\s{,]+)/g)].map((match) => match[1]).sort()).toEqual(
-      [".hatch-divider", ".hatch-divider::after", ".hatch-divider::before", ".prose", ".prose", ".prose", "main"].sort(),
-    );
+    expect(prose).not.toMatch(/data-theme=/);
     for (const token of ["content-pattern-image", "table-banding", "table-header-fg", "table-header-bg"]) {
       expect(read("src/theme/browser/ui/styles/contract.css")).toContain(`--theme-${token}: var(--theme-light-${token},`);
       expect(read("src/theme/browser/ui/styles/contract.css")).toContain(`--theme-${token}: var(--theme-dark-${token},`);
@@ -368,22 +365,13 @@ describe("official theme styles", () => {
     expect(markdown).toContain("var(--theme-table-banding)");
   });
 
-  it("classic and nanobook switch off the pattern and the banding in the catalog; the themes that start from them ask for the texture again", () => {
+  it("the default theme is the only catalog entry and any other id resolves to it", () => {
     const catalog = new OfficialThemeCatalog();
-    for (const id of ["classic", "nanobook"]) {
-      const definition = catalog.get(id);
-      for (const mode of [definition.light, definition.dark]) {
-        expect(mode["content-pattern-image"], id).toBe("none");
-        expect(mode["table-banding"], id).toBe("transparent");
-        expect(mode["table-header-bg"], id).toBe("var(--theme-surface-raised)");
-      }
-    }
-    for (const id of ["monocromo", "herbario", "plano", "companio"]) {
-      for (const mode of [catalog.get(id).light, catalog.get(id).dark]) {
-        expect(mode["content-pattern-image"], id).toBe("var(--theme-decoration-pattern-image)");
-        expect(mode["table-banding"], id).toBe("var(--layer-1)");
-        expect(mode["table-header-fg"], id).toBe("var(--theme-action-primary)");
-      }
+    for (const id of ["default", "classic", "nanobook", "missing"]) expect(catalog.get(id).id).toBe("default");
+    for (const mode of [catalog.get("default").light, catalog.get("default").dark]) {
+      expect(mode["content-pattern-image"]).toBe("var(--theme-decoration-pattern-image)");
+      expect(mode["table-banding"]).toBe("var(--layer-1)");
+      expect(mode["table-header-fg"]).toBe("var(--theme-action-primary)");
     }
   });
 });

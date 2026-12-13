@@ -4,39 +4,9 @@ import { toThemeDetails, type ThemeSummary } from "./dto/ThemeDtos";
 
 const official: ThemeSummary[] = [
   {
-    reference: { kind: "official", id: "classic" },
-    name: "Grafito",
-    baseThemeId: "classic",
-    editable: false,
-  },
-  {
-    reference: { kind: "official", id: "nanobook" },
-    name: "Cuaderno",
-    baseThemeId: "nanobook",
-    editable: false,
-  },
-  {
-    reference: { kind: "official", id: "herbario" },
-    name: "Herbario",
-    baseThemeId: "herbario",
-    editable: false,
-  },
-  {
-    reference: { kind: "official", id: "plano" },
-    name: "Plano",
-    baseThemeId: "plano",
-    editable: false,
-  },
-  {
-    reference: { kind: "official", id: "monocromo" },
-    name: "Monocromo",
-    baseThemeId: "monocromo",
-    editable: false,
-  },
-  {
-    reference: { kind: "official", id: "companio" },
-    name: "Companio",
-    baseThemeId: "companio",
+    reference: { kind: "official", id: "default" },
+    name: "Predeterminado",
+    baseThemeId: "default",
     editable: false,
   },
 ];

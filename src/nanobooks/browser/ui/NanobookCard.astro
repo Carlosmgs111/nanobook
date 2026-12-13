@@ -6,7 +6,7 @@ import type { ThemeSummaryDto } from "../../../theme/browser/infrastructure/Http
 interface Props { nanobook: Nanobook; themes: ThemeSummaryDto[] }
 const { nanobook, themes } = Astro.props;
 const id = nanobook.getId();
-const currentTheme = nanobook.getSettings().theme ?? { kind: "official", id: "monocromo" };
+const currentTheme = nanobook.getSettings().theme ?? { kind: "official", id: "default" };
 const inputClass = "w-full border border-[var(--theme-border)] bg-[var(--theme-page-bg)] px-3 py-2";
 const panelId = (name: string) => `nanobook-${id}-${name}`;
 ---

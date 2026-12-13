@@ -49,7 +49,7 @@ describe("CreateNanobook", () => {
     expect(result.isSuccess).toBe(true);
     expect(result.getValue().getSetupStatus()).toBe("ready");
     expect(result.getValue().getSettings()).toEqual({
-      theme: { kind: "official", id: "monocromo" },
+      theme: { kind: "official", id: "default" },
     });
     expect(rootDocument.ensure).toHaveBeenCalledTimes(1);
     expect(rootDocument.ensure.mock.calls[0]![0].getId()).toBe(
