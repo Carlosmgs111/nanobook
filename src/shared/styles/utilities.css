@@ -68,21 +68,13 @@
 
 /* Small plus-shaped corner marks for nested/inner elements */
 .corner-plus-sm,
-.hatch-section,
-.callout,
-.prose blockquote,
-.prose details,
-.prose table {
+.hatch-section {
   position: relative;
   --corner-color: var(--theme-decoration-mark-color);
 }
 
 .corner-plus-sm::after,
-.hatch-section::after,
-.callout::after,
-.prose blockquote::after,
-.prose details::after,
-.prose table::after {
+.hatch-section::after {
   content: "";
   position: absolute;
   inset: -7px;
@@ -104,9 +96,4 @@
   pointer-events: none;
   z-index: 2;
   background: var(--theme-decoration-corner-image);
-}
-
-/* Suppress corner accents on nested blockquotes */
-.prose blockquote blockquote::after {
-  content: none;
 }

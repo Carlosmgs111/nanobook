@@ -60,19 +60,6 @@
   /* Superficie con hover: la comparten tarjetas, menús y paneles de varios módulos */
   --theme-surface-hover: color-mix(in srgb, var(--theme-surface-bg) 92%, var(--theme-accent) 8%);
 
-  /* Renderizado Markdown */
-  /* El código inline se integra con la superficie; los bloques sin resaltado
-     invierten fondo y texto en claro y usan la superficie activa en oscuro. */
-  --theme-content-inline-code-bg: var(--theme-surface-raised);
-  --theme-content-inline-code-fg: var(--theme-content-primary);
-  --theme-content-inline-code-grid: transparent;
-  --theme-content-inline-code-border: var(--theme-border-medium);
-  --theme-content-inline-code-glow: transparent;
-  --theme-content-block-code-bg: color-mix(in srgb, var(--theme-text) 88%, var(--theme-page-bg) 12%);
-  --theme-content-block-code-grid: transparent;
-  --theme-content-block-code-text: var(--theme-page-bg);
-  --theme-content-quote-bg: color-mix(in srgb, var(--theme-surface-bg) 88%, var(--theme-text) 12%);
-
   /* Estados y decoraciones */
   --theme-status-error: var(--theme-light-status-error);
   --theme-status-warning: var(--theme-light-status-warning);
@@ -88,13 +75,6 @@
   --grid-step: 32px;
   --line-thickness: 1px;
   --hatch-gap: 8px;
-  --inline-code-bg: var(--theme-content-inline-code-bg);
-  --inline-code-fg: var(--theme-content-inline-code-fg);
-  --inline-code-grid: var(--theme-content-inline-code-grid);
-  --inline-code-border: var(--theme-content-inline-code-border);
-  --inline-code-glow: var(--theme-content-inline-code-glow);
-  --pre-bg: var(--theme-content-block-code-bg);
-  --pre-grid: var(--theme-content-block-code-grid);
   --layer-1: color-mix(in srgb, var(--theme-text) 3%, transparent);
   --layer-2: color-mix(in srgb, var(--theme-text) 6%, transparent);
   --layer-3: color-mix(in srgb, var(--theme-text) 9%, transparent);
@@ -145,11 +125,4 @@
   --theme-status-success: var(--theme-dark-status-success);
   --theme-status-info: var(--theme-dark-status-info);
   --surface-rgb: 255, 255, 255;
-  --theme-content-inline-code-bg: var(--theme-surface-raised);
-  --theme-content-inline-code-fg: var(--theme-content-primary);
-  --theme-content-inline-code-border: var(--theme-border-medium);
-  --theme-content-inline-code-glow: transparent;
-  --theme-content-block-code-bg: var(--theme-surface-bg);
-  --theme-content-block-code-grid: transparent;
-  --theme-content-block-code-text: var(--theme-text);
 }

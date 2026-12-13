@@ -35,7 +35,7 @@ src/theme/
     ui/ThemesPage.astro, ThemeEditor.astro, ThemeEditorController(.astro/.ts)
     ui/ThemeNavigationController.ts     # Reinstala la hoja del tema tras navegar
     ui/components/ColorModeToggle.astro
-    ui/styles/contract.css              # Selecciona paleta activa y deriva roles semánticos
+    ui/styles/contract.css              # Selecciona paleta activa y deriva roles semánticos del núcleo (`--theme-*`); los roles de un solo módulo no viven aquí: los declara su dueño como `--nb-<idModulo>-*` (`navigation`, `rendering`)
 ```
 - **Dominio:** `Theme` (id, ownerId, nombre <= 80, `baseThemeId`, tokens validados; `Theme.create` devuelve `Result`), `ThemeTokens` y errores `InvalidThemeError` / `ThemeRepositoryError`.
 - **Aplicación:** `ResolveTheme`, `CompileTheme`, `GetAssignableTheme`, `AssignNanobookTheme`, `CreateTheme`, `UpdateTheme`, `ListThemes` (antepone los 6 oficiales con `editable: false`), `GetTheme`, `findOwned` (distingue `ThemeNotFoundError` de `ThemeAccessDeniedError`) y `normalizeColorModePreference` (todo valor distinto de `light`/`dark` -> `light`).

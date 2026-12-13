@@ -141,20 +141,23 @@ describe("official theme styles", () => {
 
     const contract = read("src/theme/browser/ui/styles/contract.css");
     const prose = read("src/shared/styles/prose.css");
-    expect(contract).toContain("--theme-content-inline-code-bg");
-    expect(contract).toContain("--theme-content-block-code-bg");
-    expect(contract).toContain("--theme-content-block-code-bg: color-mix(in srgb, var(--theme-text) 88%, var(--theme-page-bg) 12%)");
-    expect(contract).toContain("--theme-content-block-code-text: var(--theme-page-bg)");
-    expect(contract).toContain("--theme-content-block-code-bg: var(--theme-surface-bg)");
-    expect(contract).toContain("--theme-content-block-code-text: var(--theme-text)");
-    expect(prose).toContain("var(--theme-content-inline-code-bg)");
-    expect(prose).toContain("var(--theme-content-block-code-bg)");
+    const markdown = read("src/rendering/browser/styles/markdown.css");
+    // El código y la cita son de `rendering`: el contrato del tema ya no los define.
+    expect(contract).not.toMatch(/content-(?:inline|block)-code|content-quote/);
+    expect(contract).not.toContain("--theme-content-inline-code-bg");
+    expect(markdown).toContain("--nb-rendering-block-code-bg: color-mix(in srgb, var(--theme-text) 88%, var(--theme-page-bg) 12%)");
+    expect(markdown).toContain("--nb-rendering-block-code-text: var(--theme-page-bg)");
+    expect(markdown).toContain("--nb-rendering-block-code-bg: var(--theme-surface-bg)");
+    expect(markdown).toContain("--nb-rendering-block-code-text: var(--theme-text)");
+    expect(markdown).toContain("var(--nb-rendering-inline-code-bg)");
+    expect(markdown).toContain("var(--nb-rendering-block-code-bg)");
     expect(prose).not.toContain('data-language="plaintext"');
-    expect(prose).toContain("color: var(--theme-content-block-code-text)");
+    expect(markdown).not.toContain('data-language="plaintext"');
+    expect(markdown).toContain("color: var(--nb-rendering-block-code-text)");
   });
 
   it("tightens line spacing only for graph code fences", () => {
-    const prose = read("src/shared/styles/prose.css");
+    const prose = read("src/rendering/browser/styles/markdown.css");
 
     expect(prose).toMatch(/\.prose pre\s*>\s*code\.language-graph\s*\{[^}]*line-height:\s*1;[^}]*white-space:\s*pre;/s);
     expect(prose).not.toMatch(/\.prose pre code\s*\{[^}]*line-height:/s);
@@ -301,7 +304,7 @@ describe("official theme styles", () => {
     const toolbar = read("src/documents/browser/ui/components/EditorToolbar.astro");
     const toc = read("src/documents/browser/components/TableOfContents/TocNav.astro");
     const toast = read("src/toast/browser/ToastHost.astro");
-    const prose = read("src/shared/styles/prose.css");
+    const prose = read("src/rendering/browser/styles/markdown.css");
     const nanobookCard = read("src/nanobooks/browser/ui/NanobookCard.astro");
     const nanobooksPage = read("src/nanobooks/browser/ui/NanobooksPage.astro");
     const newDocumentPage = read("src/documents/browser/ui/pages/NewPage.astro");
