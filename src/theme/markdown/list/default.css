@@ -7,7 +7,8 @@
   --tw-prose-bullets: var(--theme-md-marker);
 }
 
-.md-body :is(ul, ol):not([class]) {
+/* La lista de tareas lleva la clase `contains-task-list`: recibe el mismo panel que las demás. */
+.md-body :is(ul, ol):is(:not([class]), .contains-task-list) {
   padding: 0.5rem 0 0.5rem 2.5rem;
   border-radius: var(--theme-panel-radius);
   background-color: var(--theme-md-surface);

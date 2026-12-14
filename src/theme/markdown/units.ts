@@ -19,7 +19,12 @@ export const MARKDOWN_UNITS: readonly MarkdownUnit[] = [
   { id: "text", variants: ["default"], tokens: ["md-caption", "md-strong", "md-text"], hooks: [] },
   { id: "heading", variants: ["default"], tokens: ["md-caption", "md-heading", "md-link"], hooks: [] },
   { id: "link", variants: ["default"], tokens: ["md-link"], hooks: [] },
-  { id: "list", variants: ["default"], tokens: ["md-marker", "md-surface", "md-surface-inner", "md-surface-strong"], hooks: [] },
+  {
+    id: "list",
+    variants: ["default"],
+    tokens: ["md-marker", "md-surface", "md-surface-inner", "md-surface-strong"],
+    hooks: ["contains-task-list"],
+  },
   { id: "hr", variants: ["default"], tokens: ["md-rule"], hooks: [] },
   { id: "quote", variants: ["default", "bar"], tokens: ["md-quote-bg", "md-quote-border", "md-quote-text", "md-surface-inner", "md-surface-strong"], hooks: [] },
   {
