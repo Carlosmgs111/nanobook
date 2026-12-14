@@ -10,8 +10,9 @@ const SHAPE = {
   "panel-radius": "0px",
   "cover-radius": "0px",
   "cover-spine-width": "0px",
-  // Capa desplazada de línea fina, como los bloques superpuestos de un esquema: da relieve sin sombras difusas.
-  "decoration-shadow": "4px 4px 0 0 var(--theme-border-subtle)",
+  // Sin sombras, rayado ni cuadrícula de fondo: el relieve lo dan los escalones entre capas y los bordes finos.
+  "decoration-shadow": "none",
+  "decoration-pattern-image": "none",
 } as const;
 
 /** Resaltado de código tonal, sin color: escalas de tinta sobre el bloque oscuro. */

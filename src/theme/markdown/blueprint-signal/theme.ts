@@ -29,8 +29,6 @@ export const blueprintSignalTheme: ThemePackDefinition = {
   light: {
     "status-error": "#b3205f",
     "status-info": "#07788a",
-    "decoration-pattern-image": signalStripes(SIGNAL_LIGHT),
-    "decoration-pattern-contrast": "13%",
     "md-signal": SIGNAL_LIGHT,
     "md-link": "var(--theme-md-signal)",
     "md-quote-border": "var(--theme-text)",
@@ -39,8 +37,6 @@ export const blueprintSignalTheme: ThemePackDefinition = {
   dark: {
     "status-error": "#ff7aa8",
     "status-info": "#4fd0e2",
-    "decoration-pattern-image": signalStripes(SIGNAL_DARK),
-    "decoration-pattern-contrast": "11%",
     "md-signal": SIGNAL_DARK,
     "md-link": "var(--theme-md-signal)",
     "md-quote-border": "var(--theme-text)",
