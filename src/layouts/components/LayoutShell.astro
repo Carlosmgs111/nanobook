@@ -1,5 +1,8 @@
 ---
-import type { ViewControl, PageScript } from "../contributions/loadLayoutContributions";
+import type {
+  ViewControl,
+  PageScript,
+} from "../contributions/loadLayoutContributions";
 import Header from "./Header.astro";
 import Footer from "./Footer.astro";
 import Background from "./Background.astro";
@@ -54,17 +57,13 @@ const {
   />
   <div
     id="content-wrapper"
-    class="content-wrapper z-10 mx-auto flex gap-6 md:px-6 md:py-12"
+    class="content-wrapper z-10 mx-auto flex"
     data-content-mode={contentWidth}
   >
     <SidePanel side="left" regions={regions} />
-    <main
-      class="border-x border-[var(--theme-border-subtle)] md:px-6 flex-1 min-w-0 overflow-x-hidden md:overflow-x-visible"
-    >
-      <div class="glass-panel">
-        <div class="prose max-w-none">
-          <slot />
-        </div>
+    <main class="flex-1 min-w-0 overflow-x-hidden md:overflow-x-visible">
+      <div class="prose max-w-none">
+        <slot />
       </div>
     </main>
     <SidePanel side="right" regions={regions} />
@@ -90,26 +89,6 @@ const {
 
 <style>
   @layer nb-components {
-    /* La hoja de lectura: superficie del tema con borde, sombra y el patrón de fondo en `::before`. */
-    .glass-panel {
-      position: relative;
-      padding: 0;
-      background: var(--theme-surface-bg);
-      border: 1px solid var(--theme-border);
-      border-radius: var(--theme-panel-radius);
-      box-shadow: var(--theme-decoration-shadow);
-    }
-
-    .glass-panel::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background-image: var(--theme-decoration-pattern-image);
-      background-size: var(--theme-decoration-pattern-step) var(--theme-decoration-pattern-step);
-      border-radius: inherit;
-    }
     :root {
       --content-width-min: 1280px;
     }
