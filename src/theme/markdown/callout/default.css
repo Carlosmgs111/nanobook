@@ -1,0 +1,55 @@
+/*
+ * Unidad Markdown `callout` (variante `default`): avisos generados desde directivas.
+ * Lee solo tokens `--theme-md-*`; el plugin de tipografía se configura aquí para este elemento.
+ */
+.callout {
+  position: relative;
+  margin: 1.5rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 2px solid var(--callout-border, var(--theme-border-strong));
+  background-color: var(--callout-bg, var(--theme-md-surface));
+  border-radius: var(--theme-panel-radius);
+  box-shadow: var(--theme-decoration-shadow);
+}
+
+.callout-title {
+  font-family: var(--theme-font-code);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--callout-accent, var(--theme-md-accent));
+  margin-bottom: 0.5rem;
+}
+
+.callout-content > *:first-child {
+  margin-top: 0;
+}
+
+.callout-content > *:last-child {
+  margin-bottom: 0;
+}
+
+.callout-note {
+  --callout-accent: var(--theme-md-accent);
+  --callout-border: var(--theme-border-strong);
+  --callout-bg: var(--theme-md-table-bg);
+}
+
+.callout-warning {
+  --callout-accent: var(--theme-status-warning);
+  --callout-border: color-mix(in srgb, var(--theme-status-warning) 50%, transparent);
+  --callout-bg: color-mix(in srgb, var(--theme-status-warning) 8%, transparent);
+}
+
+.callout-tip {
+  --callout-accent: var(--theme-status-success);
+  --callout-border: color-mix(in srgb, var(--theme-status-success) 50%, transparent);
+  --callout-bg: color-mix(in srgb, var(--theme-status-success) 8%, transparent);
+}
+
+.callout-info {
+  --callout-accent: var(--theme-status-info);
+  --callout-border: color-mix(in srgb, var(--theme-status-info) 50%, transparent);
+  --callout-bg: color-mix(in srgb, var(--theme-status-info) 8%, transparent);
+}

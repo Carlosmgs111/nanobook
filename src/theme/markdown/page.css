@@ -1,0 +1,27 @@
+/*
+ * Contenedor de página `.prose` (el layout envuelve cada página en él): relleno, tamaño base, color y separación de
+ * sus hijos directos. No contiene reglas de Markdown: esas viven en las unidades de `index.css`.
+ */
+.prose {
+  position: relative;
+  z-index: 1;
+  font-size: var(--theme-font-scale);
+  line-height: var(--theme-body-line-height);
+  --content-pad: 2rem;
+  padding: var(--content-pad);
+  color: var(--theme-md-text);
+}
+
+.prose > :where(h2, h3):not(:first-child) {
+  margin-block-start: var(--theme-space-section);
+}
+
+.prose > :where(p, ul, ol, pre, blockquote, table, details, hr):not(:first-child) {
+  margin-block-start: var(--theme-content-gap);
+}
+
+@media (width >= theme(--breakpoint-md)) {
+  .prose {
+    --content-pad: 3.5rem;
+  }
+}

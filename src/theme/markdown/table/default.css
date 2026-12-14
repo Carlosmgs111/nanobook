@@ -1,0 +1,35 @@
+/*
+ * Unidad Markdown `table` (variante `default`): tablas.
+ * Lee solo tokens `--theme-md-*`; el plugin de tipografía se configura aquí para este elemento.
+ */
+.md-body {
+  --tw-prose-th-borders: var(--theme-md-table-border);
+  --tw-prose-td-borders: var(--theme-md-table-border);
+}
+
+.md-body table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--theme-md-table-border);
+  border-radius: var(--theme-panel-radius);
+  background-color: var(--theme-md-table-bg);
+  box-shadow: var(--theme-decoration-shadow);
+  overflow: hidden;
+}
+
+.md-body tbody tr:nth-child(even) {
+  background-color: var(--theme-md-table-band);
+}
+
+.md-body th,
+.md-body td {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--theme-md-table-border);
+}
+
+.md-body th {
+  color: var(--theme-md-table-head-fg);
+  background-color: var(--theme-md-table-head-bg);
+  background-image: var(--theme-decoration-pattern-image);
+  background-size: var(--theme-decoration-pattern-step) var(--theme-decoration-pattern-step);
+}

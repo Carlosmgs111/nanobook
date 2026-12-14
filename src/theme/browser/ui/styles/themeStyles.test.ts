@@ -5,7 +5,16 @@ import { InMemoryThemeRepository } from "../../../server/infraestructure/reposit
 import { ResolveTheme } from "../../../server/application/ResolveTheme";
 import { CompileTheme } from "../../../server/application/CompileTheme";
 
-const read = (path: string) => readFileSync(path, "utf8");
+const unitSheets = () =>
+  readdirSync("src/theme/markdown", { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => readFileSync(`src/theme/markdown/${entry.name}/default.css`, "utf8"))
+    .join("\n");
+// Las hojas Markdown viven en unidades por elemento; estas rutas históricas leen todas juntas.
+const read = (path: string) =>
+  path === "src/theme/themes/default/prose.css" || path === "src/theme/themes/default/markdown.css"
+    ? readFileSync("src/theme/markdown/page.css", "utf8") + unitSheets()
+    : readFileSync(path, "utf8");
 
 const businessPresentationFiles = [
   "src/financial-content/browser/ui/styles/financial-content.css",

@@ -40,7 +40,7 @@ src/shared/
     scroll-spy.ts                   # findActiveIndex(scrollY, offsets, offset=120) por búsqueda binaria
     documentPath.ts                 # toDocumentId(filePath, { basePath, lowercase })
   icons/                            # SVG (chevrons, file, folder, home, list, lock, maximize, menu, moon, sun, x...)
-  styles/                           # global.css importa base.css, utilities.css y components/hatch.css, más las hojas del tema `default` (`theme/themes/default/prose.css` y `markdown.css`) y `rendering/browser/styles/structure.css` (más el contrato de `theme`), nunca la hoja de un módulo: cada componente importa la suya; components/index-card.css se importa aparte
+  styles/                           # global.css importa base.css, utilities.css y components/hatch.css, más las unidades de estilo Markdown de `theme/markdown/` (`page.css` e `index.css`) y `rendering/browser/styles/structure.css` (más el contrato de `theme`), nunca la hoja de un módulo: cada componente importa la suya; components/index-card.css se importa aparte
 ```
 
 - Puertos definidos: `EventBus`/`EventHandler` (`domain/bus`) y `RouteProtector` (`server/capabilities`). Implementan `EventBus`: `InMemoryEventBus` y `EventTargetEventBus`. `RouteProtector` lo implementa `AuthServerModule` (módulo `auth`). `server/agents` solo guarda el contrato de la herramienta que `agents` registra.

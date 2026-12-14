@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -31,12 +32,12 @@ describe("cascade layers", () => {
     expect(read(GLOBAL).split("\n")[0]).toBe('@import "../../theme/browser/ui/styles/layers.css";');
   });
 
-  it("the page content (the default theme sheets and rendering's structure.css) sits after utilities so it wins over the typography plugin", () => {
+  it("the page content (the Markdown units and rendering's structure.css) sits after utilities so it wins over the typography plugin", () => {
     const order = read(LAYERS).match(/@layer\s+([^;{]+);/)![1].split(",").map((name) => name.trim());
     expect(order.indexOf("nb-content")).toBeGreaterThan(order.indexOf("utilities"));
     expect(order.indexOf("nb-content")).toBeLessThan(order.indexOf("nb-overrides"));
-    for (const sheet of ["prose.css", "markdown.css"]) {
-      expect(read(GLOBAL)).toContain(`@import "../../theme/themes/default/${sheet}" layer(nb-content);`);
+    for (const sheet of ["page.css", "index.css"]) {
+      expect(read(GLOBAL)).toContain(`@import "../../theme/markdown/${sheet}" layer(nb-content);`);
     }
     expect(read(GLOBAL)).toMatch(/rendering\/browser\/styles\/structure\.css" layer\(nb-content\)/);
   });
@@ -80,6 +81,13 @@ describe("cascade layers", () => {
         match[1].replace(/^(\.\.\/)+/, "src/").replace(/^\.\//, "src/shared/styles/"),
       ),
     );
+    // Las hojas que importa una hoja ya en capa (p. ej. las unidades Markdown desde `markdown/index.css`) heredan su capa.
+    for (const path of [...layeredByGlobal]) {
+      if (!path.endsWith(".css") || !existsSync(path)) continue;
+      for (const match of read(path).matchAll(/@import\s+["'](\.[^"']+)["']\s*;/g)) {
+        layeredByGlobal.add(join(path, "..", match[1]).replaceAll("\\", "/"));
+      }
+    }
     const offenders = files(".css").filter(
       (path) =>
         path !== LAYERS &&

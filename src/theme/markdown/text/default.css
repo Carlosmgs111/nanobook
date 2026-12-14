@@ -1,0 +1,26 @@
+/*
+ * Unidad Markdown `text` (variante `default`): texto corrido y énfasis.
+ * Lee solo tokens `--theme-md-*`; el plugin de tipografía se configura aquí para este elemento.
+ */
+.md-body {
+  --tw-prose-body: var(--theme-md-text);
+  --tw-prose-lead: var(--theme-md-text);
+  --tw-prose-bold: var(--theme-md-strong);
+  --tw-prose-captions: var(--theme-md-caption);
+  --tw-prose-kbd: var(--theme-md-text);
+}
+
+.md-body :is(p, li, td, dd, figcaption, summary) {
+  color: var(--theme-md-text);
+}
+
+.md-body p + p {
+  margin-block-start: 1.25rem;
+}
+
+.md-body strong,
+.md-body b {
+  color: var(--theme-md-strong);
+  text-shadow: none;
+  font-weight: 600;
+}

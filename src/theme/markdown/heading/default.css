@@ -1,0 +1,49 @@
+/*
+ * Unidad Markdown `heading` (variante `default`): títulos h1 a h6.
+ * Lee solo tokens `--theme-md-*`; el plugin de tipografía se configura aquí para este elemento.
+ */
+.md-body {
+  --tw-prose-headings: var(--theme-md-heading);
+}
+
+.md-body h1 {
+  font-size: calc(2.25em * var(--theme-heading-scale));
+  font-family: var(--theme-font-heading);
+  color: var(--theme-md-heading);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.md-body h2 {
+  font-size: calc(1.5em * var(--theme-heading-scale));
+  font-family: var(--theme-font-heading);
+  color: var(--theme-md-heading);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.md-body h3 {
+  font-size: calc(1.25em * var(--theme-heading-scale));
+  font-family: var(--theme-font-heading);
+  color: var(--theme-md-link);
+  line-height: 1.3;
+}
+
+.md-body h4 {
+  font-size: calc(1em * var(--theme-heading-scale));
+  font-family: var(--theme-font-heading);
+  color: var(--theme-md-heading);
+  text-shadow: none;
+}
+
+.md-body h5 {
+  font-family: var(--theme-font-heading);
+  color: var(--theme-md-heading);
+  text-shadow: none;
+}
+
+.md-body h6 {
+  font-family: var(--theme-font-heading);
+  color: var(--theme-md-caption);
+  text-shadow: none;
+}

@@ -1,0 +1,42 @@
+/*
+ * Unidad Markdown `list` (variante `default`): listas ordenadas, desordenadas y anidadas.
+ * Lee solo tokens `--theme-md-*`; el plugin de tipografía se configura aquí para este elemento.
+ */
+.md-body {
+  --tw-prose-counters: var(--theme-md-marker);
+  --tw-prose-bullets: var(--theme-md-marker);
+}
+
+.md-body :is(ul, ol):not([class]) {
+  padding: 0.5rem 0 0.5rem 2.5rem;
+  border-radius: var(--theme-panel-radius);
+  background-color: var(--theme-md-surface);
+  box-shadow: var(--theme-decoration-shadow);
+}
+
+.md-body :is(ul, ol) :is(ul, ol) {
+  background-color: var(--theme-md-surface-inner);
+}
+
+.md-body :is(ul, ol) :is(ul, ol) :is(ul, ol) {
+  background-color: var(--theme-md-surface-strong);
+}
+
+.md-body ul:not([class]) li::marker {
+  color: var(--theme-md-marker);
+  font-size: 1.1em;
+}
+
+.md-body ol:not([class]) li::marker {
+  color: var(--theme-md-marker);
+  font-weight: 600;
+  font-family: var(--theme-font-code);
+}
+
+.md-body :is(ul, ol) :is(ul, ol) li::marker {
+  opacity: 0.8;
+}
+
+.md-body :is(ul, ol) :is(ul, ol) :is(ul, ol) li::marker {
+  opacity: 0.65;
+}

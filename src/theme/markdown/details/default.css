@@ -1,0 +1,62 @@
+/*
+ * Unidad Markdown `details` (variante `default`): bloques desplegables (`details` y `.md-details`).
+ * Lee solo tokens `--theme-md-*`; el plugin de tipografía se configura aquí para este elemento.
+ */
+.md-body details {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--theme-md-table-border);
+  border-radius: var(--theme-panel-radius);
+  background-color: var(--theme-md-surface);
+  box-shadow: var(--theme-decoration-shadow);
+}
+
+.md-body details summary {
+  cursor: pointer;
+  color: var(--theme-md-accent);
+  font-weight: 500;
+}
+
+.md-body details > *:not(summary) {
+  padding: 0.75rem 1rem;
+  margin-top: 0.5rem;
+  border-radius: var(--theme-panel-radius);
+  background-color: var(--theme-md-surface-inner);
+}
+
+.md-details {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--theme-md-table-border);
+  border-radius: var(--theme-panel-radius);
+  background-color: var(--theme-md-surface);
+  box-shadow: var(--theme-decoration-shadow);
+}
+
+.md-details-summary {
+  cursor: pointer;
+  color: var(--theme-md-accent);
+  font-weight: 500;
+  list-style: none;
+}
+
+.md-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.md-details-summary::before {
+  content: "▲";
+  display: inline-block;
+  width: 1.2em;
+  font-family: var(--theme-font-code);
+  color: var(--theme-md-accent);
+}
+
+.md-details[open] > .md-details-summary::before {
+  content: "▼";
+}
+
+.md-details-content {
+  padding: 0.75rem 1rem;
+  margin-top: 0.5rem;
+  border-radius: var(--theme-panel-radius);
+  background-color: var(--theme-md-surface-inner);
+}

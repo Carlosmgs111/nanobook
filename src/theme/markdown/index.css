@@ -1,0 +1,12 @@
+/* Unidades de estilo del Markdown (variante `default`). El registro está en `units.ts`. */
+@import "./text/default.css";
+@import "./heading/default.css";
+@import "./link/default.css";
+@import "./list/default.css";
+@import "./hr/default.css";
+@import "./code/default.css";
+@import "./task/default.css";
+@import "./quote/default.css";
+@import "./table/default.css";
+@import "./details/default.css";
+@import "./callout/default.css";

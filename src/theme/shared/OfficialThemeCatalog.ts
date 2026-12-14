@@ -13,7 +13,7 @@ type ThemeValues = Readonly<Record<string, string>>;
 
 /**
  * Configuración del Markdown del tema `default`: qué color o superficie recibe cada elemento renderizado. El contrato
- * (`markdown-contract.css`) los conecta con el plugin de tipografía; las reglas de forma de `markdown.css` los leen.
+ * los conecta con el plugin de tipografía en cada unidad de `theme/markdown/`, que también los lee en sus reglas de forma.
  * Los dos modos declaran las mismas claves; el bloque de código es lo único que cambia entre ellos.
  */
 const markdown: ThemeValues = {
@@ -38,6 +38,8 @@ const markdown: ThemeValues = {
   "md-surface": "color-mix(in srgb, var(--theme-text) 3%, transparent)",
   "md-surface-inner": "color-mix(in srgb, var(--theme-text) 6%, transparent)",
   "md-surface-strong": "color-mix(in srgb, var(--theme-text) 12%, transparent)",
+  "md-accent": "var(--theme-accent)",
+  "md-accent-text": "var(--theme-accent-text)",
 };
 
 export interface OfficialThemeDefinition {

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { MARKDOWN_UNITS } from "../../../markdown/units";
 
 /**
  * Recorre todo `src` en vez de listar archivos: un módulo nuevo queda cubierto sin registrarse en ninguna lista.
@@ -72,14 +73,13 @@ describe("token contract, walking every source file", () => {
 
   it("every --theme-md-* the Markdown sheets read is mapped by the contract and wired to the plugin or a shape rule", () => {
     const contract = readFileSync("src/theme/browser/ui/styles/contract.css", "utf8");
-    const wiring = readFileSync("src/theme/browser/ui/styles/markdown-contract.css", "utf8");
-    const sheets = readFileSync("src/theme/themes/default/markdown.css", "utf8") + wiring;
+    const sheets = MARKDOWN_UNITS.map((unit) => readFileSync(`src/theme/markdown/${unit.id}/default.css`, "utf8")).join("\n");
     const used = new Set([...sheets.matchAll(/var\((--theme-md-[a-z-]+)/g)].map((match) => match[1]));
     expect(used.size).toBeGreaterThan(15);
     for (const name of used) {
       expect(contract, name).toContain(`${name}: var(${name.replace("--theme-", "--theme-light-")});`);
       expect(contract, name).toContain(`${name}: var(${name.replace("--theme-", "--theme-dark-")});`);
     }
-    expect(wiring).toContain("--tw-prose-pre-bg: var(--theme-md-pre-bg)");
+    expect(sheets).toContain("--tw-prose-pre-bg: var(--theme-md-pre-bg)");
   });
 });

@@ -1,0 +1,34 @@
+/*
+ * Unidad Markdown `task` (variante `default`): casillas de las listas de tareas.
+ * Lee solo tokens `--theme-md-*`; el plugin de tipografía se configura aquí para este elemento.
+ */
+.md-body input[type="checkbox"] {
+  appearance: none;
+  width: 1em;
+  height: 1em;
+  border: 1.5px solid var(--theme-md-accent);
+  border-radius: var(--theme-control-radius);
+  background: transparent;
+  vertical-align: middle;
+  margin-right: 0.35rem;
+  margin-top: -0.15em;
+  cursor: default;
+  position: relative;
+}
+
+.md-body input[type="checkbox"]:checked {
+  background: var(--theme-md-accent);
+  border-color: var(--theme-md-accent);
+}
+
+.md-body input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.25em;
+  height: 0.45em;
+  border: solid var(--theme-md-accent-text);
+  border-width: 0 0.15em 0.15em 0;
+  transform: translate(-50%, -55%) rotate(45deg);
+}

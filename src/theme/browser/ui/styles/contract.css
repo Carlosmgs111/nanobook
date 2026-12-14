@@ -39,7 +39,7 @@
   --theme-decoration-pattern-contrast: var(--theme-light-decoration-pattern-contrast);
   --theme-decoration-shadow: var(--theme-light-decoration-shadow);
 
-  /* Configuración del Markdown del tema (ver markdown-contract.css) */
+  /* Configuración del Markdown del tema (lo leen las unidades de `theme/markdown/`) */
   --theme-md-text: var(--theme-light-md-text);
   --theme-md-heading: var(--theme-light-md-heading);
   --theme-md-link: var(--theme-light-md-link);
@@ -61,6 +61,8 @@
   --theme-md-surface: var(--theme-light-md-surface);
   --theme-md-surface-inner: var(--theme-light-md-surface-inner);
   --theme-md-surface-strong: var(--theme-light-md-surface-strong);
+  --theme-md-accent: var(--theme-light-md-accent);
+  --theme-md-accent-text: var(--theme-light-md-accent-text);
   --theme-md-pre-bg: var(--theme-light-md-pre-bg);
   --theme-md-pre-fg: var(--theme-light-md-pre-fg);
   --theme-md-syntax-comment: var(--theme-light-md-syntax-comment);
@@ -148,6 +150,8 @@
   --theme-md-surface: var(--theme-dark-md-surface);
   --theme-md-surface-inner: var(--theme-dark-md-surface-inner);
   --theme-md-surface-strong: var(--theme-dark-md-surface-strong);
+  --theme-md-accent: var(--theme-dark-md-accent);
+  --theme-md-accent-text: var(--theme-dark-md-accent-text);
   --theme-md-pre-bg: var(--theme-dark-md-pre-bg);
   --theme-md-pre-fg: var(--theme-dark-md-pre-fg);
   --theme-md-syntax-comment: var(--theme-dark-md-syntax-comment);

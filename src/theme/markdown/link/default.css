@@ -1,0 +1,19 @@
+/*
+ * Unidad Markdown `link` (variante `default`): enlaces del Markdown (un enlace de componente lleva clase y conserva sus colores).
+ * Lee solo tokens `--theme-md-*`; el plugin de tipografía se configura aquí para este elemento.
+ */
+.md-body {
+  --tw-prose-links: var(--theme-md-link);
+}
+
+.md-body a:not([class]) {
+  color: var(--theme-md-link);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--theme-md-link) 40%, transparent);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 150ms ease;
+}
+
+.md-body a:not([class]):hover {
+  text-decoration-color: var(--theme-md-link);
+}

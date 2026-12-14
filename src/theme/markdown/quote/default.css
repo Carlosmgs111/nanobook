@@ -1,0 +1,25 @@
+/*
+ * Unidad Markdown `quote` (variante `default`): citas, incluidas las anidadas.
+ * Lee solo tokens `--theme-md-*`; el plugin de tipografía se configura aquí para este elemento.
+ */
+.md-body {
+  --tw-prose-quotes: var(--theme-md-quote-text);
+  --tw-prose-quote-borders: var(--theme-md-quote-border);
+}
+
+.md-body blockquote {
+  padding: 0.75rem 1.25rem;
+  border-left: 2px solid var(--theme-md-quote-border);
+  border-radius: var(--theme-panel-radius);
+  background-color: var(--theme-md-quote-bg);
+  box-shadow: var(--theme-decoration-shadow);
+}
+
+.md-body blockquote blockquote {
+  background-color: var(--theme-md-surface-inner);
+  border-left-color: var(--theme-border-strong);
+}
+
+.md-body blockquote blockquote blockquote {
+  background-color: var(--theme-md-surface-strong);
+}
