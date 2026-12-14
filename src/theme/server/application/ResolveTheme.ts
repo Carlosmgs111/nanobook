@@ -37,7 +37,7 @@ export class ResolveTheme {
           baseId: definition.id,
           lightVariables: prefix(values.light, "light"),
           darkVariables: prefix(values.dark, "dark"),
-          markdown: nonDefaultVariants(custom.getTokens().markdown),
+          markdown: nonDefaultVariants({ ...definition.markdown, ...custom.getTokens().markdown }),
         };
       }
     }
@@ -48,7 +48,7 @@ export class ResolveTheme {
       baseId: definition.id,
       lightVariables: prefix(values.light, "light"),
       darkVariables: prefix(values.dark, "dark"),
-      markdown: {},
+      markdown: nonDefaultVariants(definition.markdown),
     };
   }
 }

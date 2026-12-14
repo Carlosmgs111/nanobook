@@ -9,6 +9,12 @@ const official: ThemeSummary[] = [
     baseThemeId: "default",
     editable: false,
   },
+  {
+    reference: { kind: "official", id: "quote-bar" },
+    name: "Citas con barra",
+    baseThemeId: "quote-bar",
+    editable: false,
+  },
 ];
 export class ListThemes {
   constructor(private readonly repository: ThemeRepository) {}

@@ -137,4 +137,15 @@ describe("ResolveTheme", () => {
     expect((await resolver.execute({ kind: "custom", id: "variants" })).markdown).toEqual({ quote: "bar" });
     expect((await resolver.execute({ kind: "official", id: "default" })).markdown).toEqual({});
   });
+
+  it("the quote-bar official theme keeps default colors and selects the bar quote", async () => {
+    const resolver = new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository());
+    const bar = await resolver.execute({ kind: "official", id: "quote-bar" });
+    const base = await resolver.execute({ kind: "official", id: "default" });
+
+    expect(bar.key).toBe("official:quote-bar");
+    expect(bar.markdown).toEqual({ quote: "bar" });
+    expect(bar.lightVariables).toEqual(base.lightVariables);
+    expect(bar.darkVariables).toEqual(base.darkVariables);
+  });
 });

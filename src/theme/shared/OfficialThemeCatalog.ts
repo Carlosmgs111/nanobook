@@ -4,9 +4,9 @@ import {
   shadowValue,
 } from "./ThemePresets";
 
-export type OfficialThemeId = "default";
+export type OfficialThemeId = "default" | "quote-bar";
 
-/** Id del único tema incluido; toda referencia oficial desconocida o retirada se resuelve a él. */
+/** Tema de reserva: toda referencia oficial desconocida o retirada se resuelve a él. */
 export const DEFAULT_THEME_ID: OfficialThemeId = "default";
 
 type ThemeValues = Readonly<Record<string, string>>;
@@ -46,6 +46,8 @@ export interface OfficialThemeDefinition {
   id: OfficialThemeId;
   light: ThemeValues;
   dark: ThemeValues;
+  /** Variante elegida por unidad Markdown (ver `theme/markdown/units.ts`); lo no listado usa `default`. */
+  markdown?: Readonly<Record<string, string>>;
 }
 
 const base: OfficialThemeDefinition = {
@@ -152,12 +154,22 @@ const defaultTheme: OfficialThemeDefinition = {
   },
 };
 
-export class OfficialThemeCatalog {
-  private readonly definition = defaultTheme;
+/** Mismos colores y forma que `default`; solo cambia la variante de la cita. */
+const quoteBarTheme: OfficialThemeDefinition = {
+  ...defaultTheme,
+  id: "quote-bar",
+  markdown: { quote: "bar" },
+};
 
-  /** Cualquier id (incluidos los de temas retirados) resuelve al tema por defecto. */
-  get(_id?: string): OfficialThemeDefinition {
-    const definition = this.definition;
+const OFFICIAL_THEMES: Readonly<Record<string, OfficialThemeDefinition>> = {
+  default: defaultTheme,
+  "quote-bar": quoteBarTheme,
+};
+
+export class OfficialThemeCatalog {
+  /** Un id desconocido (incluidos los de temas retirados) resuelve al tema por defecto. */
+  get(id?: string): OfficialThemeDefinition {
+    const definition = (id !== undefined && Object.hasOwn(OFFICIAL_THEMES, id) ? OFFICIAL_THEMES[id] : undefined) ?? defaultTheme;
     const defaultDensity = "comfortable";
     const complete = (values: ThemeValues, mode: "light" | "dark") => ({
       ...values,
@@ -178,6 +190,7 @@ export class OfficialThemeCatalog {
       id: definition.id,
       light: complete(definition.light, "light"),
       dark: complete(definition.dark, "dark"),
+      markdown: definition.markdown ?? {},
     };
   }
 }

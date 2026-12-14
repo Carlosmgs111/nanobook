@@ -58,6 +58,7 @@ describe("theme management", () => {
     const result = await new ListThemes(repository).execute("owner-1");
     expect(result.getValue().map((theme) => theme.reference)).toEqual([
       { kind: "official", id: "default" },
+      { kind: "official", id: "quote-bar" },
       { kind: "custom", id: "owned" },
     ]);
   });
