@@ -17,20 +17,20 @@ export interface MarkdownUnit {
 
 export const MARKDOWN_UNITS: readonly MarkdownUnit[] = [
   { id: "text", variants: ["default"], tokens: ["md-caption", "md-strong", "md-text"], hooks: [] },
-  { id: "heading", variants: ["default", "blueprint"], tokens: ["md-caption", "md-heading", "md-link", "md-rule"], hooks: [] },
+  { id: "heading", variants: ["default", "blueprint"], tokens: ["md-caption", "md-heading", "md-link", "md-rule", "md-signal"], hooks: [] },
   { id: "link", variants: ["default", "blueprint"], tokens: ["md-link"], hooks: [] },
   {
     id: "list",
     variants: ["default", "blueprint"],
-    tokens: ["md-marker", "md-rule", "md-surface", "md-surface-inner", "md-surface-strong"],
+    tokens: ["md-marker", "md-rule", "md-signal", "md-surface", "md-surface-inner", "md-surface-strong"],
     hooks: ["contains-task-list"],
   },
-  { id: "hr", variants: ["default", "blueprint"], tokens: ["md-heading", "md-rule"], hooks: [] },
+  { id: "hr", variants: ["default", "blueprint"], tokens: ["md-rule", "md-signal"], hooks: [] },
   { id: "quote", variants: ["default", "blueprint"], tokens: ["md-quote-bg", "md-quote-border", "md-quote-text", "md-surface-inner", "md-surface-strong"], hooks: [] },
   {
     id: "code",
     variants: ["default", "blueprint"],
-    tokens: ["md-code-bg", "md-code-border", "md-code-fg", "md-pre-bg", "md-pre-fg", "md-rule", "md-syntax-comment", "md-syntax-constant", "md-syntax-function", "md-syntax-keyword", "md-syntax-punctuation", "md-syntax-string"],
+    tokens: ["md-code-bg", "md-code-border", "md-code-fg", "md-pre-bg", "md-pre-fg", "md-signal", "md-syntax-comment", "md-syntax-constant", "md-syntax-function", "md-syntax-keyword", "md-syntax-punctuation", "md-syntax-string"],
     hooks: [],
   },
   { id: "table", variants: ["default", "blueprint"], tokens: ["md-pre-bg", "md-pre-fg", "md-table-band", "md-table-bg", "md-table-border", "md-table-head-bg", "md-table-head-fg"], hooks: [] },

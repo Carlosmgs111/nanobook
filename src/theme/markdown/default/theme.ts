@@ -32,6 +32,7 @@ const markdown: ThemeValues = {
   "md-surface-strong": "color-mix(in srgb, var(--theme-text) 12%, transparent)",
   "md-accent": "var(--theme-accent)",
   "md-accent-text": "var(--theme-accent-text)",
+  "md-signal": "var(--theme-accent)",
 };
 
 const base = {

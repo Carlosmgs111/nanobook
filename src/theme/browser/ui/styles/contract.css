@@ -63,6 +63,7 @@
   --theme-md-surface-strong: var(--theme-light-md-surface-strong);
   --theme-md-accent: var(--theme-light-md-accent);
   --theme-md-accent-text: var(--theme-light-md-accent-text);
+  --theme-md-signal: var(--theme-light-md-signal);
   --theme-md-pre-bg: var(--theme-light-md-pre-bg);
   --theme-md-pre-fg: var(--theme-light-md-pre-fg);
   --theme-md-syntax-comment: var(--theme-light-md-syntax-comment);
@@ -152,6 +153,7 @@
   --theme-md-surface-strong: var(--theme-dark-md-surface-strong);
   --theme-md-accent: var(--theme-dark-md-accent);
   --theme-md-accent-text: var(--theme-dark-md-accent-text);
+  --theme-md-signal: var(--theme-dark-md-signal);
   --theme-md-pre-bg: var(--theme-dark-md-pre-bg);
   --theme-md-pre-fg: var(--theme-dark-md-pre-fg);
   --theme-md-syntax-comment: var(--theme-dark-md-syntax-comment);

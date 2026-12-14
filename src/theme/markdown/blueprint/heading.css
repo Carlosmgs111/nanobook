@@ -19,7 +19,7 @@
 :root[data-md-heading="blueprint"] .md-body h2 {
   font-size: calc(1.2em * var(--theme-heading-scale));
   padding-bottom: 0.35rem;
-  background-image: linear-gradient(var(--theme-md-heading), var(--theme-md-heading)), linear-gradient(var(--theme-md-rule), var(--theme-md-rule));
+  background-image: linear-gradient(var(--theme-md-signal), var(--theme-md-signal)), linear-gradient(var(--theme-md-rule), var(--theme-md-rule));
   background-size: 3rem 4px, 100% 1px;
   background-position: left bottom, left bottom;
   background-repeat: no-repeat;
@@ -36,7 +36,7 @@
   width: 0.55em;
   height: 0.55em;
   margin-right: 0.6em;
-  background: var(--theme-md-heading);
+  background: var(--theme-md-signal);
   vertical-align: baseline;
 }
 

@@ -16,5 +16,6 @@
 
 :root[data-md-list="blueprint"] .md-body ul:not([class]) li::marker {
   content: "■  ";
+  color: var(--theme-md-signal);
   font-size: 0.7em;
 }
