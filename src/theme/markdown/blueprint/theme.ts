@@ -10,7 +10,8 @@ const SHAPE = {
   "panel-radius": "0px",
   "cover-radius": "0px",
   "cover-spine-width": "0px",
-  "decoration-shadow": "none",
+  // Capa desplazada de línea fina, como los bloques superpuestos de un esquema: da relieve sin sombras difusas.
+  "decoration-shadow": "4px 4px 0 0 var(--theme-border-subtle)",
 } as const;
 
 /** Resaltado de código tonal, sin color: escalas de tinta sobre el bloque oscuro. */
@@ -44,18 +45,19 @@ export const blueprintTheme: ThemePackDefinition = {
     ...SYNTAX,
   },
   dark: {
-    "page-bg": "#131213",
-    "surface-bg": "#1c1b1c",
-    "surface-raised": "#262526",
+    // Escalones de ~1.2 de luminancia entre página, hoja y raised: con menos, las capas no se distinguen en oscuro.
+    "page-bg": "#0a090a",
+    "surface-bg": "#212021",
+    "surface-raised": "#302f30",
     text: "#ecebec",
     "text-muted": "#a9a6a7",
     accent: "#ecebec",
-    "accent-text": "#131213",
+    "accent-text": "#0a090a",
     border: "#6f6c6d",
-    "border-subtle": "#3a3839",
+    "border-subtle": "#403e3f",
     ...SHAPE,
     ...SYNTAX,
-    // El bloque de código se hunde por debajo del papel para que se distinga y la cabecera de tabla pese.
+    // El bloque de código se hunde por debajo de la hoja para que se distinga y la cabecera de tabla pese.
     "md-pre-bg": "#0a090a",
     "md-pre-fg": "#ecebec",
     "decoration-pattern-contrast": "6%",
