@@ -1,4 +1,5 @@
 import { InvalidThemeError } from "./errors";
+import { MARKDOWN_VARIANTS } from "../../markdown/units";
 
 const COLOR_KEYS = [
   "pageBg",
@@ -26,11 +27,14 @@ const ROOT_KEYS = [
   "shape",
   "layout",
   "decoration",
+  "markdown",
 ] as const;
 
 type ColorKey = (typeof COLOR_KEYS)[number];
 export type ThemeColorTokens = Partial<Record<ColorKey, string>>;
 export type ThemeTokens = {
+  /** Variante elegida por unidad de estilo del Markdown (ver `markdown/units.ts`); lo no elegido usa `default`. */
+  markdown?: Record<string, string>;
   light?: ThemeColorTokens;
   dark?: ThemeColorTokens;
   typography?: {
@@ -91,6 +95,7 @@ export function validateThemeTokens(
   }
 
   const presetChecks = {
+    markdown: MARKDOWN_VARIANTS,
     typography: {
       family: ["system-sans", "editorial-serif", "mono"],
       heading: ["system-sans", "editorial-serif", "mono"],

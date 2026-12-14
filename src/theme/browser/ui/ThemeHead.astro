@@ -14,4 +14,5 @@ const { theme, installation, colorModePreference } = Astro.props;
   data-theme-key={theme.key}
   data-color-mode={colorModePreference}
   data-theme-variables={JSON.stringify(installation.variables)}
+  data-theme-markdown={JSON.stringify(installation.markdown)}
 />

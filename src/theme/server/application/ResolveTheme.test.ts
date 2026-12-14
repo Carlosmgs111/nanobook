@@ -126,4 +126,15 @@ describe("ResolveTheme", () => {
     expect(result.darkVariables["--theme-dark-link"]).toBe("#f0f0ec");
   });
 
+
+  it("passes the chosen Markdown variants to the applied theme and ignores the default ones", async () => {
+    const custom = Theme.create({
+      id: "variants", ownerId: "owner-1", name: "Variants", baseThemeId: "default",
+      tokens: { markdown: { quote: "bar", table: "default" } },
+    }).getValue();
+    const resolver = new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository([custom]));
+
+    expect((await resolver.execute({ kind: "custom", id: "variants" })).markdown).toEqual({ quote: "bar" });
+    expect((await resolver.execute({ kind: "official", id: "default" })).markdown).toEqual({});
+  });
 });

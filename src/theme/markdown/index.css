@@ -7,6 +7,7 @@
 @import "./code/default.css";
 @import "./task/default.css";
 @import "./quote/default.css";
+@import "./quote/bar.css";
 @import "./table/default.css";
 @import "./details/default.css";
 @import "./callout/default.css";

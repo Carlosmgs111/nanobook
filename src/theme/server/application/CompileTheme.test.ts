@@ -5,7 +5,7 @@ describe("CompileTheme", () => {
   it("installs both palettes in one deterministic stylesheet", () => {
     const installation = new CompileTheme().execute({
       key: "custom:theme-1",
-      baseId: "classic",
+      baseId: "default",
       lightVariables: {
         "--theme-light-accent": "#111111",
         "--theme-light-page-bg": "#ffffff",
@@ -14,6 +14,7 @@ describe("CompileTheme", () => {
         "--theme-dark-accent": "#eeeeee",
         "--theme-dark-page-bg": "#000000",
       },
+      markdown: { quote: "bar" },
     });
 
     expect(installation.cssText).toBe(
@@ -21,5 +22,7 @@ describe("CompileTheme", () => {
     );
     expect(installation.cssText).not.toContain("style=");
     expect(installation.variables["--theme-light-accent"]).toBe("#111111");
+    expect(installation.markdown).toEqual({ quote: "bar" });
+    expect(installation.attributes).toEqual({ "data-md-quote": "bar" });
   });
 });

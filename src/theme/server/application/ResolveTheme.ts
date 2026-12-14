@@ -14,6 +14,8 @@ export interface AppliedTheme {
   baseId: OfficialThemeId;
   lightVariables: Readonly<Record<`--theme-light-${string}`, string>>;
   darkVariables: Readonly<Record<`--theme-dark-${string}`, string>>;
+  /** Variantes de las unidades Markdown distintas de `default`, por id de unidad. */
+  markdown: Readonly<Record<string, string>>;
 }
 
 export class ResolveTheme {
@@ -35,6 +37,7 @@ export class ResolveTheme {
           baseId: definition.id,
           lightVariables: prefix(values.light, "light"),
           darkVariables: prefix(values.dark, "dark"),
+          markdown: nonDefaultVariants(custom.getTokens().markdown),
         };
       }
     }
@@ -45,8 +48,13 @@ export class ResolveTheme {
       baseId: definition.id,
       lightVariables: prefix(values.light, "light"),
       darkVariables: prefix(values.dark, "dark"),
+      markdown: {},
     };
   }
+}
+
+function nonDefaultVariants(selected: Record<string, string> | undefined): Record<string, string> {
+  return Object.fromEntries(Object.entries(selected ?? {}).filter(([, variant]) => variant !== "default"));
 }
 
 const COLOR_NAMES = {

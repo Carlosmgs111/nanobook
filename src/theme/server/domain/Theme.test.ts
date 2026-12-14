@@ -70,6 +70,9 @@ describe("Theme", () => {
     { shape: { cover: "untrusted-css" } },
     { decoration: { shadow: "blur(100px)" } },
     { unknown: "value" },
+    { markdown: { quote: "ornate" } },
+    { markdown: { unknown: "default" } },
+    { markdown: {} },
   ])("rejects unsafe or unknown tokens", (tokens) => {
     expect(Theme.create(validTheme({ tokens })).isSuccess).toBe(false);
   });
@@ -93,5 +96,12 @@ describe("Theme", () => {
 
     expect(result.isSuccess).toBe(true);
     expect(result.getValue().getTokens()).toEqual({ decoration: { shadow: "soft" } });
+  });
+
+  it("accepts a Markdown variant that the index offers", () => {
+    const result = Theme.create(validTheme({ tokens: { markdown: { quote: "bar" } } }));
+
+    expect(result.isSuccess).toBe(true);
+    expect(result.getValue().getTokens()).toEqual({ markdown: { quote: "bar" } });
   });
 });

@@ -17,7 +17,7 @@ const { theme, colorModePreference } = pageTheme;
 const { pageScripts } = await loadLayoutContributions(app.layoutContributions);
 ---
 <!doctype html>
-<html lang="es" data-theme={theme.baseId} data-theme-key={theme.key} data-color-mode={colorModePreference}>
+<html lang="es" data-theme={theme.baseId} data-theme-key={theme.key} data-color-mode={colorModePreference} {...pageTheme.installation.attributes}>
   <head>
     <meta charset="utf-8" />
     <LayerOrder />

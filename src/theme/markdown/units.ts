@@ -21,7 +21,7 @@ export const MARKDOWN_UNITS: readonly MarkdownUnit[] = [
   { id: "link", variants: ["default"], tokens: ["md-link"], hooks: [] },
   { id: "list", variants: ["default"], tokens: ["md-marker", "md-surface", "md-surface-inner", "md-surface-strong"], hooks: [] },
   { id: "hr", variants: ["default"], tokens: ["md-rule"], hooks: [] },
-  { id: "quote", variants: ["default"], tokens: ["md-quote-bg", "md-quote-border", "md-quote-text", "md-surface-inner", "md-surface-strong"], hooks: [] },
+  { id: "quote", variants: ["default", "bar"], tokens: ["md-quote-bg", "md-quote-border", "md-quote-text", "md-surface-inner", "md-surface-strong"], hooks: [] },
   {
     id: "code",
     variants: ["default"],
@@ -46,3 +46,11 @@ export const MARKDOWN_UNITS: readonly MarkdownUnit[] = [
     hooks: ["callout", "callout-content", "callout-info", "callout-note", "callout-tip", "callout-title", "callout-warning"],
   },
 ];
+
+/** Atributo de `<html>` que activa una variante: `data-md-<unidad>="<variante>"`. Sin atributo vale `default`. */
+export const markdownAttribute = (unitId: string) => `data-md-${unitId}`;
+
+/** Variantes elegibles por unidad, para validar la selección de un tema. */
+export const MARKDOWN_VARIANTS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  MARKDOWN_UNITS.map((unit) => [unit.id, unit.variants]),
+);

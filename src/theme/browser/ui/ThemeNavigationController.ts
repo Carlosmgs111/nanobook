@@ -5,6 +5,8 @@ export interface ThemeNavigationState {
   key: string;
   variables: Record<string, string>;
   colorMode?: "light" | "dark";
+  /** Variantes de las unidades Markdown (`unidad` → `variante`); lo ausente vale `default`. */
+  markdown?: Record<string, string>;
 }
 
 export class ThemeNavigationController {
@@ -23,6 +25,11 @@ export class ThemeNavigationController {
     root.dataset.theme = state.theme;
     root.dataset.themeKey = state.key;
     if (state.colorMode) root.dataset.colorMode = state.colorMode;
+    // `data-md-<unidad>` ↔ `dataset.md<Unidad>`: se retiran las del tema anterior antes de escribir las nuevas.
+    for (const name of Object.keys(root.dataset)) if (/^md[A-Z]/.test(name)) delete root.dataset[name];
+    for (const [unit, variant] of Object.entries(state.markdown ?? {})) {
+      root.dataset[`md${unit.charAt(0).toUpperCase()}${unit.slice(1)}`] = variant;
+    }
   }
 
   syncFromDocument() {
@@ -34,6 +41,7 @@ export class ThemeNavigationController {
         key: marker.dataset.themeKey ?? "official:default",
         colorMode: marker.dataset.colorMode as ThemeNavigationState["colorMode"],
         variables: JSON.parse(marker.dataset.themeVariables ?? "{}"),
+        markdown: JSON.parse(marker.dataset.themeMarkdown ?? "{}"),
       });
     } catch { /* SSR root already contains a safe complete theme. */ }
   }
