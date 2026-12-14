@@ -1,0 +1,39 @@
+/*
+ * Unidad Markdown `details`, variante `blueprint`: estética de plano técnico (líneas finas, rectas, monoespaciada, rayados).
+ * Se activa con `data-md-details="blueprint"` en `<html>`, que escribe la instalación del tema.
+ */
+:root[data-md-details="blueprint"] .md-body details,
+:root[data-md-details="blueprint"] .md-details {
+  padding: 0;
+  border-radius: 0;
+  border: 1px solid var(--theme-md-rule);
+  background-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-md-details="blueprint"] .md-body details > summary,
+:root[data-md-details="blueprint"] .md-details-summary {
+  padding: 0.35rem 0.9rem;
+  font-family: var(--theme-font-code);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--theme-md-pre-fg);
+  background-color: var(--theme-md-pre-bg);
+}
+
+:root[data-md-details="blueprint"] .md-details-summary::before {
+  content: "+";
+  color: var(--theme-md-pre-fg);
+}
+
+:root[data-md-details="blueprint"] .md-details[open] > .md-details-summary::before {
+  content: "−";
+}
+
+:root[data-md-details="blueprint"] .md-body details > *:not(summary),
+:root[data-md-details="blueprint"] .md-details-content {
+  margin-top: 0;
+  border-radius: 0;
+  background-color: transparent;
+}

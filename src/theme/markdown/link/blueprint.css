@@ -1,0 +1,13 @@
+/*
+ * Unidad Markdown `link`, variante `blueprint`: estética de plano técnico (líneas finas, rectas, monoespaciada, rayados).
+ * Se activa con `data-md-link="blueprint"` en `<html>`, que escribe la instalación del tema.
+ */
+:root[data-md-link="blueprint"] .md-body a:not([class]) {
+  text-decoration-style: dashed;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--theme-md-link);
+}
+
+:root[data-md-link="blueprint"] .md-body a:not([class]):hover {
+  text-decoration-style: solid;
+}

@@ -1,13 +1,21 @@
 /* Unidades de estilo del Markdown (variante `default`). El registro está en `units.ts`. */
 @import "./text/default.css";
 @import "./heading/default.css";
+@import "./heading/blueprint.css";
 @import "./link/default.css";
+@import "./link/blueprint.css";
 @import "./list/default.css";
+@import "./list/blueprint.css";
 @import "./hr/default.css";
+@import "./hr/blueprint.css";
 @import "./code/default.css";
+@import "./code/blueprint.css";
 @import "./task/default.css";
 @import "./quote/default.css";
-@import "./quote/bar.css";
+@import "./quote/blueprint.css";
 @import "./table/default.css";
+@import "./table/blueprint.css";
 @import "./details/default.css";
+@import "./details/blueprint.css";
 @import "./callout/default.css";
+@import "./callout/blueprint.css";

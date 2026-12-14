@@ -1,0 +1,23 @@
+/*
+ * Unidad Markdown `callout`, variante `blueprint`: estética de plano técnico (líneas finas, rectas, monoespaciada, rayados).
+ * Se activa con `data-md-callout="blueprint"` en `<html>`, que escribe la instalación del tema.
+ */
+:root[data-md-callout="blueprint"] .callout {
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  border: 1px solid var(--callout-accent, var(--theme-md-rule));
+  border-left-width: 6px;
+  background-color: transparent;
+}
+
+:root[data-md-callout="blueprint"] .callout-title {
+  margin: 0;
+  padding: 0.3rem 0.9rem;
+  color: var(--theme-md-pre-fg);
+  background-color: var(--callout-accent, var(--theme-md-pre-bg));
+}
+
+:root[data-md-callout="blueprint"] .callout-content {
+  padding: 0.75rem 1rem;
+}

@@ -1,0 +1,11 @@
+/*
+ * Unidad Markdown `quote`, variante `blueprint`: estética de plano técnico (líneas finas, rectas, monoespaciada, rayados).
+ * Se activa con `data-md-quote="blueprint"` en `<html>`, que escribe la instalación del tema.
+ */
+:root[data-md-quote="blueprint"] .md-body blockquote {
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  border-left: 6px solid var(--theme-md-quote-border);
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}

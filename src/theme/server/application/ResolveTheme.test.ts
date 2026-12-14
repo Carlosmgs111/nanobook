@@ -130,22 +130,21 @@ describe("ResolveTheme", () => {
   it("passes the chosen Markdown variants to the applied theme and ignores the default ones", async () => {
     const custom = Theme.create({
       id: "variants", ownerId: "owner-1", name: "Variants", baseThemeId: "default",
-      tokens: { markdown: { quote: "bar", table: "default" } },
+      tokens: { markdown: { quote: "blueprint", table: "default" } },
     }).getValue();
     const resolver = new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository([custom]));
 
-    expect((await resolver.execute({ kind: "custom", id: "variants" })).markdown).toEqual({ quote: "bar" });
+    expect((await resolver.execute({ kind: "custom", id: "variants" })).markdown).toEqual({ quote: "blueprint" });
     expect((await resolver.execute({ kind: "official", id: "default" })).markdown).toEqual({});
   });
 
-  it("the quote-bar official theme keeps default colors and selects the bar quote", async () => {
+  it("the blueprint official theme selects the blueprint variant of the units it restyles", async () => {
     const resolver = new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository());
-    const bar = await resolver.execute({ kind: "official", id: "quote-bar" });
-    const base = await resolver.execute({ kind: "official", id: "default" });
+    const blueprint = await resolver.execute({ kind: "official", id: "blueprint" });
 
-    expect(bar.key).toBe("official:quote-bar");
-    expect(bar.markdown).toEqual({ quote: "bar" });
-    expect(bar.lightVariables).toEqual(base.lightVariables);
-    expect(bar.darkVariables).toEqual(base.darkVariables);
+    expect(blueprint.key).toBe("official:blueprint");
+    expect(blueprint.markdown).toMatchObject({ quote: "blueprint", heading: "blueprint", table: "blueprint" });
+    expect(blueprint.lightVariables["--theme-light-panel-radius"]).toBe("0px");
+    expect(blueprint.lightVariables["--theme-light-md-text"]).toBeDefined();
   });
 });

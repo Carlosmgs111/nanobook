@@ -14,7 +14,7 @@ describe("CompileTheme", () => {
         "--theme-dark-accent": "#eeeeee",
         "--theme-dark-page-bg": "#000000",
       },
-      markdown: { quote: "bar" },
+      markdown: { quote: "blueprint" },
     });
 
     expect(installation.cssText).toBe(
@@ -22,7 +22,7 @@ describe("CompileTheme", () => {
     );
     expect(installation.cssText).not.toContain("style=");
     expect(installation.variables["--theme-light-accent"]).toBe("#111111");
-    expect(installation.markdown).toEqual({ quote: "bar" });
-    expect(installation.attributes).toEqual({ "data-md-quote": "bar" });
+    expect(installation.markdown).toEqual({ quote: "blueprint" });
+    expect(installation.attributes).toEqual({ "data-md-quote": "blueprint" });
   });
 });

@@ -99,9 +99,9 @@ describe("Theme", () => {
   });
 
   it("accepts a Markdown variant that the index offers", () => {
-    const result = Theme.create(validTheme({ tokens: { markdown: { quote: "bar" } } }));
+    const result = Theme.create(validTheme({ tokens: { markdown: { quote: "blueprint" } } }));
 
     expect(result.isSuccess).toBe(true);
-    expect(result.getValue().getTokens()).toEqual({ markdown: { quote: "bar" } });
+    expect(result.getValue().getTokens()).toEqual({ markdown: { quote: "blueprint" } });
   });
 });

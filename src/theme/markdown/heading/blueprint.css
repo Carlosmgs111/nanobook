@@ -1,0 +1,45 @@
+/*
+ * Unidad Markdown `heading`, variante `blueprint`: estética de plano técnico (líneas finas, rectas, monoespaciada, rayados).
+ * Se activa con `data-md-heading="blueprint"` en `<html>`, que escribe la instalación del tema.
+ */
+:root[data-md-heading="blueprint"] .md-body :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--theme-font-code);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+:root[data-md-heading="blueprint"] .md-body h1 {
+  font-size: calc(1.75em * var(--theme-heading-scale));
+  padding-top: 0.75rem;
+  border-top: 8px solid var(--theme-md-heading);
+  letter-spacing: 0.04em;
+}
+
+:root[data-md-heading="blueprint"] .md-body h2 {
+  font-size: calc(1.2em * var(--theme-heading-scale));
+  padding-bottom: 0.35rem;
+  background-image: linear-gradient(var(--theme-md-heading), var(--theme-md-heading)), linear-gradient(var(--theme-md-rule), var(--theme-md-rule));
+  background-size: 3rem 4px, 100% 1px;
+  background-position: left bottom, left bottom;
+  background-repeat: no-repeat;
+}
+
+:root[data-md-heading="blueprint"] .md-body h3 {
+  font-size: calc(0.95em * var(--theme-heading-scale));
+  color: var(--theme-md-heading);
+}
+
+:root[data-md-heading="blueprint"] .md-body h3::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.6em;
+  background: var(--theme-md-heading);
+  vertical-align: baseline;
+}
+
+:root[data-md-heading="blueprint"] .md-body :is(h4, h5, h6) {
+  font-size: calc(0.8em * var(--theme-heading-scale));
+}

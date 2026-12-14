@@ -1,0 +1,20 @@
+/*
+ * Unidad Markdown `list`, variante `blueprint`: estética de plano técnico (líneas finas, rectas, monoespaciada, rayados).
+ * Se activa con `data-md-list="blueprint"` en `<html>`, que escribe la instalación del tema.
+ */
+:root[data-md-list="blueprint"] .md-body :is(ul, ol):is(:not([class]), .contains-task-list) {
+  border-radius: 0;
+  border-left: 1px solid var(--theme-md-rule);
+  background-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-md-list="blueprint"] .md-body :is(ul, ol) :is(ul, ol) {
+  background-color: transparent;
+  border-left: 1px dashed var(--theme-md-rule);
+}
+
+:root[data-md-list="blueprint"] .md-body ul:not([class]) li::marker {
+  content: "■  ";
+  font-size: 0.7em;
+}

@@ -10,9 +10,9 @@ const official: ThemeSummary[] = [
     editable: false,
   },
   {
-    reference: { kind: "official", id: "quote-bar" },
-    name: "Citas con barra",
-    baseThemeId: "quote-bar",
+    reference: { kind: "official", id: "blueprint" },
+    name: "Plano técnico",
+    baseThemeId: "blueprint",
     editable: false,
   },
 ];

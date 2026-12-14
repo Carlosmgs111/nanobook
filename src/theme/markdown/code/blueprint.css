@@ -1,0 +1,15 @@
+/*
+ * Unidad Markdown `code`, variante `blueprint`: estética de plano técnico (líneas finas, rectas, monoespaciada, rayados).
+ * Se activa con `data-md-code="blueprint"` en `<html>`, que escribe la instalación del tema.
+ */
+:root[data-md-code="blueprint"] .md-body code {
+  border-radius: 0;
+  background: transparent;
+}
+
+:root[data-md-code="blueprint"] .md-body pre {
+  border-radius: 0;
+  border-color: var(--theme-md-pre-bg);
+  outline: 1px solid var(--theme-md-rule);
+  outline-offset: 3px;
+}

@@ -1,0 +1,18 @@
+/*
+ * Unidad Markdown `hr`, variante `blueprint`: estética de plano técnico (líneas finas, rectas, monoespaciada, rayados).
+ * Se activa con `data-md-hr="blueprint"` en `<html>`, que escribe la instalación del tema.
+ */
+:root[data-md-hr="blueprint"] .md-body hr {
+  height: 1px;
+  background: none;
+  border: none;
+  border-top: 1px dashed var(--theme-md-rule);
+}
+
+:root[data-md-hr="blueprint"] .md-body hr::after {
+  content: "+";
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  padding: 0 0.6rem;
+  color: var(--theme-md-heading);
+}

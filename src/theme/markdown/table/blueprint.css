@@ -1,0 +1,25 @@
+/*
+ * Unidad Markdown `table`, variante `blueprint`: estética de plano técnico (líneas finas, rectas, monoespaciada, rayados).
+ * Se activa con `data-md-table="blueprint"` en `<html>`, que escribe la instalación del tema.
+ */
+:root[data-md-table="blueprint"] .md-body table {
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+:root[data-md-table="blueprint"] .md-body th {
+  padding-block: 0.35rem;
+  font-family: var(--theme-font-code);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--theme-md-pre-fg);
+  background-color: var(--theme-md-pre-bg);
+  background-image: none;
+}
+
+:root[data-md-table="blueprint"] .md-body tbody tr:nth-child(even) {
+  background-color: transparent;
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--theme-md-table-band) 6px 7px);
+}

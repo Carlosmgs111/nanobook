@@ -47,8 +47,8 @@ describe("ThemeNavigationController", () => {
   it("writes the Markdown variants and removes the previous theme's ones", () => {
     const root = { dataset: {}, style: new FakeStyle(), ownerDocument: createDocument() } as any;
     const controller = new ThemeNavigationController(root);
-    controller.apply({ theme: "default", key: "custom:a", variables: {}, markdown: { quote: "bar", table: "banded" } });
-    expect(root.dataset).toMatchObject({ mdQuote: "bar", mdTable: "banded" });
+    controller.apply({ theme: "default", key: "custom:a", variables: {}, markdown: { quote: "blueprint", table: "banded" } });
+    expect(root.dataset).toMatchObject({ mdQuote: "blueprint", mdTable: "banded" });
     controller.apply({ theme: "default", key: "official:default", variables: {} });
     expect(Object.keys(root.dataset).filter((name) => name.startsWith("md"))).toEqual([]);
   });
