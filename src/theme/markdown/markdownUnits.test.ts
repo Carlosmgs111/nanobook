@@ -11,7 +11,10 @@ describe("Markdown style units", () => {
     const packages = readdirSync("src/theme/markdown", { withFileTypes: true }).filter((entry) => entry.isDirectory());
     const ids = MARKDOWN_UNITS.map((unit) => unit.id);
     for (const pack of packages) {
-      const files = readdirSync(`src/theme/markdown/${pack.name}`).map((name) => name.replace(/\.css$/, ""));
+      // `theme.ts` es la definición del tema del paquete; el resto son hojas de elementos.
+      const files = readdirSync(`src/theme/markdown/${pack.name}`)
+        .filter((name) => name.endsWith(".css"))
+        .map((name) => name.replace(/\.css$/, ""));
       for (const file of files) expect(ids, `${pack.name}/${file}`).toContain(file);
       for (const file of files) {
         const unit = MARKDOWN_UNITS.find((candidate) => candidate.id === file)!;
