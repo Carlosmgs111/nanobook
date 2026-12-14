@@ -33,6 +33,13 @@ const markdown: ThemeValues = {
   "md-accent": "var(--theme-accent)",
   "md-accent-text": "var(--theme-accent-text)",
   "md-signal": "var(--theme-accent)",
+  // Resaltado de código: los colores de github-dark, sobre el bloque oscuro de ambos modos.
+  "md-syntax-comment": "#6a737d",
+  "md-syntax-punctuation": "#e1e4e8",
+  "md-syntax-keyword": "#f97583",
+  "md-syntax-function": "#b392f0",
+  "md-syntax-string": "#9ecbff",
+  "md-syntax-constant": "#79b8ff",
 };
 
 const base = {

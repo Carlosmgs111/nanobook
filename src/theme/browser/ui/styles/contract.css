@@ -85,7 +85,6 @@
   --theme-border-strong: color-mix(in srgb, var(--theme-text) 45%, transparent);
 
   /* Layout: fondo que oscurece la página tras un panel lateral desplegado */
-  --theme-drawer-backdrop: color-mix(in srgb, var(--theme-text) 60%, transparent);
 
   /* Superficie con hover: la comparten tarjetas, menús y paneles de varios módulos */
   --theme-surface-hover: color-mix(in srgb, var(--theme-surface-bg) 92%, var(--theme-accent) 8%);

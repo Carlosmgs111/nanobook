@@ -38,7 +38,7 @@ describe("token contract, walking every source file", () => {
 
   it("a module token --nb-<id>-* is declared and only used by the module that owns it", () => {
     // Provisional: el id sale hoy del directorio del módulo; pasará al campo explícito de su registro.
-    const owners: Record<string, string> = { navigation: "src/navigation/" };
+    const owners: Record<string, string> = { navigation: "src/navigation/", layouts: "src/layouts/" };
     const declared = new Set<string>();
     const uses: Array<[string, string]> = [];
     for (const path of sources([".css", ".astro", ".ts"])) {

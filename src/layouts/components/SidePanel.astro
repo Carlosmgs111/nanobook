@@ -66,41 +66,48 @@ const label = regions.labelFor(region) ?? "panel lateral";
   /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
   @reference "../../shared/styles/global.css";
 
-  .side-panel-frame { display: contents; }
-  .side-panel-backdrop,
-  .side-panel-close { display: none; }
+  @layer nb-components {
+    /* Rol de color del módulo `layouts` (sus tokens son `--nb-layouts-*`): el fondo que tapa la página tras el panel. */
+    :global(:root) {
+      --nb-layouts-drawer-backdrop: color-mix(in srgb, var(--theme-text) 60%, transparent);
+    }
 
-  @media (width < theme(--breakpoint-md)) {
-    .side-panel {
-      position: fixed;
-      top: 0;
-      bottom: 0;
-      z-index: 60;
-      width: min(80vw, 20rem);
-      display: none;
-    }
-    [data-side-panel="left"] .side-panel { left: 0; }
-    [data-side-panel="right"] .side-panel { right: 0; }
-    .side-panel-frame[data-open="true"] .side-panel { display: block; }
-    .side-panel-frame[data-open="true"] .side-panel-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      display: block;
-      background-color: var(--theme-drawer-backdrop);
-    }
-    /* El cierre queda sobre el fondo, junto al borde del panel: no compite con el contenido de la pieza. */
-    .side-panel-frame[data-open="true"] .side-panel-close {
-      position: fixed;
-      top: 0.75rem;
-      z-index: 61;
-      display: flex;
-    }
-    [data-side-panel="left"] .side-panel-close { left: calc(min(80vw, 20rem) + 0.75rem); }
-    [data-side-panel="right"] .side-panel-close { right: calc(min(80vw, 20rem) + 0.75rem); }
-  }
+    .side-panel-frame { display: contents; }
+    .side-panel-backdrop,
+    .side-panel-close { display: none; }
 
-  @media (width >= theme(--breakpoint-md)) {
-    .side-panel { display: contents; }
+    @media (width < theme(--breakpoint-md)) {
+      .side-panel {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        z-index: 60;
+        width: min(80vw, 20rem);
+        display: none;
+      }
+      [data-side-panel="left"] .side-panel { left: 0; }
+      [data-side-panel="right"] .side-panel { right: 0; }
+      .side-panel-frame[data-open="true"] .side-panel { display: block; }
+      .side-panel-frame[data-open="true"] .side-panel-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: block;
+        background-color: var(--nb-layouts-drawer-backdrop);
+      }
+      /* El cierre queda sobre el fondo, junto al borde del panel: no compite con el contenido de la pieza. */
+      .side-panel-frame[data-open="true"] .side-panel-close {
+        position: fixed;
+        top: 0.75rem;
+        z-index: 61;
+        display: flex;
+      }
+      [data-side-panel="left"] .side-panel-close { left: calc(min(80vw, 20rem) + 0.75rem); }
+      [data-side-panel="right"] .side-panel-close { right: calc(min(80vw, 20rem) + 0.75rem); }
+    }
+
+    @media (width >= theme(--breakpoint-md)) {
+      .side-panel { display: contents; }
+    }
   }
 </style>

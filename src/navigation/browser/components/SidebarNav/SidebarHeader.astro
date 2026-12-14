@@ -24,14 +24,23 @@ interface Props {
 }
 
 const { parentEntry, toggleId, mode, book } = Astro.props;
-
 ---
 
 <div
   id="sidebar-header"
   class="sidebar-header z-10 mb-6 flex items-center justify-between border-b border-[var(--nb-navigation-sidebar-border)] pb-2"
 >
-  {book && <a href={book.href} class="min-w-0 truncate text-sm font-semibold text-[var(--theme-action-primary)] hover:underline" title={book.name}>{book.name}</a>}
+  {
+    book && (
+      <a
+        href={book.href}
+        class="min-w-0 truncate text-sm font-semibold text-[var(--theme-action-primary)] hover:underline"
+        title={book.name}
+      >
+        {book.name}
+      </a>
+    )
+  }
   {
     parentEntry && (
       <a
@@ -41,11 +50,12 @@ const { parentEntry, toggleId, mode, book } = Astro.props;
       >
         <ToolTip id={"tooltip-" + parentEntry.id}>
           <i
-            class="sidebar-icon flex w-5 flex-shrink-0 justify-center"
+            class="sidebar-icon flex flex-shrink-0 justify-center -ml-1"
             slot="icon"
           >
             {parentEntry.path === "index" ? <HomeSVG /> : <FolderUpSVG />}
           </i>
+
           <span class="sidebar-text truncate" slot="label">
             {parentEntry.data.title}
           </span>
@@ -71,7 +81,10 @@ const { parentEntry, toggleId, mode, book } = Astro.props;
       padding-bottom: 0.5rem;
       gap: 0.5rem;
     }
-    .sidebar-parent { order: 3; width: 100%; }
+    .sidebar-parent {
+      order: 3;
+      width: 100%;
+    }
 
     .sidebar-icon {
       border-left: 2px solid transparent;
@@ -101,8 +114,15 @@ const { parentEntry, toggleId, mode, book } = Astro.props;
         align-items: center;
         margin-bottom: 0;
       }
-      :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-parent { display: none; }
-      :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-header > a:first-child { max-width: 2.5rem; overflow: hidden; }
+      :global(#sidebar[data-sidebar-mode="collapsed"]) .sidebar-parent {
+        display: none;
+      }
+      :global(#sidebar[data-sidebar-mode="collapsed"])
+        .sidebar-header
+        > a:first-child {
+        max-width: 2.5rem;
+        overflow: hidden;
+      }
     }
   }
 </style>

@@ -57,8 +57,9 @@ describe("official theme styles", () => {
     // Los roles de navegación son del módulo `navigation`, no del contrato del tema.
     expect(contract).not.toContain("navigation");
     expect(read("src/navigation/browser/ui/styles/navigation.css")).toContain("--nb-navigation-selected-bg:");
-    // El fondo de los paneles laterales es del layout, no de navigation.
-    expect(contract).toContain("--theme-drawer-backdrop:");
+    // El fondo de los paneles laterales es del layout (`--nb-layouts-drawer-backdrop`), no del contrato del tema.
+    expect(contract).not.toContain("drawer-backdrop");
+    expect(read("src/layouts/components/SidePanel.astro")).toContain("--nb-layouts-drawer-backdrop:");
     expect(contract).not.toContain("sidebar-backdrop");
     expect(base).toContain("::selection");
     expect(base).toContain("--theme-focus-ring");

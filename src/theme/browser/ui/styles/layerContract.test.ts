@@ -9,8 +9,6 @@ import { describe, expect, it } from "vitest";
 const LAYERS = "src/theme/browser/ui/styles/layers.css";
 const GLOBAL = "src/shared/styles/global.css";
 
-// Su <style> tiene cambios sin commit en otra rama: se envuelve cuando se integren, y entonces se quita de aquí.
-const PENDING = new Set(["src/layouts/components/SidePanel.astro"]);
 
 const files = (extension: string) =>
   (readdirSync("src", { recursive: true }) as string[])
@@ -65,7 +63,6 @@ describe("cascade layers", () => {
     const offenders: string[] = [];
     let checked = 0;
     for (const path of files(".astro")) {
-      if (PENDING.has(path)) continue;
       for (const match of read(path).matchAll(/<style(?![^>]*\bis:inline\b)[^>]*>([\s\S]*?)<\/style>/g)) {
         checked++;
         if (!/^@layer nb-[a-z-]+\s*\{/.test(firstRule(match[1]))) offenders.push(path);
