@@ -136,11 +136,16 @@ describe("official theme styles", () => {
     // El código y la cita son de `rendering`: el contrato del tema ya no los define.
     expect(contract).not.toMatch(/content-(?:inline|block)-code|content-quote/);
     expect(contract).not.toContain("--theme-content-inline-code-bg");
-    expect(markdown).toContain("background-color: color-mix(in srgb, var(--theme-text) 88%, var(--theme-page-bg) 12%)");
-    expect(markdown).toContain("color: var(--theme-page-bg)");
-    expect(markdown).toMatch(/\[data-color-mode="dark"\] \.prose pre \{\s*background-color: var\(--theme-surface-bg\)/);
-    expect(markdown).toMatch(/\[data-color-mode="dark"\] \.prose pre code \{\s*color: var\(--theme-text\)/);
-    expect(markdown).toContain("background: var(--theme-surface-raised)");
+    // El color del código es configuración del tema: la hoja de forma lo lee, el catálogo lo declara por modo.
+    expect(markdown).toContain("background-color: var(--theme-md-pre-bg)");
+    expect(markdown).toContain("color: var(--theme-md-pre-fg)");
+    expect(markdown).toContain("background: var(--theme-md-code-bg)");
+    const catalog = new OfficialThemeCatalog().get("default");
+    expect(catalog.light["md-pre-bg"]).toContain("color-mix(in srgb, var(--theme-text) 88%");
+    expect(catalog.dark["md-pre-bg"]).toBe("var(--theme-surface-bg)");
+    expect(catalog.dark["md-pre-fg"]).toBe("var(--theme-text)");
+    expect(Object.keys(catalog.light).filter((key) => key.startsWith("md-")).sort())
+      .toEqual(Object.keys(catalog.dark).filter((key) => key.startsWith("md-")).sort());
     expect(prose).not.toContain('data-language="plaintext"');
     expect(markdown).not.toContain('data-language="plaintext"');
   });

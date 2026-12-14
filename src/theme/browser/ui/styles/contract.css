@@ -39,6 +39,31 @@
   --theme-decoration-pattern-contrast: var(--theme-light-decoration-pattern-contrast);
   --theme-decoration-shadow: var(--theme-light-decoration-shadow);
 
+  /* Configuración del Markdown del tema (ver markdown-contract.css) */
+  --theme-md-text: var(--theme-light-md-text);
+  --theme-md-heading: var(--theme-light-md-heading);
+  --theme-md-link: var(--theme-light-md-link);
+  --theme-md-strong: var(--theme-light-md-strong);
+  --theme-md-marker: var(--theme-light-md-marker);
+  --theme-md-rule: var(--theme-light-md-rule);
+  --theme-md-caption: var(--theme-light-md-caption);
+  --theme-md-quote-text: var(--theme-light-md-quote-text);
+  --theme-md-quote-border: var(--theme-light-md-quote-border);
+  --theme-md-quote-bg: var(--theme-light-md-quote-bg);
+  --theme-md-code-fg: var(--theme-light-md-code-fg);
+  --theme-md-code-bg: var(--theme-light-md-code-bg);
+  --theme-md-code-border: var(--theme-light-md-code-border);
+  --theme-md-table-bg: var(--theme-light-md-table-bg);
+  --theme-md-table-border: var(--theme-light-md-table-border);
+  --theme-md-table-head-fg: var(--theme-light-md-table-head-fg);
+  --theme-md-table-head-bg: var(--theme-light-md-table-head-bg);
+  --theme-md-table-band: var(--theme-light-md-table-band);
+  --theme-md-surface: var(--theme-light-md-surface);
+  --theme-md-surface-inner: var(--theme-light-md-surface-inner);
+  --theme-md-surface-strong: var(--theme-light-md-surface-strong);
+  --theme-md-pre-bg: var(--theme-light-md-pre-bg);
+  --theme-md-pre-fg: var(--theme-light-md-pre-fg);
+
   /* Foundation */
   --theme-content-primary: var(--theme-text);
   --theme-content-muted: var(--theme-text-muted);
@@ -95,6 +120,30 @@
   --theme-decoration-pattern-step: var(--theme-dark-decoration-pattern-step);
   --theme-decoration-pattern-contrast: var(--theme-dark-decoration-pattern-contrast);
   --theme-decoration-shadow: var(--theme-dark-decoration-shadow);
+  /* Configuración del Markdown del tema */
+  --theme-md-text: var(--theme-dark-md-text);
+  --theme-md-heading: var(--theme-dark-md-heading);
+  --theme-md-link: var(--theme-dark-md-link);
+  --theme-md-strong: var(--theme-dark-md-strong);
+  --theme-md-marker: var(--theme-dark-md-marker);
+  --theme-md-rule: var(--theme-dark-md-rule);
+  --theme-md-caption: var(--theme-dark-md-caption);
+  --theme-md-quote-text: var(--theme-dark-md-quote-text);
+  --theme-md-quote-border: var(--theme-dark-md-quote-border);
+  --theme-md-quote-bg: var(--theme-dark-md-quote-bg);
+  --theme-md-code-fg: var(--theme-dark-md-code-fg);
+  --theme-md-code-bg: var(--theme-dark-md-code-bg);
+  --theme-md-code-border: var(--theme-dark-md-code-border);
+  --theme-md-table-bg: var(--theme-dark-md-table-bg);
+  --theme-md-table-border: var(--theme-dark-md-table-border);
+  --theme-md-table-head-fg: var(--theme-dark-md-table-head-fg);
+  --theme-md-table-head-bg: var(--theme-dark-md-table-head-bg);
+  --theme-md-table-band: var(--theme-dark-md-table-band);
+  --theme-md-surface: var(--theme-dark-md-surface);
+  --theme-md-surface-inner: var(--theme-dark-md-surface-inner);
+  --theme-md-surface-strong: var(--theme-dark-md-surface-strong);
+  --theme-md-pre-bg: var(--theme-dark-md-pre-bg);
+  --theme-md-pre-fg: var(--theme-dark-md-pre-fg);
   --theme-status-error: var(--theme-dark-status-error);
   --theme-status-warning: var(--theme-dark-status-warning);
   --theme-status-success: var(--theme-dark-status-success);

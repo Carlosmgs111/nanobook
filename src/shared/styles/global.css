@@ -8,6 +8,7 @@
 @import "../../theme/browser/ui/styles/contract.css" layer(nb-theme);
 @import "./base.css" layer(nb-theme);
 @import "./utilities.css" layer(nb-components);
+@import "../../theme/browser/ui/styles/markdown-contract.css" layer(nb-content);
 @import "../../theme/themes/default/prose.css" layer(nb-content);
 @import "../../theme/themes/default/markdown.css" layer(nb-content);
 @import "../../rendering/browser/styles/structure.css" layer(nb-content);

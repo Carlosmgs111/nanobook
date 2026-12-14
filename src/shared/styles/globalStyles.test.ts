@@ -11,6 +11,7 @@ describe("global stylesheet", () => {
       "../../theme/browser/ui/styles/contract.css",
       "./base.css",
       "./utilities.css",
+      "../../theme/browser/ui/styles/markdown-contract.css",
       "../../theme/themes/default/prose.css",
       "../../theme/themes/default/markdown.css",
       "../../rendering/browser/styles/structure.css",

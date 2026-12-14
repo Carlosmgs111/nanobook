@@ -1,48 +1,48 @@
 /*
- * Tema `default`, presentación del Markdown renderizado: código, citas, tablas, detalles, listas de tareas y avisos.
- * La estructura y el comportamiento (desbordes, fences `graph`, marcador de tareas) son de `rendering`; aquí solo
- * va el aspecto. Cada valor parte de tokens del núcleo `--theme-*`. Se carga desde `global.css` en la capa `nb-content`.
+ * Tema `default`, forma del Markdown renderizado: relleno, radio, borde y fondo de código, citas, tablas, detalles,
+ * listas de tareas y avisos. Los colores y superficies no se fijan aquí: se leen de la configuración del tema
+ * (`--theme-md-*`, ver `markdown-contract.css`). La estructura y el comportamiento son de `rendering`.
  */
 /* ─────────────────────────────────────────────
    Code
    ───────────────────────────────────────────── */
-.prose code {
+.md-body code {
   padding: 0.15rem 0.35rem;
   border-radius: var(--theme-control-radius);
-  border: 1px solid var(--theme-border-medium);
-  color: var(--theme-content-primary);
-  background: var(--theme-surface-raised);
+  border: 1px solid var(--theme-md-code-border);
+  color: var(--theme-md-code-fg);
+  background: var(--theme-md-code-bg);
   box-shadow: none;
   text-shadow: none;
   font-family: var(--theme-font-code);
   font-size: 0.9em;
 }
 
-.prose code::before,
-.prose code::after {
+.md-body code::before,
+.md-body code::after {
   content: none;
 }
 
-.prose pre {
+.md-body pre {
   padding: 1.25rem;
   border: 1px solid var(--theme-border);
   border-radius: var(--theme-panel-radius);
-  background-color: color-mix(in srgb, var(--theme-text) 88%, var(--theme-page-bg) 12%);
+  background-color: var(--theme-md-pre-bg);
   background-image: var(--theme-decoration-pattern-image);
   background-size: var(--theme-decoration-pattern-step) var(--theme-decoration-pattern-step);
 }
 
-.prose pre code {
+.md-body pre code {
   padding: 0;
   border: none;
-  color: var(--theme-page-bg);
+  color: var(--theme-md-pre-fg);
   background: transparent;
   box-shadow: none;
   font-size: 0.85em;
 }
 
 /* Task list checkboxes */
-.prose input[type="checkbox"] {
+.md-body input[type="checkbox"] {
   appearance: none;
   width: 1em;
   height: 1em;
@@ -56,12 +56,12 @@
   position: relative;
 }
 
-.prose input[type="checkbox"]:checked {
+.md-body input[type="checkbox"]:checked {
   background: var(--theme-action-primary);
   border-color: var(--theme-action-primary);
 }
 
-.prose input[type="checkbox"]:checked::after {
+.md-body input[type="checkbox"]:checked::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -76,49 +76,49 @@
 /* ─────────────────────────────────────────────
    Nested blockquotes
    ───────────────────────────────────────────── */
-.prose blockquote {
+.md-body blockquote {
   padding: 0.75rem 1.25rem;
-  border-left: 2px solid var(--theme-border-medium);
+  border-left: 2px solid var(--theme-md-quote-border);
   border-radius: var(--theme-panel-radius);
-  background-color: color-mix(in srgb, var(--theme-surface-bg) 88%, var(--theme-text) 12%);
+  background-color: var(--theme-md-quote-bg);
   box-shadow: var(--theme-decoration-shadow);
 }
 
-.prose blockquote blockquote {
-  background-color: color-mix(in srgb, var(--theme-text) 9%, transparent);
+.md-body blockquote blockquote {
+  background-color: var(--theme-md-surface-inner);
   border-left-color: var(--theme-border-strong);
 }
 
-.prose blockquote blockquote blockquote {
-  background-color: color-mix(in srgb, var(--theme-text) 12%, transparent);
+.md-body blockquote blockquote blockquote {
+  background-color: var(--theme-md-surface-strong);
 }
 
 /* ─────────────────────────────────────────────
    Tables
    ───────────────────────────────────────────── */
-.prose table {
+.md-body table {
   width: 100%;
   border-collapse: collapse;
-  border: 1px solid var(--theme-border-medium);
+  border: 1px solid var(--theme-md-table-border);
   border-radius: var(--theme-panel-radius);
-  background-color: var(--theme-surface-raised);
+  background-color: var(--theme-md-table-bg);
   box-shadow: var(--theme-decoration-shadow);
   overflow: hidden;
 }
 
-.prose tbody tr:nth-child(even) {
-  background-color: color-mix(in srgb, var(--theme-text) 3%, transparent);
+.md-body tbody tr:nth-child(even) {
+  background-color: var(--theme-md-table-band);
 }
 
-.prose th,
-.prose td {
+.md-body th,
+.md-body td {
   padding: 0.5rem 1rem;
-  border: 1px solid var(--theme-border-soft);
+  border: 1px solid var(--theme-md-table-border);
 }
 
-.prose th {
-  color: var(--theme-action-primary);
-  background-color: color-mix(in srgb, var(--theme-text) 6%, transparent);
+.md-body th {
+  color: var(--theme-md-table-head-fg);
+  background-color: var(--theme-md-table-head-bg);
   background-image: var(--theme-decoration-pattern-image);
   background-size: var(--theme-decoration-pattern-step) var(--theme-decoration-pattern-step);
 }
@@ -126,25 +126,25 @@
 /* ─────────────────────────────────────────────
    Expandable details
    ───────────────────────────────────────────── */
-.prose details {
+.md-body details {
   padding: 0.75rem 1rem;
-  border: 1px solid var(--theme-border-soft);
+  border: 1px solid var(--theme-md-table-border);
   border-radius: var(--theme-panel-radius);
-  background-color: color-mix(in srgb, var(--theme-text) 3%, transparent);
+  background-color: var(--theme-md-surface);
   box-shadow: var(--theme-decoration-shadow);
 }
 
-.prose details summary {
+.md-body details summary {
   cursor: pointer;
-  color: var(--theme-action-primary);
+  color: var(--theme-md-table-head-fg);
   font-weight: 500;
 }
 
-.prose details > *:not(summary) {
+.md-body details > *:not(summary) {
   padding: 0.75rem 1rem;
   margin-top: 0.5rem;
   border-radius: var(--theme-panel-radius);
-  background-color: color-mix(in srgb, var(--theme-text) 6%, transparent);
+  background-color: var(--theme-md-surface-inner);
 }
 
 /* ─────────────────────────────────────────────
@@ -152,9 +152,9 @@
    ───────────────────────────────────────────── */
 .md-details {
   padding: 0.75rem 1rem;
-  border: 1px solid var(--theme-border-soft);
+  border: 1px solid var(--theme-md-table-border);
   border-radius: var(--theme-panel-radius);
-  background-color: color-mix(in srgb, var(--theme-text) 3%, transparent);
+  background-color: var(--theme-md-surface);
   box-shadow: var(--theme-decoration-shadow);
 }
 
@@ -185,7 +185,7 @@
   padding: 0.75rem 1rem;
   margin-top: 0.5rem;
   border-radius: var(--theme-panel-radius);
-  background-color: color-mix(in srgb, var(--theme-text) 6%, transparent);
+  background-color: var(--theme-md-surface-inner);
 }
 
 /* ─────────────────────────────────────────────
@@ -196,7 +196,7 @@
   margin: 1.5rem 0;
   padding: 0.75rem 1rem;
   border-left: 2px solid var(--callout-border, var(--theme-border-strong));
-  background-color: var(--callout-bg, color-mix(in srgb, var(--theme-text) 3%, transparent));
+  background-color: var(--callout-bg, var(--theme-md-surface));
   border-radius: var(--theme-panel-radius);
   box-shadow: var(--theme-decoration-shadow);
 }
@@ -241,13 +241,4 @@
   --callout-accent: var(--theme-status-info);
   --callout-border: color-mix(in srgb, var(--theme-status-info) 50%, transparent);
   --callout-bg: color-mix(in srgb, var(--theme-status-info) 8%, transparent);
-}
-
-/* En oscuro el bloque de código usa la superficie activa en lugar de invertir fondo y texto. */
-:root[data-color-mode="dark"] .prose pre {
-  background-color: var(--theme-surface-bg);
-}
-
-:root[data-color-mode="dark"] .prose pre code {
-  color: var(--theme-text);
 }

@@ -11,6 +11,35 @@ export const DEFAULT_THEME_ID: OfficialThemeId = "default";
 
 type ThemeValues = Readonly<Record<string, string>>;
 
+/**
+ * Configuración del Markdown del tema `default`: qué color o superficie recibe cada elemento renderizado. El contrato
+ * (`markdown-contract.css`) los conecta con el plugin de tipografía; las reglas de forma de `markdown.css` los leen.
+ * Los dos modos declaran las mismas claves; el bloque de código es lo único que cambia entre ellos.
+ */
+const markdown: ThemeValues = {
+  "md-text": "var(--theme-text)",
+  "md-heading": "var(--theme-text)",
+  "md-link": "var(--theme-link)",
+  "md-strong": "var(--theme-text)",
+  "md-marker": "var(--theme-accent)",
+  "md-rule": "var(--theme-border)",
+  "md-caption": "var(--theme-text-muted)",
+  "md-quote-text": "var(--theme-text)",
+  "md-quote-border": "var(--theme-border-medium)",
+  "md-quote-bg": "color-mix(in srgb, var(--theme-surface-bg) 88%, var(--theme-text) 12%)",
+  "md-code-fg": "var(--theme-text)",
+  "md-code-bg": "var(--theme-surface-raised)",
+  "md-code-border": "var(--theme-border-medium)",
+  "md-table-bg": "var(--theme-surface-raised)",
+  "md-table-border": "var(--theme-border-soft)",
+  "md-table-head-fg": "var(--theme-accent)",
+  "md-table-head-bg": "color-mix(in srgb, var(--theme-text) 6%, transparent)",
+  "md-table-band": "color-mix(in srgb, var(--theme-text) 3%, transparent)",
+  "md-surface": "color-mix(in srgb, var(--theme-text) 3%, transparent)",
+  "md-surface-inner": "color-mix(in srgb, var(--theme-text) 6%, transparent)",
+  "md-surface-strong": "color-mix(in srgb, var(--theme-text) 12%, transparent)",
+};
+
 export interface OfficialThemeDefinition {
   id: OfficialThemeId;
   light: ThemeValues;
@@ -79,6 +108,9 @@ const defaultTheme: OfficialThemeDefinition = {
   id: "default",
   light: {
     ...base.light,
+    ...markdown,
+    "md-pre-bg": "color-mix(in srgb, var(--theme-text) 88%, var(--theme-page-bg) 12%)",
+    "md-pre-fg": "var(--theme-page-bg)",
     "page-bg": "#f1f1ee",
     "surface-bg": "#fdfdfb",
     text: "#1b1b1a",
@@ -97,6 +129,9 @@ const defaultTheme: OfficialThemeDefinition = {
   },
   dark: {
     ...base.dark,
+    ...markdown,
+    "md-pre-bg": "var(--theme-surface-bg)",
+    "md-pre-fg": "var(--theme-text)",
     "page-bg": "#171716",
     "surface-bg": "#222220",
     text: "#f0f0ec",
