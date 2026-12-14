@@ -7,6 +7,7 @@ import { CompileTheme } from "../../../server/application/CompileTheme";
 
 const unitSheets = () =>
   readdirSync("src/theme/markdown/default")
+    .filter((name) => name.endsWith(".css"))
     .map((name) => readFileSync(`src/theme/markdown/default/${name}`, "utf8"))
     .join("\n");
 // Las hojas Markdown viven en unidades por elemento; estas rutas históricas leen todas juntas.
