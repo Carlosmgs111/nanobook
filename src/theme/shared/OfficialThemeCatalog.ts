@@ -38,6 +38,12 @@ const markdown: ThemeValues = {
   "md-surface": "color-mix(in srgb, var(--theme-text) 3%, transparent)",
   "md-surface-inner": "color-mix(in srgb, var(--theme-text) 6%, transparent)",
   "md-surface-strong": "color-mix(in srgb, var(--theme-text) 12%, transparent)",
+  "md-syntax-comment": "color-mix(in srgb, var(--theme-md-pre-fg) 55%, var(--theme-md-pre-bg))",
+  "md-syntax-punctuation": "color-mix(in srgb, var(--theme-md-pre-fg) 75%, var(--theme-md-pre-bg))",
+  "md-syntax-keyword": "color-mix(in srgb, var(--theme-status-info) 55%, var(--theme-md-pre-fg))",
+  "md-syntax-function": "color-mix(in srgb, var(--theme-status-warning) 55%, var(--theme-md-pre-fg))",
+  "md-syntax-string": "color-mix(in srgb, var(--theme-status-success) 55%, var(--theme-md-pre-fg))",
+  "md-syntax-constant": "color-mix(in srgb, var(--theme-status-error) 55%, var(--theme-md-pre-fg))",
 };
 
 export interface OfficialThemeDefinition {

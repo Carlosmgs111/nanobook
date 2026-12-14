@@ -1,9 +1,15 @@
 import rehypeShikiFromHighlighter from "@shikijs/rehype/core";
 import type { Element, Root } from "hast";
 import { bundledLanguages, getSingletonHighlighter, type BundledLanguage } from "shiki";
+import { createCssVariablesTheme } from "shiki/core";
 import type { Plugin } from "unified";
 
-const THEME = "github-dark";
+/**
+ * El resaltado no lleva colores propios: Shiki escribe `var(--shiki-foreground)`, `var(--shiki-background)` y
+ * `var(--shiki-token-*)` y es el tema de la aplicación (`theme`, contrato Markdown) quien les da valor. Con un tema
+ * fijo como `github-dark`, Shiki escribe los colores en línea en cada `pre` y ninguna regla del tema puede cambiarlos.
+ */
+export const SHIKI_THEME = createCssVariablesTheme({ name: "css-variables", variablePrefix: "--shiki-" });
 
 /** Lenguajes que piden las fences del árbol (`language-xxx` en el `<code>`), tal como los escribió el autor. */
 function collectLanguages(tree: Root): Set<string> {
@@ -35,13 +41,13 @@ export const rehypeShikiLazy: Plugin<[], Root> = function () {
   let transform: Promise<(tree: Root) => unknown> | undefined;
 
   return async (tree) => {
-    const highlighter = await getSingletonHighlighter({ themes: [THEME], langs: [] });
+    const highlighter = await getSingletonHighlighter({ themes: [SHIKI_THEME], langs: [] });
 
     const wanted = [...collectLanguages(tree)].filter((name) => Object.hasOwn(bundledLanguages, name));
     await Promise.all(wanted.map((name) => highlighter.loadLanguage(name as BundledLanguage)));
 
     transform ??= Promise.resolve(
-      rehypeShikiFromHighlighter.call(this, highlighter, { theme: THEME }) as (tree: Root) => unknown,
+      rehypeShikiFromHighlighter.call(this, highlighter, { theme: SHIKI_THEME.name as string }) as (tree: Root) => unknown,
     );
     await (await transform)(tree);
   };

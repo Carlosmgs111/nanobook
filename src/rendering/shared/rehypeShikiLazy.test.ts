@@ -7,6 +7,7 @@ import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { describe, expect, it } from "vitest";
 import { renderMarkdown } from "./renderMarkdown";
+import { SHIKI_THEME } from "./rehypeShikiLazy";
 
 /** El pipeline anterior: `@shikijs/rehype` sin `langs`, que carga todos los lenguajes empaquetados. */
 const legacy = unified()
@@ -14,15 +15,23 @@ const legacy = unified()
   .use(remarkGfm)
   .use(remarkRehype)
   .use(rehypeSlug)
-  .use(rehypeShiki, { theme: "github-dark" })
+  .use(rehypeShiki, { theme: SHIKI_THEME })
   .use(rehypeStringify)
   .freeze();
 
 describe("rehypeShikiLazy", () => {
   it("highlights a fence with a bundled language", async () => {
     const html = await renderMarkdown("```ts\nconst a: number = 1;\n```");
-    expect(html).toContain('class="shiki github-dark"');
+    expect(html).toContain('class="shiki css-variables"');
     expect(html).toContain("<span");
+  }, 30_000);
+
+  it("writes CSS variables instead of fixed colors, so the application's theme decides them", async () => {
+    const html = await renderMarkdown("```ts\nconst a = 'x'; // nota\n```");
+    expect(html).toContain("background-color:var(--shiki-background)");
+    expect(html).toContain("color:var(--shiki-foreground)");
+    expect(html).toContain("var(--shiki-token-keyword)");
+    expect(html).not.toMatch(/#[0-9a-f]{6}/i);
   }, 30_000);
 
   it("leaves a document without code untouched", async () => {

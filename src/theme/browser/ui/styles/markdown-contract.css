@@ -22,4 +22,20 @@
   --tw-prose-pre-bg: var(--theme-md-pre-bg);
   --tw-prose-th-borders: var(--theme-md-table-border);
   --tw-prose-td-borders: var(--theme-md-table-border);
+
+  /*
+   * Resaltado de código: Shiki (`rendering/shared/rehypeShikiLazy.ts`) usa un tema de variables CSS y no escribe
+   * colores propios. Todo sale de la configuración del tema (`--theme-md-*`).
+   */
+  --shiki-background: var(--theme-md-pre-bg);
+  --shiki-foreground: var(--theme-md-pre-fg);
+  --shiki-token-comment: var(--theme-md-syntax-comment);
+  --shiki-token-punctuation: var(--theme-md-syntax-punctuation);
+  --shiki-token-keyword: var(--theme-md-syntax-keyword);
+  --shiki-token-function: var(--theme-md-syntax-function);
+  --shiki-token-string: var(--theme-md-syntax-string);
+  --shiki-token-string-expression: var(--theme-md-syntax-string);
+  --shiki-token-constant: var(--theme-md-syntax-constant);
+  --shiki-token-parameter: var(--theme-md-pre-fg);
+  --shiki-token-link: var(--theme-md-syntax-string);
 }

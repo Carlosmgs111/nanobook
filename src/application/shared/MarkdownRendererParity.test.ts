@@ -34,7 +34,7 @@ const sources = [
   {
     name: "a highlighted TypeScript fence",
     source: "```ts\nconst value = 1;\n```",
-    marker: 'class="shiki github-dark"',
+    marker: 'class="shiki css-variables"',
   },
   {
     name: "a full financial note (component blocks)",

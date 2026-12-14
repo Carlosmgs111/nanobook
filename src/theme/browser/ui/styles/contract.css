@@ -63,6 +63,12 @@
   --theme-md-surface-strong: var(--theme-light-md-surface-strong);
   --theme-md-pre-bg: var(--theme-light-md-pre-bg);
   --theme-md-pre-fg: var(--theme-light-md-pre-fg);
+  --theme-md-syntax-comment: var(--theme-light-md-syntax-comment);
+  --theme-md-syntax-punctuation: var(--theme-light-md-syntax-punctuation);
+  --theme-md-syntax-keyword: var(--theme-light-md-syntax-keyword);
+  --theme-md-syntax-function: var(--theme-light-md-syntax-function);
+  --theme-md-syntax-string: var(--theme-light-md-syntax-string);
+  --theme-md-syntax-constant: var(--theme-light-md-syntax-constant);
 
   /* Foundation */
   --theme-content-primary: var(--theme-text);
@@ -144,6 +150,12 @@
   --theme-md-surface-strong: var(--theme-dark-md-surface-strong);
   --theme-md-pre-bg: var(--theme-dark-md-pre-bg);
   --theme-md-pre-fg: var(--theme-dark-md-pre-fg);
+  --theme-md-syntax-comment: var(--theme-dark-md-syntax-comment);
+  --theme-md-syntax-punctuation: var(--theme-dark-md-syntax-punctuation);
+  --theme-md-syntax-keyword: var(--theme-dark-md-syntax-keyword);
+  --theme-md-syntax-function: var(--theme-dark-md-syntax-function);
+  --theme-md-syntax-string: var(--theme-dark-md-syntax-string);
+  --theme-md-syntax-constant: var(--theme-dark-md-syntax-constant);
   --theme-status-error: var(--theme-dark-status-error);
   --theme-status-warning: var(--theme-dark-status-warning);
   --theme-status-success: var(--theme-dark-status-success);
