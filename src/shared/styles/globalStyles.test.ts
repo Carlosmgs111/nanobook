@@ -9,12 +9,11 @@ describe("global stylesheet", () => {
       "../../theme/browser/ui/styles/layers.css",
       "tailwindcss",
       "../../theme/browser/ui/styles/contract.css",
-      "./base.css",
-      "./utilities.css",
+      "../../theme/browser/ui/styles/base.css",
+      "../../theme/browser/ui/styles/utilities.css",
       "../../theme/markdown/page.css",
       "../../theme/markdown/index.css",
       "../../rendering/browser/styles/structure.css",
-      "./components/hatch.css",
     ];
     expect(imports.filter((path) => !allowed.includes(path))).toEqual([]);
   });

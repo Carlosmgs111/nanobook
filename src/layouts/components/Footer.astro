@@ -26,6 +26,16 @@ const { regions } = Astro.props;
 
 <style>
   @layer nb-components {
+    .rule {
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--theme-border) 20%,
+        var(--theme-border) 80%,
+        transparent 100%
+      );
+    }
     :global(.footer-region:not(:has(> :not(script, style)))) { display: none; }
   }
 </style>

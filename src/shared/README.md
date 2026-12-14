@@ -40,7 +40,7 @@ src/shared/
     scroll-spy.ts                   # findActiveIndex(scrollY, offsets, offset=120) por búsqueda binaria
     documentPath.ts                 # toDocumentId(filePath, { basePath, lowercase })
   icons/                            # SVG (chevrons, file, folder, home, list, lock, maximize, menu, moon, sun, x...)
-  styles/                           # global.css importa base.css, utilities.css y components/hatch.css, más las unidades de estilo Markdown de `theme/markdown/` (`page.css` e `index.css`) y `rendering/browser/styles/structure.css` (más el contrato de `theme`), nunca la hoja de un módulo: cada componente importa la suya; components/index-card.css se importa aparte
+  styles/                           # global.css: punto de entrada; importa el contrato, la base y las utilidades de `theme`, las unidades de estilo Markdown de `theme/markdown/` y `rendering/browser/styles/structure.css` (cada una en su capa nb-*)
 ```
 
 - Puertos definidos: `EventBus`/`EventHandler` (`domain/bus`) y `RouteProtector` (`server/capabilities`). Implementan `EventBus`: `InMemoryEventBus` y `EventTargetEventBus`. `RouteProtector` lo implementa `AuthServerModule` (módulo `auth`). `server/agents` solo guarda el contrato de la herramienta que `agents` registra.
@@ -56,7 +56,7 @@ src/shared/
 - Eventos: un evento extiende `DomainEvent`; se suscribe con `bus.subscribe(EventClass, handler)` (el evento expone `static eventName`) y se emite con `await bus.publish(event)`.
 - Base de datos: los compositores de servidor importan `db`/`client` de `shared/infrastructure/database/drizzleDatabase` (o usan `createDatabase` en pruebas).
 - Origen/tiempos: `src/middleware.ts` (acepta además el origen loopback del servidor si hay un túnel delante) usa `rejectCrossOriginBrowserMutation` y `appendServerTiming`.
-- Estilos: los layouts (`layouts/Layout.astro`, `layouts/LandingLayout.astro`) importan `shared/styles/global.css`; `navigation/.../DocumentIndex.astro` importa `components/index-card.css`.
+- Estilos: los layouts (`layouts/Layout.astro`, `layouts/LandingLayout.astro`) importan `shared/styles/global.css`; `navigation/.../DocumentIndex.astro` importa su propio `index-card.css`.
 - Iconos: se importan los `.svg` desde `shared/icons/` en componentes de `navigation`, `theme`, `layouts` y la tabla de contenidos.
 - Sin `index.ts` ni composición: cada consumidor importa el archivo que necesita; `Application` no lo compone.
 

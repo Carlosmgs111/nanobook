@@ -90,6 +90,26 @@ const {
 
 <style>
   @layer nb-components {
+    /* La hoja de lectura: superficie del tema con borde, sombra y el patrón de fondo en `::before`. */
+    .glass-panel {
+      position: relative;
+      padding: 0;
+      background: var(--theme-surface-bg);
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-panel-radius);
+      box-shadow: var(--theme-decoration-shadow);
+    }
+
+    .glass-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: var(--theme-decoration-pattern-image);
+      background-size: var(--theme-decoration-pattern-step) var(--theme-decoration-pattern-step);
+      border-radius: inherit;
+    }
     :root {
       --content-width-min: 1280px;
     }

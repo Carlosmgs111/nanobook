@@ -50,7 +50,7 @@ const businessPresentationFiles = [
 describe("official theme styles", () => {
   it("provides semantic interaction states and applies focus and selection", () => {
     const contract = read("src/theme/browser/ui/styles/contract.css");
-    const base = read("src/shared/styles/base.css");
+    const base = read("src/theme/browser/ui/styles/base.css");
     expect(contract).toContain("--theme-action-hover:");
     expect(contract).toContain("--theme-action-active:");
     expect(contract).toContain("--theme-surface-hover:");
@@ -117,11 +117,10 @@ describe("official theme styles", () => {
 
   it("uses the semantic contract in shared visual primitives", () => {
     const files = [
-      "src/shared/styles/base.css",
+      "src/theme/browser/ui/styles/base.css",
       "src/theme/themes/default/prose.css",
-      "src/shared/styles/utilities.css",
-      "src/shared/styles/components/hatch.css",
-      "src/shared/styles/components/index-card.css",
+      "src/theme/browser/ui/styles/utilities.css",
+      "src/navigation/browser/components/IndexList/index-card.css",
       "src/layouts/components/LayoutShell.astro",
       "src/layouts/components/Header.astro",
       "src/layouts/components/Footer.astro",
@@ -169,9 +168,8 @@ describe("official theme styles", () => {
 
   it("uses identity presets across the book shell and document components", () => {
     const contract = read("src/theme/browser/ui/styles/contract.css");
-    const utilities = read("src/shared/styles/utilities.css");
-    const hatch = read("src/shared/styles/components/hatch.css");
-    const cards = read("src/shared/styles/components/index-card.css");
+    const utilities = read("src/theme/browser/ui/styles/utilities.css");
+    const cards = read("src/navigation/browser/components/IndexList/index-card.css");
     const prose = read("src/theme/themes/default/prose.css");
     const shell = read("src/layouts/components/LayoutShell.astro");
     const header = read("src/layouts/components/Header.astro");
@@ -194,7 +192,6 @@ describe("official theme styles", () => {
     ]) {
       expect(contract).toContain(variable);
     }
-    expect(hatch).toContain("var(--theme-decoration-pattern-image)");
     expect(cards).toContain("var(--theme-decoration-pattern-image)");
     expect(cards).toContain(".index-card[data-cover] .index-card-media");
     expect(cards).toContain("background-size: cover");
@@ -290,7 +287,7 @@ describe("official theme styles", () => {
 
   it("keeps status colors and control geometry on the active theme contract", () => {
     const contract = read("src/theme/browser/ui/styles/contract.css");
-    const base = read("src/shared/styles/base.css");
+    const base = read("src/theme/browser/ui/styles/base.css");
     const landing = read("src/application/browser/ui/LandingPage.astro");
     const status = read("src/documents/browser/ui/components/EditorStatus.astro");
     const toolbar = read("src/documents/browser/ui/components/EditorToolbar.astro");

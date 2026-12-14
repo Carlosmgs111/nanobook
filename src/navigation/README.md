@@ -32,7 +32,7 @@ navigation/
     ui/resolveNavigation.ts           # lo usan los componentes en su frontmatter: getApp().navigationModule?.resolve(Astro.request, context.nanobookSlug)
     components/Breadcrumb/            # Breadcrumb.astro (prop `context`; el layout coloca la franja)
     components/SidebarNav/            # SidebarNav (prop `context`; no se dibuja sin él), SidebarList, SidebarHeader, SidebarModeToggle (modo contraído; se guarda en la cookie `nanobook-sidebar-mode`, que `SidebarNav` lee en el servidor para entregarlo ya plegado o desplegado), ToolTip
-    components/IndexList/             # IndexList.astro (bloque; recibe `context` del cuerpo del documento), DocumentIndex.astro
+    components/IndexList/             # IndexList.astro (bloque; recibe `context` del cuerpo del documento), DocumentIndex.astro (con su `index-card.css`)
 ```
 
 - **Domain:** solo tipos. `NavigationNode` separa identidad estable (`id`) de ruta pública mutable (`path`).

@@ -6,9 +6,8 @@
 }
 
 @import "../../theme/browser/ui/styles/contract.css" layer(nb-theme);
-@import "./base.css" layer(nb-theme);
-@import "./utilities.css" layer(nb-components);
+@import "../../theme/browser/ui/styles/base.css" layer(nb-theme);
+@import "../../theme/browser/ui/styles/utilities.css" layer(nb-components);
 @import "../../theme/markdown/page.css" layer(nb-content);
 @import "../../theme/markdown/index.css" layer(nb-content);
 @import "../../rendering/browser/styles/structure.css" layer(nb-content);
-@import "./components/hatch.css" layer(nb-components);

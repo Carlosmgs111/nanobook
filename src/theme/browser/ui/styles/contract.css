@@ -32,6 +32,7 @@
   --theme-space-inline: var(--theme-light-space-inline);
   --theme-space-block: var(--theme-light-space-block);
   --theme-space-section: var(--theme-light-space-section);
+  /* La forma de portada la leen varios módulos y un tema propio la fija (`shape.cover`): por eso es del núcleo. */
   --theme-cover-radius: var(--theme-light-cover-radius);
   --theme-cover-spine-width: var(--theme-light-cover-spine-width);
   --theme-decoration-pattern-image: var(--theme-light-decoration-pattern-image);

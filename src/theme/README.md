@@ -16,9 +16,9 @@
 ## Cómo está construido
 ```text
 src/theme/
+  markdown/                     # Paquetes de estilo del Markdown: una carpeta por variante (`default` completo, `blueprint` parcial, `blueprint-signal` solo tema) con un archivo por elemento (text, heading, link, list, hr, quote, code, table, task, details, callout). `units.ts` es el índice (tokens y ganchos por elemento), `themePack.ts` la forma de un paquete con tema (`theme.ts`, con `extends`), `page.css` el contenedor `.prose` e `index.css` los importa
   shared/                       # Puro, usable en browser y server
-    markdown/                    # paquetes de estilo del Markdown: una carpeta por variante (`default` completo, `blueprint` parcial) con un archivo por elemento y, si ofrece un tema oficial, su `theme.ts` (valores y variantes que elige; `extends` lo monta sobre otro paquete: `blueprint` extiende `default` y `blueprint-signal` extiende `blueprint`) (text, heading, link, list, hr, quote, code, table, task, details, callout); units.ts es el índice; page.css es el contenedor `.prose`; index.css los importa (global.css, nb-content)
-    OfficialThemeCatalog.ts     # Definición light/dark del tema `default`; get(id) siempre resuelve a él
+    OfficialThemeCatalog.ts     # Catálogo: compone la cadena de paquetes (default → blueprint → blueprint-signal); un id desconocido resuelve a `default`
     ThemePresets.ts             # Valores concretos de presets (patrón, esquinas, sombra, densidad, ritmo, portada)
     ThemeCss.ts                 # serializeThemeCss: variables -> ":root[data-theme-key]{...}" ordenado
   server/
@@ -33,6 +33,8 @@ src/theme/
     infrastructure/HttpThemeApi.ts      # Cliente fetch de /api/themes
     ui/ThemeNavigationController.ts     # Reinstala la hoja del tema tras navegar
     ui/components/ColorModeToggle.astro
+    ui/styles/base.css                  # Base global (selección y foco) en la capa nb-theme
+    ui/styles/utilities.css             # Utilidades del tema que usan varios módulos (`.tech-label`)
     ui/styles/contract.css              # Selecciona paleta activa y deriva roles semánticos del núcleo (`--theme-*`); los roles de un solo módulo no viven aquí: los declara su dueño como `--nb-<idModulo>-*` (`navigation`, `rendering`)
 ```
 - **Dominio:** `Theme` (id, ownerId, nombre <= 80, `baseThemeId`, tokens validados; `Theme.create` devuelve `Result`), `ThemeTokens` y errores `InvalidThemeError` / `ThemeRepositoryError`.
@@ -85,3 +87,17 @@ Junto al código que verifican (dominio, `application/`, `infraestructure/rest`,
 
 ## Decisiones y límites conocidos
 - Comportamiento: un tema personalizado ausente cae a `default` (`ResolveTheme` y `OfficialThemeCatalog.get`); la tabla es `theme`. Pendiente: `AssignNanobookThemeController` conserva `console.log` de depuración. Sin borrado de temas, historial ni recursos de imagen.
+
+## Estado y pendientes
+Cerrado: contrato de tokens `--theme-*` (el núcleo) y `--nb-<módulo>-*` (de cada módulo, con su dueño en `tokenContract.test.ts`); todo el CSS dentro de capas `nb-*`; el Markdown como unidades por elemento en paquetes; temas oficiales `default`, `blueprint` y `blueprint-signal`; elección de variante por unidad desde los datos del tema; hojas compartidas movidas a su dueño (`hatch.css` se eliminó por no tener consumidores).
+
+`--theme-cover-radius` y `--theme-cover-spine-width` se quedan en el núcleo: los leen tres módulos (`navigation`, `application`, `auth`) y son la forma de portada que un tema propio puede fijar (`shape.cover`).
+
+Pendiente, sin bloquear:
+- **Id de módulo explícito:** el mapa de dueños de `tokenContract.test.ts` es provisional (`navigation`, `layouts`); falta el campo en el registro de módulos y dónde se valida su unicidad.
+- **Variantes apilables:** hoy un elemento admite una sola variante. Una lista (`data-md-code="a b"`, con selectores `~=`) se difirió hasta que exista una forma extra real que lo justifique.
+- **Editor de temas nuevo** y exponer la elección de variantes en la interfaz (la API de temas propios ya acepta `markdown`).
+- **`blueprint`, sin verificar en pantalla:** avisos, `details` y reglas horizontales.
+- **`default`, decisiones visuales:** `h1` de 36px, `pre` de ~12px y listas con fondo (ajustables dentro de cada unidad).
+- **Composición de la interfaz:** la sidebar deriva de `page-bg` con una mezcla fija; si más temas necesitan profundidad, el contrato debería ofrecer niveles de superficie con nombre (página, panel, hoja, raised) y los componentes pedirlos.
+- **Marcas de esquina y barras de etiqueta** de las referencias de `blueprint`: trabajo de componentes, no de color.

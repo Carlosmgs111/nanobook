@@ -9,7 +9,7 @@ const source = readFileSync(
 describe("DocumentIndex", () => {
   it("imports the styles that render card cover images", () => {
     expect(source).toContain(
-      'import "../../../../shared/styles/components/index-card.css"'
+      'import "./index-card.css"'
     );
   });
 });

@@ -1,0 +1,8 @@
+/* Utilidades del tema que usan varios módulos: la etiqueta técnica (documents, layouts, nanobooks). */
+.tech-label {
+  font-family: var(--theme-font-code);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--theme-content-muted);
+}
