@@ -6,9 +6,8 @@ import { ResolveTheme } from "../../../server/application/ResolveTheme";
 import { CompileTheme } from "../../../server/application/CompileTheme";
 
 const unitSheets = () =>
-  readdirSync("src/theme/markdown", { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => readFileSync(`src/theme/markdown/${entry.name}/default.css`, "utf8"))
+  readdirSync("src/theme/markdown/default")
+    .map((name) => readFileSync(`src/theme/markdown/default/${name}`, "utf8"))
     .join("\n");
 // Las hojas Markdown viven en unidades por elemento; estas rutas históricas leen todas juntas.
 const read = (path: string) =>

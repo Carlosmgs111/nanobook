@@ -73,7 +73,7 @@ describe("token contract, walking every source file", () => {
 
   it("every --theme-md-* the Markdown sheets read is mapped by the contract and wired to the plugin or a shape rule", () => {
     const contract = readFileSync("src/theme/browser/ui/styles/contract.css", "utf8");
-    const sheets = MARKDOWN_UNITS.map((unit) => readFileSync(`src/theme/markdown/${unit.id}/default.css`, "utf8")).join("\n");
+    const sheets = MARKDOWN_UNITS.map((unit) => readFileSync(`src/theme/markdown/default/${unit.id}.css`, "utf8")).join("\n");
     const used = new Set([...sheets.matchAll(/var\((--theme-md-[a-z-]+)/g)].map((match) => match[1]));
     expect(used.size).toBeGreaterThan(15);
     for (const name of used) {

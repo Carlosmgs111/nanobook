@@ -5,7 +5,7 @@
  * `markdownUnits.test.ts` comprueba que el índice, los archivos y el CSS coinciden.
  */
 export interface MarkdownUnit {
-  /** Carpeta de la unidad bajo `src/theme/markdown/`. */
+  /** Nombre del archivo de la unidad dentro de cada paquete (`src/theme/markdown/<variante>/<id>.css`). */
   readonly id: string;
   /** Variantes disponibles; `default` existe siempre. */
   readonly variants: readonly string[];

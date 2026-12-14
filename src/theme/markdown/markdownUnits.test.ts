@@ -4,25 +4,30 @@ import { MARKDOWN_UNITS } from "./units";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-const sheet = (unit: string, variant: string) => `src/theme/markdown/${unit}/${variant}.css`;
+const sheet = (unit: string, variant: string) => `src/theme/markdown/${variant}/${unit}.css`;
 
 describe("Markdown style units", () => {
-  it("the index lists exactly the unit folders, each with its default variant", () => {
-    const folders = readdirSync("src/theme/markdown", { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort();
-    expect(MARKDOWN_UNITS.map((unit) => unit.id).sort()).toEqual(folders);
+  it("every package folder holds only indexed units and every indexed variant has its file", () => {
+    const packages = readdirSync("src/theme/markdown", { withFileTypes: true }).filter((entry) => entry.isDirectory());
+    const ids = MARKDOWN_UNITS.map((unit) => unit.id);
+    for (const pack of packages) {
+      const files = readdirSync(`src/theme/markdown/${pack.name}`).map((name) => name.replace(/\.css$/, ""));
+      for (const file of files) expect(ids, `${pack.name}/${file}`).toContain(file);
+      for (const file of files) {
+        const unit = MARKDOWN_UNITS.find((candidate) => candidate.id === file)!;
+        expect(unit.variants, `${pack.name}/${file}`).toContain(pack.name);
+      }
+    }
     for (const unit of MARKDOWN_UNITS) {
       expect(unit.variants, unit.id).toContain("default");
-      for (const variant of unit.variants) expect(existsSync(sheet(unit.id, variant)), `${unit.id}/${variant}`).toBe(true);
+      for (const variant of unit.variants) expect(existsSync(sheet(unit.id, variant)), `${variant}/${unit.id}`).toBe(true);
     }
   });
 
   it("index.css imports every variant sheet of every unit", () => {
     const index = read("src/theme/markdown/index.css");
     for (const unit of MARKDOWN_UNITS) {
-      for (const variant of unit.variants) expect(index, `${unit.id}/${variant}`).toContain(`@import "./${unit.id}/${variant}.css";`);
+      for (const variant of unit.variants) expect(index, `${variant}/${unit.id}`).toContain(`@import "./${variant}/${unit.id}.css";`);
     }
   });
 

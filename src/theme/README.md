@@ -17,7 +17,7 @@
 ```text
 src/theme/
   shared/                       # Puro, usable en browser y server
-    markdown/                    # unidades de estilo del Markdown por elemento (text, heading, link, list, hr, quote, code, table, task, details, callout): <id>/default.css; units.ts es el índice; page.css es el contenedor `.prose`; index.css las importa (global.css, nb-content)
+    markdown/                    # paquetes de estilo del Markdown: una carpeta por variante (`default` completo, `blueprint` parcial) con un archivo por elemento (text, heading, link, list, hr, quote, code, table, task, details, callout); units.ts es el índice; page.css es el contenedor `.prose`; index.css los importa (global.css, nb-content)
     OfficialThemeCatalog.ts     # Definición light/dark del tema `default`; get(id) siempre resuelve a él
     ThemePresets.ts             # Valores concretos de presets (patrón, esquinas, sombra, densidad, ritmo, portada)
     ThemeCss.ts                 # serializeThemeCss: variables -> ":root[data-theme-key]{...}" ordenado
