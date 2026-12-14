@@ -1,5 +1,5 @@
 import { Result } from "../../../shared/domain/Result";
-import type { OfficialThemeId } from "../../shared/OfficialThemeCatalog";
+import { OFFICIAL_THEME_IDS, type OfficialThemeId } from "../../shared/OfficialThemeCatalog";
 import { InvalidThemeError } from "./errors";
 import { validateThemeTokens, type ThemeTokens } from "./ThemeTokens";
 
@@ -43,8 +43,8 @@ export class Theme {
     return Result.ok(
       new Theme({
         ...data,
-        // Solo existe un tema base; los ids de temas retirados se leen como `default`.
-        baseThemeId: "default",
+        // Los ids de temas retirados o desconocidos se leen como `default`.
+        baseThemeId: OFFICIAL_THEME_IDS.includes(data.baseThemeId) ? data.baseThemeId : "default",
         id,
         ownerId,
         name,

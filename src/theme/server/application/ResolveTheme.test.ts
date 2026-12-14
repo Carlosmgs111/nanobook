@@ -147,4 +147,30 @@ describe("ResolveTheme", () => {
     expect(blueprint.lightVariables["--theme-light-panel-radius"]).toBe("0px");
     expect(blueprint.lightVariables["--theme-light-md-text"]).toBeDefined();
   });
+
+  it("blueprint-signal extends blueprint: inherits its variants and shape, and adds the signal", async () => {
+    const resolver = new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository());
+    const simple = await resolver.execute({ kind: "official", id: "blueprint" });
+    const signal = await resolver.execute({ kind: "official", id: "blueprint-signal" });
+
+    expect(signal.markdown).toEqual(simple.markdown);
+    expect(signal.lightVariables["--theme-light-panel-radius"]).toBe("0px");
+    expect(signal.lightVariables["--theme-light-page-bg"]).toBe(simple.lightVariables["--theme-light-page-bg"]);
+    expect(simple.lightVariables["--theme-light-md-signal"]).toBe("var(--theme-accent)");
+    expect(signal.lightVariables["--theme-light-md-signal"]).toMatch(/^#/);
+    expect(signal.darkVariables["--theme-dark-md-signal"]).toMatch(/^#/);
+  });
+
+  it("a custom theme based on an official one inherits its Markdown variants and can override them", async () => {
+    const custom = Theme.create({
+      id: "on-blueprint", ownerId: "owner-1", name: "Mine", baseThemeId: "blueprint",
+      tokens: { markdown: { table: "default" } },
+    }).getValue();
+    const resolved = await new ResolveTheme(new OfficialThemeCatalog(), new InMemoryThemeRepository([custom]))
+      .execute({ kind: "custom", id: "on-blueprint" });
+
+    expect(custom.getBaseThemeId()).toBe("blueprint");
+    expect(resolved.markdown).toMatchObject({ quote: "blueprint", heading: "blueprint" });
+    expect(resolved.markdown).not.toHaveProperty("table");
+  });
 });

@@ -1,8 +1,13 @@
 import { defaultTheme as defaultPack } from "../markdown/default/theme";
 import { blueprintTheme as blueprintPack } from "../markdown/blueprint/theme";
+import { blueprintSignalTheme as blueprintSignalPack } from "../markdown/blueprint-signal/theme";
+import type { ThemePackDefinition } from "../markdown/themePack";
 import { densityValues } from "./ThemePresets";
 
-export type OfficialThemeId = "default" | "blueprint";
+export type OfficialThemeId = "default" | "blueprint" | "blueprint-signal";
+
+/** Ids de los temas incluidos, en el orden en que se ofrecen. */
+export const OFFICIAL_THEME_IDS: readonly OfficialThemeId[] = ["default", "blueprint", "blueprint-signal"];
 
 /** Tema de reserva: toda referencia oficial desconocida o retirada se resuelve a él. */
 export const DEFAULT_THEME_ID: OfficialThemeId = "default";
@@ -17,19 +22,29 @@ export interface OfficialThemeDefinition {
   markdown?: Readonly<Record<string, string>>;
 }
 
-const defaultTheme: OfficialThemeDefinition = { ...defaultPack, id: "default" };
-
-const blueprintTheme: OfficialThemeDefinition = {
-  id: "blueprint",
-  light: { ...defaultTheme.light, ...blueprintPack.light },
-  dark: { ...defaultTheme.dark, ...blueprintPack.dark },
-  markdown: blueprintPack.markdown,
+const PACKS: Readonly<Record<OfficialThemeId, ThemePackDefinition>> = {
+  default: defaultPack,
+  blueprint: blueprintPack,
+  "blueprint-signal": blueprintSignalPack,
 };
 
-const OFFICIAL_THEMES: Readonly<Record<string, OfficialThemeDefinition>> = {
-  default: defaultTheme,
-  blueprint: blueprintTheme,
-};
+/** Compone un paquete sobre la cadena de paquetes que extiende: lo propio reemplaza a lo heredado. */
+function compose(id: OfficialThemeId, seen: readonly string[] = []): OfficialThemeDefinition {
+  const pack = PACKS[id];
+  if (!pack.extends || seen.includes(id)) return { id, light: pack.light, dark: pack.dark, markdown: pack.markdown };
+  const parent = compose(pack.extends as OfficialThemeId, [...seen, id]);
+  return {
+    id,
+    light: { ...parent.light, ...pack.light },
+    dark: { ...parent.dark, ...pack.dark },
+    markdown: { ...parent.markdown, ...pack.markdown },
+  };
+}
+
+const OFFICIAL_THEMES: Readonly<Record<string, OfficialThemeDefinition>> = Object.fromEntries(
+  OFFICIAL_THEME_IDS.map((id) => [id, compose(id)]),
+);
+const defaultTheme = OFFICIAL_THEMES[DEFAULT_THEME_ID];
 
 export class OfficialThemeCatalog {
   /** Un id desconocido (incluidos los de temas retirados) resuelve al tema por defecto. */

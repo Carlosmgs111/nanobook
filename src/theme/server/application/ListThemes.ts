@@ -15,6 +15,12 @@ const official: ThemeSummary[] = [
     baseThemeId: "blueprint",
     editable: false,
   },
+  {
+    reference: { kind: "official", id: "blueprint-signal" },
+    name: "Plano técnico con señal",
+    baseThemeId: "blueprint-signal",
+    editable: false,
+  },
 ];
 export class ListThemes {
   constructor(private readonly repository: ThemeRepository) {}

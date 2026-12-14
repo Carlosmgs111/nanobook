@@ -59,6 +59,7 @@ describe("theme management", () => {
     expect(result.getValue().map((theme) => theme.reference)).toEqual([
       { kind: "official", id: "default" },
       { kind: "official", id: "blueprint" },
+      { kind: "official", id: "blueprint-signal" },
       { kind: "custom", id: "owned" },
     ]);
   });
