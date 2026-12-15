@@ -3,6 +3,8 @@ import PenIcon from "../../../../shared/icons/file-pen-solid-full.svg";
 import PlusIcon from "../../../../shared/icons/file-circle-plus-solid-full.svg";
 import RenameIcon from "../../../../shared/icons/text-cursor-input.svg";
 import TrashIcon from "../../../../shared/icons/trash.svg";
+import DocumentControl from "./DocumentControl.astro";
+import DocumentControlsRail from "./DocumentControlsRail.astro";
 
 interface Props {
   editHref: string;
@@ -19,58 +21,36 @@ interface Props {
 
 const { editHref, newHref, documentId, documentPath, parentHref, isDirectory } =
   Astro.props;
-
-// Va dentro de un contenedor `relative` que envuelve también el contenido del documento (lo pone la
-// página): el riel ocupa el alto completo de ese contenedor, en su borde derecho, y los botones se
-// quedan en pantalla dentro de él mientras se lee.
 ---
 
-<div class="document-controls-rail">
-  <nav class="document-controls" aria-label="Acciones del documento">
-    <a class="document-control" href={editHref} aria-label="Editar documento">
-      <PenIcon />
-      <span class="document-control-tip" aria-hidden="true">Editar</span>
-    </a>
-    {
-      newHref && (
-        <a
-          class="document-control"
-          href={newHref}
-          aria-label="Nuevo en esta sección"
-        >
-          <PlusIcon />
-          <span class="document-control-tip" aria-hidden="true">
-            Nuevo en esta sección
-          </span>
-        </a>
-      )
-    }
-    <button
-      type="button"
-      class="document-control"
-      data-action="rename"
-      data-document-id={documentId}
-      data-document-path={documentPath}
-      aria-label="Renombrar documento"
-    >
-      <RenameIcon />
-      <span class="document-control-tip" aria-hidden="true">Renombrar</span>
-    </button>
-    <button
-      type="button"
-      class="document-control"
-      data-action="delete"
-      data-danger
-      data-document-id={documentId}
-      data-parent-href={parentHref}
-      data-is-directory={isDirectory ? "true" : "false"}
-      aria-label="Eliminar documento"
-    >
-      <TrashIcon />
-      <span class="document-control-tip" aria-hidden="true">Eliminar</span>
-    </button>
-  </nav>
-</div>
+<DocumentControlsRail label="Acciones del documento">
+  <DocumentControl label="Editar" href={editHref}><PenIcon /></DocumentControl>
+  {
+    newHref && (
+      <DocumentControl label="Nuevo en esta sección" href={newHref}>
+        <PlusIcon />
+      </DocumentControl>
+    )
+  }
+  <DocumentControl
+    label="Renombrar"
+    data-action="rename"
+    data-document-id={documentId}
+    data-document-path={documentPath}
+  >
+    <RenameIcon />
+  </DocumentControl>
+  <DocumentControl
+    label="Eliminar"
+    danger
+    data-action="delete"
+    data-document-id={documentId}
+    data-parent-href={parentHref}
+    data-is-directory={isDirectory ? "true" : "false"}
+  >
+    <TrashIcon />
+  </DocumentControl>
+</DocumentControlsRail>
 
 <script>
   import { getApp } from "../../../../application/browser/Application";
@@ -152,113 +132,3 @@ const { editHref, newHref, documentId, documentPath, parentHref, isDirectory } =
   });
 </script>
 
-<style>
-  @reference "../../../../shared/styles/global.css";
-
-  @layer nb-components {
-    /* Riel de ancho cero en el borde derecho del contenedor y de su alto completo; no captura eventos. */
-    .document-controls-rail {
-      position: absolute;
-      inset-block: 0;
-      inset-inline-end: 0;
-      width: 0;
-      z-index: 20;
-      pointer-events: none;
-    }
-
-    .document-controls {
-      position: fixed;
-      right: 0.75rem;
-      bottom: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      opacity: 0.65;
-      transition: opacity 150ms;
-      pointer-events: auto;
-    }
-    .document-controls:hover,
-    .document-controls:focus-within {
-      opacity: 1;
-    }
-
-    /* Bajo `md` el `main` recorta su desbordamiento y `sticky` no sigue el scroll: ahí los botones quedan
-       fijos en la esquina de la ventana. */
-    @media (width >= theme(--breakpoint-md)) {
-      .document-controls {
-        position: sticky;
-        top: 7.5rem;
-        right: 1rem;
-        bottom: auto;
-        /* margin-inline-start: -2.75rem; */
-        width: fit-content;
-        height: fit-content;
-        padding: .4rem;
-        border-radius: .6rem;
-        background-color: var(--theme-page-bg);
-        border: 1px solid var(--theme-border);
-      }
-    }
-
-    .document-control {
-      position: relative;
-      display: flex;
-      height: 2.25rem;
-      width: 2.25rem;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--theme-border);
-      border-radius: var(--theme-control-radius);
-      background-color: var(--theme-page-bg);
-      color: var(--theme-text-muted);
-      text-decoration: none;
-      transition:
-        color 150ms,
-        border-color 150ms;
-    }
-    .document-control:hover,
-    .document-control:focus-visible {
-      border-color: var(--theme-accent);
-      color: var(--theme-accent);
-    }
-    .document-control:focus-visible {
-      outline: 2px solid var(--theme-accent);
-      outline-offset: 2px;
-    }
-    /* Eliminar avisa de que es destructivo. */
-    .document-control[data-danger]:hover,
-    .document-control[data-danger]:focus-visible {
-      border-color: var(--theme-status-error);
-      color: var(--theme-status-error);
-    }
-    .document-control:disabled {
-      cursor: progress;
-      opacity: 0.5;
-    }
-    button.document-control {
-      cursor: pointer;
-      padding: 0;
-    }
-
-    /* Tooltip hacia la izquierda: el interior de la página. */
-    .document-control-tip {
-      position: absolute;
-      top: 50%;
-      right: calc(100% + 0.5rem);
-      transform: translateY(-50%);
-      display: none;
-      white-space: nowrap;
-      border: 1px solid var(--theme-border);
-      border-radius: var(--theme-control-radius);
-      background-color: var(--theme-page-bg);
-      color: var(--theme-text);
-      padding: 0.25rem 0.5rem;
-      font-size: 0.75rem;
-      line-height: 1rem;
-    }
-    .document-control:hover .document-control-tip,
-    .document-control:focus-visible .document-control-tip {
-      display: block;
-    }
-  }
-</style>

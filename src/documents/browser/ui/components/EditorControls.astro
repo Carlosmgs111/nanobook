@@ -1,0 +1,82 @@
+---
+import SaveIcon from "../../../../shared/icons/save.svg";
+import EyeIcon from "../../../../shared/icons/eye.svg";
+import BackIcon from "../../../../shared/icons/arrow-left.svg";
+import DocumentControl from "./DocumentControl.astro";
+import DocumentControlsRail from "./DocumentControlsRail.astro";
+
+interface Props {
+  documentId: string;
+  viewHref: string;
+  previewHref: string;
+}
+
+const { documentId, viewHref, previewHref } = Astro.props;
+---
+
+<DocumentControlsRail label="Acciones del editor">
+  <DocumentControl
+    label="Guardar"
+    data-action="save"
+    data-document-id={documentId}
+    data-view-href={viewHref}
+  >
+    <SaveIcon />
+  </DocumentControl>
+  <DocumentControl label="Preview" href={previewHref}><EyeIcon /></DocumentControl>
+  <DocumentControl label="Volver al documento" href={viewHref}>
+    <BackIcon />
+  </DocumentControl>
+</DocumentControlsRail>
+
+<script>
+  import { getApp } from "../../../../application/browser/Application";
+  import { EditionWriterError } from "../../domain/errors";
+  import { toast } from "../../../../toast/browser/BrowserToastNotifier";
+  import { prefetch } from "astro:prefetch";
+
+  const app = getApp();
+
+  /**
+   * Muestra el error de guardar. El servidor ya devuelve un mensaje para 401/403 (sin sesión o sin
+   * permiso de escritura), que se muestra tal cual; 409 es una revisión obsoleta y tiene un texto propio.
+   */
+  function showError(error: unknown) {
+    console.error(error);
+    if (error instanceof EditionWriterError && error.status === 409) {
+      toast.error(
+        "El documento cambió en otra sesión. Tus cambios locales se conservaron; recarga para comparar antes de volver a guardar."
+      );
+      return;
+    }
+    toast.error(error instanceof Error ? error.message : "Error al guardar");
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    const original = document.querySelector<HTMLButtonElement>(
+      ".document-controls [data-action='save']"
+    );
+    if (!original) return;
+    // Reemplaza el botón por un clon: descarta listeners de navegaciones previas.
+    const button = original.cloneNode(true) as HTMLButtonElement;
+    original.replaceWith(button);
+    button.addEventListener("click", async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        const result = await app.editionModule.saveDocument.execute(
+          button.dataset.documentId as string
+        );
+        if (!result.isSuccess) {
+          showError(result.getError());
+          return;
+        }
+        if (button.dataset.viewHref) prefetch(button.dataset.viewHref);
+        toast.success("Guardado correctamente");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+</script>

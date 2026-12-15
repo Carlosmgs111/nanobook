@@ -2,31 +2,20 @@
 import type { Entry } from "../../../server/domain/types";
 import { serializeEntry } from "../../../server/application/dto/SerializedEntry";
 import { hideProtectedFrontmatter } from "../../application/protectedFrontmatter";
-import EditorToolbar from "./EditorToolbar.astro";
-import EditorStatus from "./EditorStatus.astro";
 import EditorController from "./EditorController.astro";
 
 interface Props {
   entry: Entry;
-  previewHref?: string;
-  viewHref?: string;
   nanobookId?: string;
 }
 
-const { entry, previewHref, viewHref, nanobookId } = Astro.props;
+const { entry, nanobookId } = Astro.props;
 const serializedEntry = serializeEntry(entry);
 const editableRawFrontmatter = hideProtectedFrontmatter(entry.rawFrontmatter);
 const initialContent = editableRawFrontmatter + entry.content;
 ---
 
 <div class="editor-wrapper">
-  <EditorToolbar
-    previewHref={previewHref}
-    viewHref={viewHref}
-    documentId={entry.documentId}
-  >
-    <EditorStatus slot="status" />
-  </EditorToolbar>
   <div
     data-document-id={entry.documentId}
     data-document={JSON.stringify(serializedEntry)}

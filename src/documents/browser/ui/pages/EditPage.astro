@@ -6,7 +6,7 @@ import { getApp } from "../../../../application/server/Application";
 import type { Nanobook } from "../../../../nanobooks/server/domain/Nanobook";
 import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
 import type { Document } from "../../../server/domain/Document";
-import DocumentActionLink from "../components/DocumentActionLink.astro";
+import EditorControls from "../components/EditorControls.astro";
 import DocumentProtectionPanel from "../components/DocumentProtectionPanel.astro";
 
 const app = await getApp();
@@ -54,14 +54,11 @@ const context: DocumentPageContext = {
 >
   <div class="mb-10 border-b border-[var(--theme-border)] pb-8">
     <span class="tech-label mb-3 block">Editando documento</span>
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <h1
-        class=" text-3xl font-semibold tracking-tight text-[var(--theme-accent)] md:text-4xl"
-      >
-        {entry.title}
-      </h1>
-      <DocumentActionLink href={viewHref} label="Volver al documento" />
-    </div>
+    <h1
+      class="text-3xl font-semibold tracking-tight text-[var(--theme-accent)] md:text-4xl"
+    >
+      {entry.title}
+    </h1>
   </div>
 
   <DocumentProtectionPanel
@@ -70,10 +67,12 @@ const context: DocumentPageContext = {
     secured={entry.metadata.secured === true}
   />
 
-  <DocumentEditor
-    entry={entry}
-    previewHref={previewHref}
-    viewHref={viewHref}
-    nanobookId={nanobookId}
-  />
+  <div class="relative">
+    <DocumentEditor entry={entry} nanobookId={nanobookId} />
+    <EditorControls
+      documentId={entry.documentId}
+      viewHref={viewHref}
+      previewHref={previewHref}
+    />
+  </div>
 </Layout>

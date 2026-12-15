@@ -1,0 +1,65 @@
+---
+// Riel de controles flotantes. Va dentro de un contenedor `relative` que envuelve también el contenido
+// (lo pone la página): el riel ocupa el alto completo de ese contenedor, en su borde derecho, y los
+// botones se quedan en pantalla dentro de él mientras se lee. Cada botón es un `DocumentControl`.
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<div class="document-controls-rail">
+  <nav class="document-controls" aria-label={label}>
+    <slot />
+  </nav>
+</div>
+
+<style>
+  @reference "../../../../shared/styles/global.css";
+
+  @layer nb-components {
+    /* Riel de ancho cero en el borde derecho del contenedor y de su alto completo; no captura eventos. */
+    .document-controls-rail {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      width: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .document-controls {
+      position: fixed;
+      right: 0.75rem;
+      bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      opacity: 0.65;
+      transition: opacity 150ms;
+      pointer-events: auto;
+    }
+    .document-controls:hover,
+    .document-controls:focus-within {
+      opacity: 1;
+    }
+
+    /* Bajo `md` el `main` recorta su desbordamiento y `sticky` no sigue el scroll: ahí los botones quedan
+       fijos en la esquina de la ventana. */
+    @media (width >= theme(--breakpoint-md)) {
+      .document-controls {
+        position: sticky;
+        top: 7.5rem;
+        right: 1rem;
+        bottom: auto;
+        width: fit-content;
+        height: fit-content;
+        padding: .4rem;
+        border-radius: .6rem;
+        background-color: var(--theme-page-bg);
+        border: 1px solid var(--theme-border);
+      }
+    }
+  }
+</style>

@@ -25,8 +25,6 @@ const businessPresentationFiles = [
   "src/nanobooks/browser/ui/NanobooksPage.astro",
   "src/documents/browser/ui/components/EditorController.astro",
   "src/documents/browser/ui/components/DocumentEditor.astro",
-  "src/documents/browser/ui/components/EditorStatus.astro",
-  "src/documents/browser/ui/components/EditorToolbar.astro",
   "src/documents/browser/components/TableOfContents/TocIndicator.astro",
   "src/documents/browser/components/TableOfContents/TocNav.astro",
   "src/documents/browser/components/TableOfContents/TocToggle.astro",
@@ -289,9 +287,7 @@ describe("official theme styles", () => {
     const contract = read("src/theme/browser/ui/styles/contract.css");
     const base = read("src/theme/browser/ui/styles/base.css");
     const landing = read("src/application/browser/ui/LandingPage.astro");
-    const status = read("src/documents/browser/ui/components/EditorStatus.astro");
-    const toolbar = read("src/documents/browser/ui/components/EditorToolbar.astro");
-    const controls = read("src/documents/browser/ui/components/DocumentControls.astro");
+    const controls = read("src/documents/browser/ui/components/DocumentControl.astro");
     const toc = read("src/documents/browser/components/TableOfContents/TocNav.astro");
     const toast = read("src/toast/browser/ToastHost.astro");
     const prose = read("src/theme/themes/default/markdown.css");
@@ -306,7 +302,7 @@ describe("official theme styles", () => {
     expect(prose).toContain("color-mix(in srgb, var(--theme-status-info)");
     expect(base).toContain("var(--theme-control-radius)");
     for (const [file, source] of [
-      ["landing", landing], ["editor status", status], ["editor toolbar", toolbar],
+      ["landing", landing], ["document control", controls],
       ["TOC", toc], ["toast", toast], ["nanobook card", nanobookCard],
       ["nanobooks page", nanobooksPage], ["new document page", newDocumentPage],
     ] as const) {
@@ -314,8 +310,6 @@ describe("official theme styles", () => {
       expect(source, file).not.toMatch(/\b(?:text|border|bg)-(?:red|green|blue|rose|emerald|amber)-\d{2,3}\b/);
     }
 
-    expect(status).toContain("var(--theme-status-success)");
-    expect(status).toContain("var(--theme-status-error)");
     expect(controls).toContain("var(--theme-status-error)");
     expect(toc).toContain("var(--theme-surface-hover)");
     expect(toc).not.toContain("#2c2c2ce2");

@@ -7,8 +7,9 @@ const consumers = [
   "src/documents/browser/ui/pages/DocumentPageController.astro",
   "src/documents/browser/ui/pages/PreviewPageController.astro",
   "src/documents/browser/ui/pages/NewDocumentPageController.astro",
-  "src/documents/browser/ui/components/EditorToolbarController.astro",
   "src/documents/browser/ui/components/EditorController.astro",
+  "src/documents/browser/ui/components/EditorControls.astro",
+  "src/documents/browser/ui/components/DocumentControls.astro",
 ] as const;
 
 describe("browser application consumers", () => {

@@ -1,0 +1,90 @@
+---
+// Un botón (o enlace, si lleva `href`) del riel de controles, con su tooltip. El icono va en el slot.
+interface Props {
+  label: string;
+  href?: string;
+  /** Acción destructiva: se pone roja al apuntarla. */
+  danger?: boolean;
+  [attr: string]: unknown;
+}
+
+const { label, href, danger = false, ...attrs } = Astro.props;
+const Tag = href ? "a" : "button";
+---
+
+<Tag
+  class="document-control"
+  href={href}
+  type={href ? undefined : "button"}
+  data-danger={danger ? "" : undefined}
+  aria-label={label}
+  {...attrs}
+>
+  <slot />
+  <span class="document-control-tip" aria-hidden="true">{label}</span>
+</Tag>
+
+<style>
+  @layer nb-components {
+    .document-control {
+      position: relative;
+      display: flex;
+      height: 2.25rem;
+      width: 2.25rem;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-control-radius);
+      background-color: var(--theme-page-bg);
+      color: var(--theme-text-muted);
+      text-decoration: none;
+      transition:
+        color 150ms,
+        border-color 150ms;
+    }
+    .document-control:hover,
+    .document-control:focus-visible {
+      border-color: var(--theme-accent);
+      color: var(--theme-accent);
+    }
+    .document-control:focus-visible {
+      outline: 2px solid var(--theme-accent);
+      outline-offset: 2px;
+    }
+    /* Eliminar avisa de que es destructivo. */
+    .document-control[data-danger]:hover,
+    .document-control[data-danger]:focus-visible {
+      border-color: var(--theme-status-error);
+      color: var(--theme-status-error);
+    }
+    .document-control:disabled {
+      cursor: progress;
+      opacity: 0.5;
+    }
+    button.document-control {
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* Tooltip hacia la izquierda: el interior de la página. */
+    .document-control-tip {
+      position: absolute;
+      top: 50%;
+      right: calc(100% + 1rem);
+      transform: translateY(-50%);
+      display: none;
+      white-space: nowrap;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-control-radius);
+      background-color: var(--theme-page-bg);
+      color: var(--theme-text);
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+      line-height: 1rem;
+    }
+    .document-control:hover .document-control-tip,
+    .document-control:focus-visible .document-control-tip {
+      display: block;
+    }
+  }
+</style>
