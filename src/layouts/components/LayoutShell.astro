@@ -6,6 +6,7 @@ import type {
 import Header from "./Header.astro";
 import Footer from "./Footer.astro";
 import Background from "./Background.astro";
+import Overlay from "./Overlay.astro";
 import SidePanel from "./SidePanel.astro";
 import type { PageRegions } from "../pieces";
 import type { ContentWidth } from "../contentWidth";
@@ -69,6 +70,7 @@ const {
     <SidePanel side="right" regions={regions} />
   </div>
   <Footer regions={regions} />
+  <Overlay regions={regions} />
   <ToastHost />
   <SignOutController />
 

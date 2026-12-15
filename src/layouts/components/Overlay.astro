@@ -1,0 +1,31 @@
+---
+import LayoutRegion from "./LayoutRegion.astro";
+import type { PageRegions } from "../pieces";
+
+interface Props {
+  regions: PageRegions;
+}
+
+const { regions } = Astro.props;
+
+// La capa sobre todo el contenido. Las piezas que el documento ubique en `overlay` se dibujan aquí; la
+// capa no captura el puntero, así que cada pieza activa `pointer-events: auto` solo en lo interactivo.
+// Sin piezas no dibuja nada (se oculta con `:has`).
+---
+
+<div class="layout-overlay"><LayoutRegion name="overlay" regions={regions} /></div>
+
+<style>
+  @layer nb-components {
+    .layout-overlay {
+      position: fixed;
+      inset: 0;
+      /* Sobre la cabecera (50), los laterales (50-61) y los menús (70); bajo los toasts (100). */
+      z-index: 80;
+      pointer-events: none;
+    }
+    .layout-overlay:not(:has(> :not(script, style))) {
+      display: none;
+    }
+  }
+</style>

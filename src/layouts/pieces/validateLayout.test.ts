@@ -65,6 +65,25 @@ describe("validateLayout", () => {
   });
 });
 
+describe("overlay region", () => {
+  it("is declared and admits several pieces", () => {
+    expect(isLayoutRegion("overlay")).toBe(true);
+    const pieces = createLayoutPieceRegistry();
+    pieces.register([
+      { name: "a", component: "/src/x/browser/components/A/A.astro", regions: ["overlay"], props: z.object({}) },
+      { name: "b", component: "/src/x/browser/components/B/B.astro", regions: ["overlay"], props: z.object({}) },
+    ]);
+
+    const result = validateLayout(pieces, [
+      { region: "overlay", name: "a", props: {} },
+      { region: "overlay", name: "b", props: {} },
+    ]);
+
+    expect(result.issues).toEqual([]);
+    expect(result.pieces).toHaveLength(2);
+  });
+});
+
 describe("isLayoutRegion", () => {
   it("recognizes only declared regions, not inherited object keys", () => {
     expect(isLayoutRegion("left-side")).toBe(true);

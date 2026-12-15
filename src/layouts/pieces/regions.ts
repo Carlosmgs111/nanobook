@@ -24,6 +24,11 @@
  * - `background` (una) · Capa fija detrás de todo, del tamaño de la ventana, con `aria-hidden` y sin
  *   eventos de puntero. La pieza es decorativa: se ocupa de llenar la capa y no lleva contenido con
  *   significado ni interacción. Sin pieza, el layout pinta el patrón del tema.
+ * - `overlay` (varias) · Capa fija sobre todo el contenido (`inset: 0`, `z-index: 80`: sobre cabecera,
+ *   laterales y menús; bajo los toasts), sin eventos de puntero en la capa; se oculta si ninguna pieza
+ *   dibuja. La pieza activa `pointer-events: auto` solo en lo que sea interactivo (un diálogo, un
+ *   panel flotante), declara su `role` y gestiona su foco, su Escape y su cierre; el layout no sabe
+ *   qué es modal. Es el espejo de `background`: aquí la capa tiene significado.
  */
 export const LAYOUT_REGION_CARDINALITY = {
   "header-bottom": "many",
@@ -31,6 +36,7 @@ export const LAYOUT_REGION_CARDINALITY = {
   "right-side": "one",
   footer: "many",
   background: "one",
+  overlay: "many",
 } as const satisfies Record<string, "one" | "many">;
 
 export type LayoutRegionName = keyof typeof LAYOUT_REGION_CARDINALITY;
