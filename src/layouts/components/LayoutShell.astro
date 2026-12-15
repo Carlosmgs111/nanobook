@@ -7,6 +7,7 @@ import Header from "./Header.astro";
 import Footer from "./Footer.astro";
 import Background from "./Background.astro";
 import SidePanel from "./SidePanel.astro";
+import LayoutRegion from "./LayoutRegion.astro";
 import type { PageRegions } from "../pieces";
 import type { ContentWidth } from "../contentWidth";
 import ToastHost from "../../toast/browser/ToastHost.astro";
@@ -61,9 +62,13 @@ const {
     data-content-mode={contentWidth}
   >
     <SidePanel side="left" regions={regions} />
-    <main class="flex-1 min-w-0 overflow-x-hidden md:overflow-x-visible">
+    <main class="relative flex-1 min-w-0 overflow-x-hidden md:overflow-x-visible">
       <div class="prose max-w-none">
         <slot />
+      </div>
+      <div class="overlay-region">
+        <LayoutRegion name="overlay" regions={regions} />
+        <slot name="overlay" />
       </div>
     </main>
     <SidePanel side="right" regions={regions} />
@@ -98,6 +103,23 @@ const {
     }
     .content-wrapper[data-content-mode="full"] {
       max-width: none;
+    }
+    /* Región `overlay`: ancho cero en el borde derecho del `main` y de su alto completo, para que lo
+       que dibuje la pieza flote sobre la columna del contenido. Sin eventos de puntero salvo en lo que
+       la pieza dibuja. */
+    .overlay-region {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      width: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .overlay-region :global(> *) {
+      pointer-events: auto;
+    }
+    .overlay-region:not(:has(> :not(script, style))) {
+      display: none;
     }
   }
 </style>

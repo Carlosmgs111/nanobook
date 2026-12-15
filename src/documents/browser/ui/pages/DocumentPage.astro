@@ -5,7 +5,7 @@ import RenderedDocument from "../../../../rendering/browser/ui/RenderedDocument.
 import type { Nanobook } from "../../../../nanobooks/server/domain/Nanobook";
 import type { Document, DocumentPageContext } from "../../../server";
 import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
-import DocumentActionLink from "../components/DocumentActionLink.astro";
+import DocumentControls from "../components/DocumentControls.astro";
 import DocumentPageController from "./DocumentPageController.astro";
 import DocumentUnlockForm from "../components/DocumentUnlockForm.astro";
 
@@ -25,10 +25,11 @@ const { renderingModule } = app;
 const nanobookId = nanobook.getId();
 // documents decide si quien mira puede escribir sus documentos (acciones de edición), con el mismo
 // lector de la petición que usan la ruta y la navegación.
-const canEdit = await app.nanobookModule.documentModule.canWriteDocuments.execute(
-  nanobookId,
-  app.authServerModule.viewerFor(Astro.request),
-);
+const canEdit =
+  await app.nanobookModule.documentModule.canWriteDocuments.execute(
+    nanobookId,
+    app.authServerModule.viewerFor(Astro.request)
+  );
 const theme = nanobook.getSettings().theme;
 
 export const prerender = false;
@@ -61,7 +62,6 @@ const newHref = entry.isIndex
     ? `${baseHref}/index/new`
     : `${baseHref}/${entry.slug}/new`
   : undefined;
-
 ---
 
 <Layout
@@ -82,48 +82,6 @@ const newHref = entry.isIndex
       />
     ) : (
       <Fragment>
-        <div class="mb-10 border-b border-[var(--theme-border)] pb-8">
-          <span class="tech-label mb-3 block">
-            {entry.isIndex ? "Índice" : "Documento"}
-          </span>
-          <div class="flex flex-wrap items-start justify-between gap-4">
-            <h1 class="mb-8 text-4xl font-semibold tracking-tight md:text-5xl">
-              {entry.title}
-            </h1>
-            {canEdit && (
-              <div class="flex flex-wrap gap-2">
-                <DocumentActionLink href={editHref} label="Editar" />
-                {newHref && (
-                  <DocumentActionLink
-                    href={newHref}
-                    label="Nuevo en esta sección"
-                    primary
-                  />
-                )}
-              </div>
-            )}
-          </div>
-          {entry.isIndex && entry.description && (
-            <p class="mt-4 text-[var(--theme-text-muted)]">{entry.description}</p>
-          )}
-        </div>
-
-        {!entry.isIndex && (
-          <div class="mb-12 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-[var(--theme-border-subtle)] py-3 text-sm text-[var(--theme-text-muted)]">
-            {entry.metadata.author && <span>{entry.metadata.author}</span>}
-            {entry.metadata.author && entry.metadata.createdAt && (
-              <span aria-hidden="true">·</span>
-            )}
-            {entry.metadata.createdAt && (
-              <time datetime={entry.metadata.createdAt.toISOString()}>
-                {new Intl.DateTimeFormat("es", { dateStyle: "long" }).format(
-                  entry.metadata.createdAt
-                )}
-              </time>
-            )}
-          </div>
-        )}
-
         {/* Un índice lista sus documentos con el bloque `index-list` que declara su cuerpo. */}
         <RenderedDocument
           id="document-body"
@@ -135,6 +93,13 @@ const newHref = entry.isIndex
       </Fragment>
     )
   }
+  {/* Hardcodeado en la región `overlay` del layout; sin permiso de escritura (o con el reto de clave) no dibuja nada. */}
+  <DocumentControls
+    slot="overlay"
+    enabled={canEdit && !challenged}
+    editHref={editHref}
+    newHref={newHref}
+  />
 </Layout>
 
 <DocumentPageController />
