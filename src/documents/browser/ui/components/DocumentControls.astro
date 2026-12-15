@@ -3,40 +3,47 @@ import PenIcon from "../../../../shared/icons/file-pen-solid-full.svg";
 import PlusIcon from "../../../../shared/icons/file-circle-plus-solid-full.svg";
 
 interface Props {
-  /** Quien mira puede escribir en este nanobook; sin permiso no se dibuja nada. */
-  enabled: boolean;
   editHref: string;
   /** Solo los índices admiten crear dentro de su sección. */
   newHref?: string;
 }
 
-const { enabled, editHref, newHref } = Astro.props;
+const { editHref, newHref } = Astro.props;
+
+// Va dentro de un contenedor `relative` que envuelve también el contenido del documento (lo pone la
+// página): el riel ocupa el alto completo de ese contenedor, en su borde derecho, y los botones se
+// quedan en pantalla dentro de él mientras se lee.
 ---
 
-{
-  enabled && (
-    <nav class="document-controls" aria-label="Acciones del documento">
-      <a class="document-control" href={editHref} aria-label="Editar documento">
-        <PenIcon />
-        <span class="document-control-tip" aria-hidden="true">Editar</span>
+<div class="document-controls-rail">
+  <nav class="document-controls" aria-label="Acciones del documento">
+    <a class="document-control" href={editHref} aria-label="Editar documento">
+      <PenIcon />
+      <span class="document-control-tip" aria-hidden="true">Editar</span>
+    </a>
+    {newHref && (
+      <a class="document-control" href={newHref} aria-label="Nuevo en esta sección">
+        <PlusIcon />
+        <span class="document-control-tip" aria-hidden="true">Nuevo en esta sección</span>
       </a>
-      {newHref && (
-        <a class="document-control" href={newHref} aria-label="Nuevo en esta sección">
-          <PlusIcon />
-          <span class="document-control-tip" aria-hidden="true">Nuevo en esta sección</span>
-        </a>
-      )}
-    </nav>
-  )
-}
+    )}
+  </nav>
+</div>
 
 <style>
   @reference "../../../../shared/styles/global.css";
 
-  /* Se dibuja en la región `overlay` del layout: una caja de ancho cero en el borde derecho del `main`
-     y de su alto completo. El bloque `sticky` se queda en pantalla mientras se lee el documento y se
-     abre hacia la izquierda, dentro de la columna. */
   @layer nb-components {
+    /* Riel de ancho cero en el borde derecho del contenedor y de su alto completo; no captura eventos. */
+    .document-controls-rail {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      width: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
     .document-controls {
       position: fixed;
       right: 0.75rem;
@@ -46,14 +53,15 @@ const { enabled, editHref, newHref } = Astro.props;
       gap: 0.5rem;
       opacity: 0.65;
       transition: opacity 150ms;
+      pointer-events: auto;
     }
     .document-controls:hover,
     .document-controls:focus-within {
       opacity: 1;
     }
 
-    /* Bajo `md` el `main` recorta su desbordamiento y `sticky` no sigue el scroll: el bloque queda fijo
-       en la esquina de la ventana. */
+    /* Bajo `md` el `main` recorta su desbordamiento y `sticky` no sigue el scroll: ahí los botones quedan
+       fijos en la esquina de la ventana. */
     @media (width >= theme(--breakpoint-md)) {
       .document-controls {
         position: sticky;

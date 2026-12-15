@@ -83,23 +83,20 @@ const newHref = entry.isIndex
     ) : (
       <Fragment>
         {/* Un índice lista sus documentos con el bloque `index-list` que declara su cuerpo. */}
-        <RenderedDocument
-          id="document-body"
-          data-document-id={entry.documentId}
-          html={renderedBody}
-          pieceResolver={app.renderingModule.pieceResolver}
-          context={context}
-        />
+        {/* Envoltorio del documento: ubica a su lado los controles de edición. */}
+        <div class="relative">
+          <RenderedDocument
+            id="document-body"
+            data-document-id={entry.documentId}
+            html={renderedBody}
+            pieceResolver={app.renderingModule.pieceResolver}
+            context={context}
+          />
+          {canEdit && <DocumentControls editHref={editHref} newHref={newHref} />}
+        </div>
       </Fragment>
     )
   }
-  {/* Hardcodeado en la región `overlay` del layout; sin permiso de escritura (o con el reto de clave) no dibuja nada. */}
-  <DocumentControls
-    slot="overlay"
-    enabled={canEdit && !challenged}
-    editHref={editHref}
-    newHref={newHref}
-  />
 </Layout>
 
 <DocumentPageController />

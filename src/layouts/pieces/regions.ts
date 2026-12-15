@@ -21,10 +21,6 @@
  *   propios. El `label` del registro nombra el contenido en el disparador y el cierre.
  * - `footer` (varias) · Bloque centrado (`max-w-4xl`) sobre la línea fija del proyecto, en flujo normal
  *   y apiladas en orden de registro; se oculta si ninguna pieza dibuja.
- * - `overlay` (varias) · Caja de ancho cero pegada al borde derecho del `main`, de su alto completo y
- *   sin eventos de puntero. La pieza dibuja un bloque que flota sobre el contenido (`sticky` en vistas
- *   anchas) y activa sus propios eventos; se ancla a la columna del contenido, no a la ventana. Se
- *   oculta si ninguna pieza dibuja. La página también puede rellenarla con el slot `overlay` de `Layout`.
  * - `background` (una) · Capa fija detrás de todo, del tamaño de la ventana, con `aria-hidden` y sin
  *   eventos de puntero. La pieza es decorativa: se ocupa de llenar la capa y no lleva contenido con
  *   significado ni interacción. Sin pieza, el layout pinta el patrón del tema.
@@ -34,7 +30,6 @@ export const LAYOUT_REGION_CARDINALITY = {
   "left-side": "one",
   "right-side": "one",
   footer: "many",
-  overlay: "many",
   background: "one",
 } as const satisfies Record<string, "one" | "many">;
 
