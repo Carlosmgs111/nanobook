@@ -10,11 +10,10 @@ interface Props {
   entry: Entry;
   previewHref?: string;
   viewHref?: string;
-  parentHref?: string;
   nanobookId?: string;
 }
 
-const { entry, previewHref, viewHref, parentHref, nanobookId } = Astro.props;
+const { entry, previewHref, viewHref, nanobookId } = Astro.props;
 const serializedEntry = serializeEntry(entry);
 const editableRawFrontmatter = hideProtectedFrontmatter(entry.rawFrontmatter);
 const initialContent = editableRawFrontmatter + entry.content;
@@ -25,9 +24,6 @@ const initialContent = editableRawFrontmatter + entry.content;
     previewHref={previewHref}
     viewHref={viewHref}
     documentId={entry.documentId}
-    documentPath={entry.path}
-    parentHref={parentHref}
-    isDirectory={entry.isIndex}
   >
     <EditorStatus slot="status" />
   </EditorToolbar>

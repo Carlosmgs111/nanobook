@@ -36,9 +36,6 @@ if (!entry) {
 const baseHref = `/n/${nanobook.getSlug()}`;
 const viewHref = `${baseHref}/${entry.slug}`;
 const previewHref = `${baseHref}/${entry.slug}/preview`;
-const parentHref = entry.parentPath
-  ? `${baseHref}/${entry.parentPath}`
-  : `${baseHref || "/"}`;
 // Lo que las piezas del layout saben de esta página: el libro y el documento, sin títulos.
 const context: DocumentPageContext = {
   nanobookSlug: nanobook.getSlug(),
@@ -77,7 +74,6 @@ const context: DocumentPageContext = {
     entry={entry}
     previewHref={previewHref}
     viewHref={viewHref}
-    parentHref={parentHref}
     nanobookId={nanobookId}
   />
 </Layout>

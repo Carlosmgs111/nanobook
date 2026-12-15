@@ -62,6 +62,9 @@ const newHref = entry.isIndex
     ? `${baseHref}/index/new`
     : `${baseHref}/${entry.slug}/new`
   : undefined;
+const parentHref = entry.parentPath
+  ? `${baseHref}/${entry.parentPath}`
+  : baseHref;
 ---
 
 <Layout
@@ -92,7 +95,18 @@ const newHref = entry.isIndex
             pieceResolver={app.renderingModule.pieceResolver}
             context={context}
           />
-          {canEdit && <DocumentControls editHref={editHref} newHref={newHref} />}
+          {
+            canEdit && (
+              <DocumentControls
+                editHref={editHref}
+                newHref={newHref}
+                documentId={entry.documentId}
+                documentPath={entry.path}
+                parentHref={parentHref}
+                isDirectory={entry.isIndex}
+              />
+            )
+          }
         </div>
       </Fragment>
     )

@@ -3,19 +3,9 @@ interface Props {
   previewHref?: string;
   viewHref?: string;
   documentId?: string;
-  documentPath?: string;
-  parentHref?: string;
-  isDirectory?: boolean;
 }
 
-const {
-  previewHref,
-  viewHref,
-  documentId,
-  documentPath,
-  parentHref = "/",
-  isDirectory = false,
-} = Astro.props;
+const { previewHref, viewHref, documentId } = Astro.props;
 ---
 
 <div class="editor-toolbar">
@@ -26,23 +16,6 @@ const {
     data-view-href={viewHref}
     data-document-id={documentId}
     >Guardar</button
-  >
-  <button
-    type="button"
-    class="delete-button"
-    data-action="delete"
-    data-parent-href={parentHref}
-    data-is-directory={isDirectory ? "true" : "false"}
-    data-document-id={documentId}
-    >Eliminar</button
-  >
-  <button
-    type="button"
-    class="rename-button"
-    data-action="rename"
-    data-document-path={documentPath}
-    data-document-id={documentId}
-    >Renombrar</button
   >
   {
     previewHref && (
@@ -77,32 +50,6 @@ const {
       font-weight: 600;
       cursor: pointer;
       transition: opacity 0.15s ease;
-    }
-
-    .delete-button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--theme-status-error);
-      background: transparent;
-      color: var(--theme-status-error);
-      padding: 0.5rem 1rem;
-      font-size: 0.875rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .rename-button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--theme-border);
-      background: transparent;
-      color: var(--theme-text);
-      padding: 0.5rem 1rem;
-      font-size: 0.875rem;
-      font-weight: 600;
-      cursor: pointer;
     }
 
     .save-button:hover {

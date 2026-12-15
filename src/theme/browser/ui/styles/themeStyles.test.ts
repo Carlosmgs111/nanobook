@@ -291,6 +291,7 @@ describe("official theme styles", () => {
     const landing = read("src/application/browser/ui/LandingPage.astro");
     const status = read("src/documents/browser/ui/components/EditorStatus.astro");
     const toolbar = read("src/documents/browser/ui/components/EditorToolbar.astro");
+    const controls = read("src/documents/browser/ui/components/DocumentControls.astro");
     const toc = read("src/documents/browser/components/TableOfContents/TocNav.astro");
     const toast = read("src/toast/browser/ToastHost.astro");
     const prose = read("src/theme/themes/default/markdown.css");
@@ -315,7 +316,7 @@ describe("official theme styles", () => {
 
     expect(status).toContain("var(--theme-status-success)");
     expect(status).toContain("var(--theme-status-error)");
-    expect(toolbar).toContain("var(--theme-status-error)");
+    expect(controls).toContain("var(--theme-status-error)");
     expect(toc).toContain("var(--theme-surface-hover)");
     expect(toc).not.toContain("#2c2c2ce2");
     expect(toc).not.toContain("#ffffff0d");

@@ -1,14 +1,24 @@
 ---
 import PenIcon from "../../../../shared/icons/file-pen-solid-full.svg";
 import PlusIcon from "../../../../shared/icons/file-circle-plus-solid-full.svg";
+import RenameIcon from "../../../../shared/icons/text-cursor-input.svg";
+import TrashIcon from "../../../../shared/icons/trash.svg";
 
 interface Props {
   editHref: string;
   /** Solo los índices admiten crear dentro de su sección. */
   newHref?: string;
+  documentId: string;
+  /** Ruta interna del documento (la que se renombra). */
+  documentPath: string;
+  /** A dónde ir tras eliminarlo. */
+  parentHref: string;
+  /** Un índice arrastra a todos los documentos que contiene al eliminarse. */
+  isDirectory: boolean;
 }
 
-const { editHref, newHref } = Astro.props;
+const { editHref, newHref, documentId, documentPath, parentHref, isDirectory } =
+  Astro.props;
 
 // Va dentro de un contenedor `relative` que envuelve también el contenido del documento (lo pone la
 // página): el riel ocupa el alto completo de ese contenedor, en su borde derecho, y los botones se
@@ -21,14 +31,126 @@ const { editHref, newHref } = Astro.props;
       <PenIcon />
       <span class="document-control-tip" aria-hidden="true">Editar</span>
     </a>
-    {newHref && (
-      <a class="document-control" href={newHref} aria-label="Nuevo en esta sección">
-        <PlusIcon />
-        <span class="document-control-tip" aria-hidden="true">Nuevo en esta sección</span>
-      </a>
-    )}
+    {
+      newHref && (
+        <a
+          class="document-control"
+          href={newHref}
+          aria-label="Nuevo en esta sección"
+        >
+          <PlusIcon />
+          <span class="document-control-tip" aria-hidden="true">
+            Nuevo en esta sección
+          </span>
+        </a>
+      )
+    }
+    <button
+      type="button"
+      class="document-control"
+      data-action="rename"
+      data-document-id={documentId}
+      data-document-path={documentPath}
+      aria-label="Renombrar documento"
+    >
+      <RenameIcon />
+      <span class="document-control-tip" aria-hidden="true">Renombrar</span>
+    </button>
+    <button
+      type="button"
+      class="document-control"
+      data-action="delete"
+      data-danger
+      data-document-id={documentId}
+      data-parent-href={parentHref}
+      data-is-directory={isDirectory ? "true" : "false"}
+      aria-label="Eliminar documento"
+    >
+      <TrashIcon />
+      <span class="document-control-tip" aria-hidden="true">Eliminar</span>
+    </button>
   </nav>
 </div>
+
+<script>
+  import { getApp } from "../../../../application/browser/Application";
+  import { toast } from "../../../../toast/browser/BrowserToastNotifier";
+
+  const app = getApp();
+
+  /** Reemplaza el botón por un clon (descarta listeners de navegaciones previas) y enlaza el handler. */
+  function bindAction(
+    action: string,
+    handler: (button: HTMLButtonElement) => Promise<void>
+  ) {
+    const original = document.querySelector<HTMLButtonElement>(
+      `.document-controls [data-action='${action}']`
+    );
+    if (!original) return;
+    const button = original.cloneNode(true) as HTMLButtonElement;
+    original.replaceWith(button);
+    button.addEventListener("click", async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        await handler(button);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  /** El servidor ya devuelve un mensaje para 401/403 (sin sesión o sin permiso de escritura). */
+  function showError(error: unknown, fallback: string) {
+    console.error(error);
+    toast.error(error instanceof Error ? error.message : fallback);
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    bindAction("delete", async (button) => {
+      const message =
+        button.dataset.isDirectory === "true"
+          ? "Este documento es un directorio. Se eliminarán también todos los documentos que contiene. Esta acción no se puede deshacer. ¿Deseas continuar?"
+          : "Este documento se eliminará permanentemente. ¿Deseas continuar?";
+      if (!window.confirm(message)) return;
+
+      const result = await app.editionModule.deleteDocument.execute(
+        button.dataset.documentId as string
+      );
+      if (!result.isSuccess) {
+        showError(result.getError(), "Error al eliminar");
+        return;
+      }
+      window.location.href = button.dataset.parentHref || "/";
+    });
+
+    bindAction("rename", async (button) => {
+      const currentPath = button.dataset.documentPath || "";
+      const nextPath = window.prompt(
+        "Nueva ruta interna del documento (usa /index para directorios):",
+        currentPath
+      );
+      if (nextPath === null || nextPath.trim() === currentPath) return;
+
+      const result = await app.editionModule.renameDocument.execute(
+        button.dataset.documentId as string,
+        nextPath
+      );
+      if (!result.isSuccess) {
+        showError(result.getError(), "Error al renombrar");
+        return;
+      }
+
+      const renamed = result.getValue();
+      const publicPath =
+        renamed.isIndex && renamed.path !== "index"
+          ? renamed.path.slice(0, -"/index".length)
+          : renamed.path;
+      window.location.href = publicPath === "index" ? "/" : `/${publicPath}`;
+    });
+  });
+</script>
 
 <style>
   @reference "../../../../shared/styles/global.css";
@@ -66,10 +188,15 @@ const { editHref, newHref } = Astro.props;
       .document-controls {
         position: sticky;
         top: 7.5rem;
-        right: auto;
+        right: 1rem;
         bottom: auto;
-        margin-inline-start: -2.75rem;
-        width: 2.25rem;
+        /* margin-inline-start: -2.75rem; */
+        width: fit-content;
+        height: fit-content;
+        padding: .4rem;
+        border-radius: .6rem;
+        background-color: var(--theme-page-bg);
+        border: 1px solid var(--theme-border);
       }
     }
 
@@ -85,7 +212,9 @@ const { editHref, newHref } = Astro.props;
       background-color: var(--theme-page-bg);
       color: var(--theme-text-muted);
       text-decoration: none;
-      transition: color 150ms, border-color 150ms;
+      transition:
+        color 150ms,
+        border-color 150ms;
     }
     .document-control:hover,
     .document-control:focus-visible {
@@ -95,6 +224,20 @@ const { editHref, newHref } = Astro.props;
     .document-control:focus-visible {
       outline: 2px solid var(--theme-accent);
       outline-offset: 2px;
+    }
+    /* Eliminar avisa de que es destructivo. */
+    .document-control[data-danger]:hover,
+    .document-control[data-danger]:focus-visible {
+      border-color: var(--theme-status-error);
+      color: var(--theme-status-error);
+    }
+    .document-control:disabled {
+      cursor: progress;
+      opacity: 0.5;
+    }
+    button.document-control {
+      cursor: pointer;
+      padding: 0;
     }
 
     /* Tooltip hacia la izquierda: el interior de la página. */
