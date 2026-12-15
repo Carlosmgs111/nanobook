@@ -7,7 +7,6 @@ import type { Nanobook } from "../../../../nanobooks/server/domain/Nanobook";
 import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
 import type { Document } from "../../../server/domain/Document";
 import EditorControls from "../components/EditorControls.astro";
-import DocumentProtectionPanel from "../components/DocumentProtectionPanel.astro";
 
 const app = await getApp();
 
@@ -41,7 +40,13 @@ const context: DocumentPageContext = {
   nanobookSlug: nanobook.getSlug(),
   documentPath: entry.slug,
   headings: [],
+  editing: { nanobookId, secured: entry.metadata.secured === true },
 };
+// El diálogo de protección es de la edición, no del contenido: la página lo suma a las piezas que declara el documento.
+const placements = document.getLayout().placements();
+const layout = placements.some((placement) => placement.region === "overlay" && placement.name === "protection")
+  ? placements
+  : [...placements, { region: "overlay", name: "protection", props: {} }];
 ---
 
 <Layout
@@ -50,7 +55,7 @@ const context: DocumentPageContext = {
   description={entry.description}
   theme={theme}
   context={context}
-  layout={document.getLayout().placements()}
+  layout={layout}
 >
   <div class="mb-10 border-b border-[var(--theme-border)] pb-8">
     <span class="tech-label mb-3 block">Editando documento</span>
@@ -60,12 +65,6 @@ const context: DocumentPageContext = {
       {entry.title}
     </h1>
   </div>
-
-  <DocumentProtectionPanel
-    nanobookId={nanobookId}
-    documentPath={entry.slug}
-    secured={entry.metadata.secured === true}
-  />
 
   <div class="relative">
     <DocumentEditor entry={entry} nanobookId={nanobookId} />

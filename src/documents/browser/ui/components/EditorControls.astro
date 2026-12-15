@@ -1,6 +1,7 @@
 ---
 import SaveIcon from "../../../../shared/icons/save.svg";
 import EyeIcon from "../../../../shared/icons/eye.svg";
+import ShieldIcon from "../../../../shared/icons/shield.svg";
 import BackIcon from "../../../../shared/icons/arrow-left.svg";
 import DocumentControl from "./DocumentControl.astro";
 import DocumentControlsRail from "./DocumentControlsRail.astro";
@@ -23,6 +24,7 @@ const { documentId, viewHref, previewHref } = Astro.props;
   >
     <SaveIcon />
   </DocumentControl>
+  <DocumentControl label="Protección" data-action="protect"><ShieldIcon /></DocumentControl>
   <DocumentControl label="Preview" href={previewHref}><EyeIcon /></DocumentControl>
   <DocumentControl label="Volver al documento" href={viewHref}>
     <BackIcon />
@@ -53,6 +55,16 @@ const { documentId, viewHref, previewHref } = Astro.props;
   }
 
   document.addEventListener("astro:page-load", () => {
+    // El diálogo lo dibuja la pieza `protection` de la región `overlay`; sin ella no hay nada que abrir.
+    const protect = document.querySelector<HTMLButtonElement>(
+      ".document-controls [data-action='protect']"
+    );
+    const dialog = document.querySelector<HTMLDialogElement>("#document-protection-dialog");
+    if (protect) {
+      if (!dialog) protect.style.display = "none";
+      else protect.onclick = () => dialog.showModal();
+    }
+
     const original = document.querySelector<HTMLButtonElement>(
       ".document-controls [data-action='save']"
     );

@@ -1,0 +1,208 @@
+---
+import type { DocumentPageContext } from "../../../server";
+
+interface Props {
+  context?: DocumentPageContext;
+}
+
+// Ocupa la región `overlay`: el diálogo para proteger el documento con contraseña. Solo se dibuja en la
+// página de edición (su contexto trae `editing`); lo abre el botón de protección de los controles del
+// editor y el navegador se ocupa del foco, Escape y el fondo (`<dialog>` modal).
+const editing = Astro.props.context?.editing;
+const documentPath = Astro.props.context?.documentPath;
+const secured = editing?.secured === true;
+---
+
+{editing && (
+  <dialog
+    id="document-protection-dialog"
+    class="protection-dialog"
+    aria-labelledby="protection-title"
+    data-nanobook-id={editing.nanobookId}
+    data-document-path={documentPath}
+  >
+    <div class="protection-header">
+      <h2 id="protection-title">Protección</h2>
+      <button type="button" class="protection-close" data-protection-close aria-label="Cerrar">×</button>
+    </div>
+    <p class="protection-note" data-protection-status>
+      {secured ? "Este documento está protegido con contraseña." : "Este documento es visible para quien pueda leer el nanobook."}
+    </p>
+    <p class="protection-note">Guarda tus cambios antes: al aplicar la protección la página se recarga.</p>
+
+    <form data-protection-form novalidate>
+      <label for="protection-password" class="protection-label">
+        {secured ? "Nueva contraseña" : "Contraseña"} (8 a 128 caracteres)
+      </label>
+      <input
+        id="protection-password"
+        class="protection-input"
+        type="password"
+        autocomplete="new-password"
+        minlength="8"
+        maxlength="128"
+      />
+      <p class="protection-message" data-protection-message role="status" aria-live="polite" hidden></p>
+      <div class="protection-actions">
+        <button type="submit" class="protection-button" data-primary>
+          {secured ? "Cambiar contraseña" : "Proteger"}
+        </button>
+        {secured && (
+          <button type="button" class="protection-button" data-protection-clear>Quitar protección</button>
+        )}
+      </div>
+    </form>
+  </dialog>
+)}
+
+<script>
+  function setup() {
+    const dialog = document.querySelector<HTMLDialogElement>("#document-protection-dialog");
+    if (!dialog || dialog.dataset.ready === "true") return;
+    dialog.dataset.ready = "true";
+
+    const form = dialog.querySelector<HTMLFormElement>("[data-protection-form]");
+    const input = dialog.querySelector<HTMLInputElement>("#protection-password");
+    const message = dialog.querySelector<HTMLElement>("[data-protection-message]");
+    const clear = dialog.querySelector<HTMLButtonElement>("[data-protection-clear]");
+    if (!form || !input || !message) return;
+
+    const endpoint = `/api/nanobooks/${encodeURIComponent(dialog.dataset.nanobookId ?? "")}/document-access`;
+    const path = dialog.dataset.documentPath;
+    const say = (text: string) => {
+      message.textContent = text;
+      message.hidden = false;
+    };
+
+    dialog.querySelector("[data-protection-close]")?.addEventListener("click", () => dialog.close());
+    // Un clic en el fondo (el propio `dialog`, fuera de su contenido) lo cierra.
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      form.reset();
+      message.hidden = true;
+    });
+
+    async function send(method: "PUT" | "DELETE", body: Record<string, string>) {
+      const response = await fetch(endpoint, {
+        method,
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (response.ok) {
+        window.location.reload();
+        return;
+      }
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      say(payload.error ?? "No fue posible actualizar la protección.");
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.hidden = true;
+      if (input.value.length < 8 || input.value.length > 128) {
+        say("La contraseña debe tener entre 8 y 128 caracteres.");
+        input.focus();
+        return;
+      }
+      await send("PUT", { path: path ?? "", password: input.value });
+    });
+
+    clear?.addEventListener("click", async () => {
+      if (!window.confirm("¿Quitar la protección? Cualquiera con acceso al nanobook podrá leer el documento.")) return;
+      message.hidden = true;
+      await send("DELETE", { path: path ?? "" });
+    });
+  }
+
+  document.addEventListener("astro:page-load", setup);
+</script>
+
+<style>
+  @layer nb-components {
+    .protection-dialog {
+      /* La capa `overlay` no captura el puntero: el diálogo sí. */
+      pointer-events: auto;
+      width: min(92vw, 26rem);
+      padding: 1.5rem;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-panel-radius);
+      background-color: var(--theme-page-bg);
+      color: var(--theme-text);
+    }
+    .protection-dialog::backdrop {
+      background-color: color-mix(in srgb, var(--theme-text) 40%, transparent);
+    }
+    .protection-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+    .protection-header h2 {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+    .protection-close {
+      border: 0;
+      background: none;
+      color: var(--theme-text-muted);
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .protection-close:hover {
+      color: var(--theme-accent);
+    }
+    .protection-note {
+      margin: 0 0 0.75rem;
+      font-size: 0.875rem;
+      color: var(--theme-text-muted);
+    }
+    .protection-label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    .protection-input {
+      width: 100%;
+      margin-bottom: 0.75rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-control-radius);
+      background: transparent;
+      color: inherit;
+    }
+    .protection-message {
+      margin: 0 0 0.75rem;
+      font-size: 0.875rem;
+      color: var(--theme-status-error);
+    }
+    .protection-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .protection-button {
+      min-height: 2.5rem;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-control-radius);
+      background: transparent;
+      color: var(--theme-text);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .protection-button[data-primary] {
+      border-color: var(--theme-accent);
+    }
+    .protection-button:hover {
+      color: var(--theme-accent);
+    }
+  }
+</style>

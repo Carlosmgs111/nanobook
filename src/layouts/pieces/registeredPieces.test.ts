@@ -9,7 +9,7 @@ describe("pieces offered by the composed modules", () => {
     const registry = createLayoutPieceRegistry();
     registry.register([...navigationLayoutPieces, ...documentsLayoutPieces]);
 
-    expect(registry.pieces.map((piece) => piece.name)).toEqual(["breadcrumb", "navigation", "toc"]);
+    expect(registry.pieces.map((piece) => piece.name)).toEqual(["breadcrumb", "navigation", "toc", "protection"]);
     for (const piece of registry.pieces) expect(existsSync(`.${piece.component}`)).toBe(true);
   });
 
