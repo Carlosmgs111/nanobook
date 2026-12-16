@@ -14,8 +14,8 @@ const { context } = Astro.props;
 const slug = context?.documentPath ?? "index";
 const navigationService = (await resolveNavigation(Astro.request, context))?.service;
 
-// El grafo ya entrega los hijos ordenados por título.
-const entries = (navigationService?.getImmediateChildren(slug) ?? []).filter((page) => !page.metadata.draft);
+// El grafo ya entrega los hijos ordenados por título y sin los borradores que quien mira no puede ver.
+const entries = navigationService?.getImmediateChildren(slug) ?? [];
 ---
 
 <div class="index-panel relative space-y-4">

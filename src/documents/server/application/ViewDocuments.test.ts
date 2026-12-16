@@ -56,7 +56,7 @@ describe("ViewDocuments", () => {
 
   it("redacts protected documents for everyone else, keeping identity and structure", async () => {
     const open = doc("abierto");
-    const { view } = setup([open, doc("secreto", { secured: true, draft: true })]);
+    const { view } = setup([open, doc("secreto", { secured: true })]);
 
     for (const viewer of [Subject.of("lector"), Subject.anonymous()]) {
       const result = await view.execute("book", viewer);
@@ -67,13 +67,30 @@ describe("ViewDocuments", () => {
       expect(secret.getTitle()).toBe("Título secreto");
       expect(secret.getPath()).toBe("secreto");
       expect(secret.getDocumentId().getValue()).toBe("secreto");
-      expect(secret.getMetadata()).toMatchObject({ secured: true, draft: true });
+      expect(secret.getMetadata()).toMatchObject({ secured: true });
       expect(secret.getDescription()).toBe("");
       expect(secret.getContent()).toBe("");
       expect(secret.getMetadata().tags ?? []).toEqual([]);
       expect(secret.getMetadata().cover).toBeUndefined();
       expect(secret.getMetadata().author).not.toBe("Autora");
     }
+  });
+
+  it("shows drafts to writers and hides them, with their section, from everyone else", async () => {
+    const documents = [
+      doc("abierto"),
+      doc("borrador", { draft: true }),
+      doc("guia/index", { id: "guia-index", draft: true }),
+      doc("guia/intro", { id: "guia-intro" }),
+      doc("guia-aparte"),
+    ];
+    const { view } = setup(documents);
+
+    const owner = await view.execute("book", Subject.of("owner"));
+    const reader = await view.execute("book", Subject.of("lector"));
+
+    expect((await owner.list()).map((document) => document.getPath())).toEqual(documents.map((document) => document.getPath()));
+    expect((await reader.list()).map((document) => document.getPath())).toEqual(["abierto", "guia-aparte"]);
   });
 
   it("gives an empty denied view to whoever cannot read the nanobook", async () => {

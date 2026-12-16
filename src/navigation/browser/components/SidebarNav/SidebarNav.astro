@@ -18,12 +18,11 @@ const slug = context?.documentPath ?? "index";
 // es del layout; aquí solo está el contenido, que llena el panel.
 const resolved = await resolveNavigation(Astro.request, context);
 const navigation = resolved?.service;
+// El grafo ya entrega las entradas ordenadas por título y sin los borradores que quien mira no puede ver.
 const entries = navigation?.getSidebarEntries(slug) ?? [];
 const parentEntry = navigation?.getParentEntry(slug) ?? null;
 const bookLink = resolved ? { name: resolved.book.name, href: resolved.service.getHref("index") } : undefined;
 
-// El grafo ya entrega las entradas ordenadas por título.
-const visibleEntries = entries.filter((page) => !page.metadata.draft);
 
 const toggleId = "sidebar-mode-toggle";
 const display = Boolean(resolved);
@@ -38,7 +37,7 @@ const mode = normalizeSidebarMode(Astro.cookies.get(SIDEBAR_MODE_COOKIE)?.value)
 >
   <SidebarHeader toggleId={toggleId} mode={mode} parentEntry={parentEntry} book={bookLink} />
   <SidebarList
-    entries={visibleEntries}
+    entries={entries}
     navigationService={navigation}
   />
 </aside>
