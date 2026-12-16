@@ -1,5 +1,18 @@
 ---
 import "../../ui/styles/spreadsheets.css";
 import SpreadsheetIsland from "./SpreadsheetIsland.tsx";
+
+/** Lo que la página entrega a los bloques (el contexto de `documents`, leído de forma estructural). */
+interface PageContext {
+  documentPath?: string;
+  writable?: { nanobookId: string };
+}
+
+const { context, ...props } = Astro.props as typeof Astro.props & { context?: PageContext };
+// La isla solo recibe lo que necesita para guardar, y solo si el visitante puede escribir; el resto del contexto (títulos...) no viaja al navegador.
+const saveContext =
+  context?.writable && context.documentPath
+    ? { nanobookId: context.writable.nanobookId, documentPath: context.documentPath }
+    : undefined;
 ---
-<SpreadsheetIsland {...Astro.props} client:visible />
+<SpreadsheetIsland {...props} context={saveContext} client:visible />

@@ -13,6 +13,8 @@ export interface DocumentPageContext {
   documentPath: string;
   /** Títulos del documento que se muestra; vacío si no se muestra su contenido (p. ej. protegido). */
   headings: readonly Heading[];
+  /** Solo si quien mira puede escribir el documento: el libro al que los bloques editables envían sus cambios. */
+  writable?: { nanobookId: string };
   /** Solo la página de edición lo trae: lo que necesita el diálogo de protección (pieza `protection`). */
   editing?: { nanobookId: string; secured: boolean };
 }

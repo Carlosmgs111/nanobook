@@ -49,6 +49,7 @@ const context: DocumentPageContext = {
   nanobookSlug: nanobook.getSlug(),
   documentPath: slug,
   headings: renderedPage?.headings ?? [],
+  ...(canEdit ? { writable: { nanobookId } } : {}),
 };
 // When challenged, only the title is used; no content reaches the response.
 const entry = renderedPage?.rendered.entry ?? document.parse();
