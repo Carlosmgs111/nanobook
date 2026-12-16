@@ -41,6 +41,27 @@ describe("flujo del editor", () => {
     expect(storage.loadConfirmedDocument(base.documentId).getValue()).toBeNull();
   });
 
+  it("un borrador sin tocar se reemplaza cuando otro componente cambia el documento en el servidor", () => {
+    const { initialize } = setup();
+    const first = buildSerializedEntry({ content: "viejo", revision: 1 });
+    initialize.execute(first);
+
+    const moved = { ...first, content: "nuevo, desde la hoja", revision: 2 };
+
+    expect(initialize.execute(moved).getValue()).toEqual(moved);
+  });
+
+  it("un borrador con cambios sin guardar se conserva aunque el servidor avance", async () => {
+    const { initialize, change } = setup();
+    const first = buildSerializedEntry({ content: "viejo", revision: 1 });
+    initialize.execute(first);
+    const edited = (await change.execute(first, '---\ntitle: "Mío"\n---\nmi cambio')).getValue();
+
+    const moved = { ...first, content: "nuevo, desde la hoja", revision: 2 };
+
+    expect(initialize.execute(moved).getValue()).toEqual(edited);
+  });
+
   it("si el borrador ya estaba guardado y el servidor avanzó, vuelve a la base nueva", () => {
     const { storage, initialize } = setup();
     const old = buildSerializedEntry();

@@ -27,6 +27,10 @@ export class InitializeEditor {
 
     const saveResult = this.storage.saveStagedDocument(documentId, base);
     if (!saveResult.isSuccess) return Result.fail(saveResult.getError());
+    // La base también es lo último que se sabe del servidor: sin esta copia, un borrador intacto no se
+    // reconoce como tal y, si otro componente cambia el documento, el editor seguiría mostrando el viejo.
+    const confirmedResult = this.storage.saveConfirmedDocument(documentId, base);
+    if (!confirmedResult.isSuccess) return Result.fail(confirmedResult.getError());
     return Result.ok(base);
   }
 }
