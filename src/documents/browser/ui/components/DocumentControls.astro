@@ -11,6 +11,10 @@ interface Props {
   /** Solo los índices admiten crear dentro de su sección. */
   newHref?: string;
   documentId: string;
+  /** Nanobook al que pertenece: el cliente de escritura lo lee del DOM para elegir su endpoint. */
+  nanobookId: string;
+  /** Raíz pública del nanobook (`/n/{slug}`), sobre la que se resuelve la ruta tras renombrar. */
+  baseHref: string;
   /** Ruta interna del documento (la que se renombra). */
   documentPath: string;
   /** A dónde ir tras eliminarlo. */
@@ -19,8 +23,19 @@ interface Props {
   isDirectory: boolean;
 }
 
-const { editHref, newHref, documentId, documentPath, parentHref, isDirectory } =
-  Astro.props;
+const {
+  editHref,
+  newHref,
+  documentId,
+  nanobookId,
+  baseHref,
+  documentPath,
+  parentHref,
+  isDirectory,
+} = Astro.props;
+
+// El índice raíz es el nanobook mismo: no hay nombre de directorio que cambiar.
+const isRoot = documentPath === "index";
 ---
 
 <DocumentControlsRail label="Acciones del documento">
@@ -32,18 +47,26 @@ const { editHref, newHref, documentId, documentPath, parentHref, isDirectory } =
       </DocumentControl>
     )
   }
+  {
+    !isRoot && (
   <DocumentControl
     label="Renombrar"
     data-action="rename"
+    data-nanobook-id={nanobookId}
     data-document-id={documentId}
     data-document-path={documentPath}
+    data-base-href={baseHref}
+    data-is-directory={isDirectory ? "true" : "false"}
   >
     <RenameIcon />
   </DocumentControl>
+    )
+  }
   <DocumentControl
     label="Eliminar"
     danger
     data-action="delete"
+    data-nanobook-id={nanobookId}
     data-document-id={documentId}
     data-parent-href={parentHref}
     data-is-directory={isDirectory ? "true" : "false"}
@@ -106,12 +129,21 @@ const { editHref, newHref, documentId, documentPath, parentHref, isDirectory } =
     });
 
     bindAction("rename", async (button) => {
-      const currentPath = button.dataset.documentPath || "";
-      const nextPath = window.prompt(
-        "Nueva ruta interna del documento (usa /index para directorios):",
+      const isDirectory = button.dataset.isDirectory === "true";
+      const storedPath = button.dataset.documentPath || "";
+      // Un índice se identifica por su directorio; el `/index` es un detalle de almacenamiento.
+      const currentPath = isDirectory
+        ? storedPath.slice(0, -"/index".length)
+        : storedPath;
+      const answer = window.prompt(
+        isDirectory
+          ? "Nuevo nombre del directorio. Los documentos que contiene se moverán con él:"
+          : "Nueva ruta interna del documento:",
         currentPath
       );
-      if (nextPath === null || nextPath.trim() === currentPath) return;
+      if (answer === null || answer.trim() === currentPath) return;
+      const trimmed = answer.trim().replace(/^\/+|\/+$/g, "");
+      const nextPath = isDirectory ? `${trimmed}/index` : answer;
 
       const result = await app.editionModule.renameDocument.execute(
         button.dataset.documentId as string,
@@ -127,7 +159,9 @@ const { editHref, newHref, documentId, documentPath, parentHref, isDirectory } =
         renamed.isIndex && renamed.path !== "index"
           ? renamed.path.slice(0, -"/index".length)
           : renamed.path;
-      window.location.href = publicPath === "index" ? "/" : `/${publicPath}`;
+      const baseHref = button.dataset.baseHref || "";
+      window.location.href =
+        publicPath === "index" ? baseHref || "/" : `${baseHref}/${publicPath}`;
     });
   });
 </script>
