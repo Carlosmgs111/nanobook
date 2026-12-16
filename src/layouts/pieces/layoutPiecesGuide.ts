@@ -15,6 +15,7 @@ export function layoutPiecesGuide(registry: LayoutPieceRegistry): AgentGuideDefi
     (region) => `- \`${region}\`: ${LAYOUT_REGION_CARDINALITY[region] === "one" ? "una pieza" : "varias piezas"}`,
   ).join("\n");
   const pieces = registry.pieces
+    .filter((piece) => !piece.hidden)
     .map((piece) => `- \`${piece.name}\`${piece.label ? ` (${piece.label})` : ""}: ${piece.regions.join(", ")} · ${describeProps(piece.props)}`)
     .join("\n");
   return {

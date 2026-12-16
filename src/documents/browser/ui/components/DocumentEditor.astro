@@ -1,7 +1,6 @@
 ---
 import type { Entry } from "../../../server/domain/types";
 import { serializeEntry } from "../../../server/application/dto/SerializedEntry";
-import { hideProtectedFrontmatter } from "../../application/protectedFrontmatter";
 import EditorController from "./EditorController.astro";
 
 interface Props {
@@ -11,8 +10,7 @@ interface Props {
 
 const { entry, nanobookId } = Astro.props;
 const serializedEntry = serializeEntry(entry);
-const editableRawFrontmatter = hideProtectedFrontmatter(entry.rawFrontmatter);
-const initialContent = editableRawFrontmatter + entry.content;
+const initialContent = entry.content;
 ---
 
 <div class="editor-wrapper">

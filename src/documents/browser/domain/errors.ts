@@ -36,10 +36,3 @@ export class EditionWriterError extends InfrastructureError {
     this.actualRevision = options?.actualRevision;
   }
 }
-
-export class InvalidDocumentContentError extends Error {
-  constructor(public readonly reason: string) {
-    super(`Contenido de documento inválido: ${reason}`);
-    this.name = "InvalidDocumentContentError";
-  }
-}

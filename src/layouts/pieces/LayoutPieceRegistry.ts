@@ -16,6 +16,8 @@ export interface LayoutPieceDefinition {
   readonly props: ZodType<unknown>;
   /** Nombre del contenido, para el disparador y el cierre del panel lateral (p. ej. «Navegación»). */
   readonly label?: string;
+  /** La pone la página (p. ej. un diálogo de la edición), no el autor: no se ofrece al elegir piezas ni se anuncia a los agentes. */
+  readonly hidden?: boolean;
 }
 
 export interface LayoutPieceRegistry {

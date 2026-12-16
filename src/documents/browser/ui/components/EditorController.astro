@@ -3,7 +3,6 @@
 
 <script>
   import { getApp } from "../../../../application/browser/Application";
-  import { hideProtectedFrontmatter } from "../../application/protectedFrontmatter";
   import { basicSetup } from "codemirror";
   import { EditorView, keymap } from "@codemirror/view";
   import { EditorState } from "@codemirror/state";
@@ -15,8 +14,8 @@
 
   let view: EditorView | undefined;
   const debouncedHandleEditorChange = debounce(
-    async (document, content) => {
-      const result = await app.editionModule.handleEditorChange.execute(
+    (document, content) => {
+      const result = app.editionModule.handleEditorChange.execute(
         document,
         content
       );
@@ -90,8 +89,7 @@
     // Si sessionStorage falla se edita el contenido que entregó el servidor.
     if (initialized.isSuccess) {
       const staged = initialized.getValue();
-      initialContent =
-        hideProtectedFrontmatter(staged.rawFrontmatter) + staged.content;
+      initialContent = staged.content;
     }
     initializeCodeMirror(container);
   });

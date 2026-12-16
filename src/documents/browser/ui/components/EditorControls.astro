@@ -2,6 +2,8 @@
 import SaveIcon from "../../../../shared/icons/save.svg";
 import EyeIcon from "../../../../shared/icons/eye.svg";
 import ShieldIcon from "../../../../shared/icons/shield.svg";
+import SettingsIcon from "../../../../shared/icons/settings.svg";
+import LayoutIcon from "../../../../shared/icons/layout-panels.svg";
 import BackIcon from "../../../../shared/icons/arrow-left.svg";
 import DocumentControl from "./DocumentControl.astro";
 import DocumentControlsRail from "./DocumentControlsRail.astro";
@@ -23,6 +25,12 @@ const { documentId, viewHref, previewHref } = Astro.props;
     data-view-href={viewHref}
   >
     <SaveIcon />
+  </DocumentControl>
+  <DocumentControl label="Propiedades" data-overlay-trigger="document-settings">
+    <SettingsIcon />
+  </DocumentControl>
+  <DocumentControl label="Diseño" data-overlay-trigger="document-layout">
+    <LayoutIcon />
   </DocumentControl>
   <DocumentControl label="Protección" data-overlay-trigger="protection">
     <ShieldIcon />

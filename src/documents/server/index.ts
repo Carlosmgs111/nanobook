@@ -47,7 +47,7 @@ export type { LayoutValidator } from "./domain/ports/LayoutValidator";
 export type { DocumentLayoutIssue } from "./domain/errors";
 export type { Document } from "./domain/Document";
 export type { Heading } from "./domain/Heading";
-export type { DocumentPageContext } from "./DocumentPageContext";
+export type { DocumentPageContext, LayoutCatalogRegion } from "./DocumentPageContext";
 export type { CreateDocumentRequest } from "./application/dto/CreateDocumentRequest";
 export type { UpdateDocumentRequest } from "./application/dto/UpdateDocumentRequest";
 export type { SerializedEntry } from "./application/dto/SerializedEntry";

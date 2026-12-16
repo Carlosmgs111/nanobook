@@ -7,6 +7,7 @@ import type { Nanobook } from "../../../../nanobooks/server/domain/Nanobook";
 import type { AuthenticatedUser } from "../../../../auth/shared/AuthSession";
 import type { Document } from "../../../server/domain/Document";
 import EditorControls from "../components/EditorControls.astro";
+import { layoutCatalog } from "../../../../layouts/pieces";
 
 const app = await getApp();
 
@@ -41,16 +42,22 @@ const context: DocumentPageContext = {
   nanobookSlug: nanobook.getSlug(),
   documentPath: entry.slug,
   headings: [],
-  editing: { nanobookId, secured: entry.metadata.secured === true },
+  editing: {
+    nanobookId,
+    documentId: entry.documentId,
+    secured: entry.metadata.secured === true,
+    layoutCatalog: layoutCatalog(app.layoutPieces),
+  },
 };
-// El diálogo de protección es de la edición, no del contenido: la página lo suma a las piezas que declara el documento.
+// Los diálogos son de la edición, no del contenido: la página los suma a las piezas que declara el documento.
 const placements = document.getLayout().placements();
-const layout = placements.some(
-  (placement) =>
-    placement.region === "overlay" && placement.name === "protection"
-)
-  ? placements
-  : [...placements, { region: "overlay", name: "protection", props: {} }];
+const editingDialogs = ["protection", "document-settings", "document-layout"];
+const layout = [
+  ...placements,
+  ...editingDialogs
+    .filter((name) => !placements.some((placement) => placement.region === "overlay" && placement.name === name))
+    .map((name) => ({ region: "overlay", name, props: {} })),
+];
 ---
 
 <Layout

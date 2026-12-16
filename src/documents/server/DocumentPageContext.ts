@@ -1,5 +1,13 @@
 import type { Heading } from "./domain/Heading";
 
+/** Las piezas que el autor puede elegir en una región del layout (lo arma la composición desde el registro de piezas). */
+export interface LayoutCatalogRegion {
+  name: string;
+  label: string;
+  cardinality: "one" | "many";
+  pieces: readonly { name: string; label: string }[];
+}
+
 /**
  * Lo que una página de documents sabe de la ruta y entrega a las piezas del layout (y a los bloques del
  * cuerpo): de qué libro y documento se trata y sus títulos. Las páginas de documents lo construyen una
@@ -15,6 +23,14 @@ export interface DocumentPageContext {
   headings: readonly Heading[];
   /** Solo si quien mira puede escribir el documento: el libro al que los bloques editables envían sus cambios. */
   writable?: { nanobookId: string };
-  /** Solo la página de edición lo trae: lo que necesita el diálogo de protección (pieza `protection`). */
-  editing?: { nanobookId: string; secured: boolean };
+  /**
+   * Solo la página de edición lo trae: lo que necesitan los diálogos de la edición (piezas `protection`,
+   * `document-settings` y `document-layout`). `layoutCatalog` es lo que el autor puede elegir por región.
+   */
+  editing?: {
+    nanobookId: string;
+    documentId: string;
+    secured: boolean;
+    layoutCatalog: readonly LayoutCatalogRegion[];
+  };
 }
