@@ -35,12 +35,15 @@ export class RenameDocument {
     const writeResult = await this.writer.updateDocument(documentId, renamed);
     if (!writeResult.isSuccess) return Result.fail(writeResult.getError());
 
-    const saveStagedResult = this.storage.saveStagedDocument(documentId, renamed);
+    // El servidor devuelve la entrada con su nueva revisión: guardar la local dejaría la revisión
+    // anterior y el siguiente cambio fallaría por conflicto.
+    const saved = writeResult.getValue();
+    const saveStagedResult = this.storage.saveStagedDocument(documentId, saved);
     if (!saveStagedResult.isSuccess) return Result.fail(saveStagedResult.getError());
-    const saveConfirmedResult = this.storage.saveConfirmedDocument(documentId, renamed);
+    const saveConfirmedResult = this.storage.saveConfirmedDocument(documentId, saved);
     if (!saveConfirmedResult.isSuccess) return Result.fail(saveConfirmedResult.getError());
 
-    return Result.ok(renamed);
+    return Result.ok(saved);
   }
 }
 

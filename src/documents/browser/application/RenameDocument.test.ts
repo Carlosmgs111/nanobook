@@ -28,6 +28,24 @@ describe("RenameDocument", () => {
     expect(storage.loadConfirmedDocument("doc-guides").getValue()).toEqual(renamed);
   });
 
+  it("guarda la revisión que devuelve el servidor para que el siguiente cambio no choque", async () => {
+    const { storage, staged } = setup();
+    const writer = {
+      updateDocument: vi
+        .fn()
+        .mockImplementation(async (_id, doc) => Result.ok({ ...doc, revision: 2 })),
+    };
+
+    const result = await new RenameDocument(storage, writer as never).execute(
+      staged.documentId,
+      "reference/index"
+    );
+
+    expect(result.getValue().revision).toBe(2);
+    expect(storage.loadStagedDocument("doc-guides").getValue()?.revision).toBe(2);
+    expect(storage.loadConfirmedDocument("doc-guides").getValue()?.revision).toBe(2);
+  });
+
   it("rechaza rutas inválidas sin escribir", async () => {
     const { storage, staged } = setup();
     const writer = { updateDocument: vi.fn() };
