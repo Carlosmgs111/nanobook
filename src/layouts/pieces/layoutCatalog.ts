@@ -11,6 +11,7 @@ const REGION_LABELS: Record<LayoutRegionName, string> = {
   overlay: "Superposición",
 };
 
+/** Misma forma que `LayoutCatalogRegion` de `documents/server/DocumentPageContext.ts`: cada módulo define su tipo para no importarse; si cambia uno, cambia el otro. */
 export interface LayoutCatalogPiece {
   name: string;
   label: string;

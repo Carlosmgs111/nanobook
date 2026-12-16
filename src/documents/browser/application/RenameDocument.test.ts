@@ -15,7 +15,9 @@ function setup() {
 describe("RenameDocument", () => {
   it("renombra conservando la identidad y actualiza staged y confirmado", async () => {
     const { storage, staged } = setup();
-    const writer = { updateDocument: vi.fn().mockImplementation(async (_id, doc) => Result.ok(doc)) };
+    // El servidor responde con la entrada ya derivada del path nuevo.
+    const fromServer = { ...staged, path: "reference/index", slug: "reference", parentPath: "index", revision: 2 };
+    const writer = { updateDocument: vi.fn().mockResolvedValue(Result.ok(fromServer)) };
 
     const result = await new RenameDocument(storage, writer as never).execute(
       staged.documentId,
@@ -23,7 +25,8 @@ describe("RenameDocument", () => {
     );
 
     const renamed = result.getValue();
-    expect(renamed).toMatchObject({ documentId: "doc-guides", path: "reference/index", isIndex: true, parentPath: "reference" });
+    expect(writer.updateDocument).toHaveBeenCalledWith("doc-guides", expect.objectContaining({ path: "reference/index" }));
+    expect(renamed).toEqual(fromServer);
     expect(storage.loadStagedDocument("doc-guides").getValue()).toEqual(renamed);
     expect(storage.loadConfirmedDocument("doc-guides").getValue()).toEqual(renamed);
   });

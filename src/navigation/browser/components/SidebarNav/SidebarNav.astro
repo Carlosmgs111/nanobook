@@ -22,9 +22,8 @@ const entries = navigation?.getSidebarEntries(slug) ?? [];
 const parentEntry = navigation?.getParentEntry(slug) ?? null;
 const bookLink = resolved ? { name: resolved.book.name, href: resolved.service.getHref("index") } : undefined;
 
-const sortedEntries = entries
-  .filter((page) => !page.metadata.draft)
-  .sort((a, b) => a.title.localeCompare(b.title));
+// El grafo ya entrega las entradas ordenadas por título.
+const visibleEntries = entries.filter((page) => !page.metadata.draft);
 
 const toggleId = "sidebar-mode-toggle";
 const display = Boolean(resolved);
@@ -39,7 +38,7 @@ const mode = normalizeSidebarMode(Astro.cookies.get(SIDEBAR_MODE_COOKIE)?.value)
 >
   <SidebarHeader toggleId={toggleId} mode={mode} parentEntry={parentEntry} book={bookLink} />
   <SidebarList
-    entries={sortedEntries}
+    entries={visibleEntries}
     navigationService={navigation}
   />
 </aside>

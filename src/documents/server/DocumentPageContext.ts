@@ -1,6 +1,6 @@
 import type { Heading } from "./domain/Heading";
 
-/** Las piezas que el autor puede elegir en una región del layout (lo arma la composición desde el registro de piezas). */
+/** Las piezas que el autor puede elegir en una región del layout (lo arma la composición desde el registro de piezas). Misma forma que `LayoutCatalogRegion` de `layouts/pieces/layoutCatalog.ts`. */
 export interface LayoutCatalogRegion {
   name: string;
   label: string;

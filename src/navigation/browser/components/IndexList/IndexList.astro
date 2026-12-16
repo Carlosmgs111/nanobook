@@ -14,13 +14,12 @@ const { context } = Astro.props;
 const slug = context?.documentPath ?? "index";
 const navigationService = (await resolveNavigation(Astro.request, context))?.service;
 
-const sortedEntries = (navigationService?.getImmediateChildren(slug) ?? [])
-  .filter((page) => !page.metadata.draft)
-  .sort((a, b) => a.metadata.title.localeCompare(b.metadata.title));
+// El grafo ya entrega los hijos ordenados por título.
+const entries = (navigationService?.getImmediateChildren(slug) ?? []).filter((page) => !page.metadata.draft);
 ---
 
 <div class="index-panel relative space-y-4">
-  {sortedEntries.map((page) => (
+  {entries.map((page) => (
     <DocumentIndex
       page={page}
       navigationService={navigationService!}
@@ -29,7 +28,7 @@ const sortedEntries = (navigationService?.getImmediateChildren(slug) ?? [])
 </div>
 
 {
-  sortedEntries.length === 0 && (
+  entries.length === 0 && (
     <div class="border border-[var(--theme-border)] p-8 text-center text-[var(--theme-text-muted)]">
       <p>Todavía no hay documentos en esta sección.</p>
     </div>

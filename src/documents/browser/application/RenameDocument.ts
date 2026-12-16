@@ -31,8 +31,8 @@ export class RenameDocument {
     const staged = stagedResult.getValue();
     if (!staged) return Result.fail(new Error("Staged document not found"));
 
-    const renamed = withRenamedPath(staged, normalizedPath);
-    const writeResult = await this.writer.updateDocument(documentId, renamed);
+    // El servidor deriva del path el resto (slug, índice, padre) y devuelve la entrada resultante.
+    const writeResult = await this.writer.updateDocument(documentId, { ...staged, path: normalizedPath });
     if (!writeResult.isSuccess) return Result.fail(writeResult.getError());
 
     // El servidor devuelve la entrada con su nueva revisión: guardar la local dejaría la revisión
@@ -45,27 +45,4 @@ export class RenameDocument {
 
     return Result.ok(saved);
   }
-}
-
-function withRenamedPath(document: SerializedEntry, path: string): SerializedEntry {
-  const isIndex = path === "index" || path.endsWith("/index");
-  const publicPath = isIndex && path !== "index"
-    ? path.slice(0, -"/index".length)
-    : path;
-  const lastSlash = publicPath.lastIndexOf("/");
-  const parentPath = publicPath === "index"
-    ? undefined
-    : isIndex
-      ? publicPath
-    : lastSlash === -1
-      ? "index"
-      : publicPath.slice(0, lastSlash);
-
-  return {
-    ...document,
-    path,
-    slug: path,
-    isIndex,
-    parentPath,
-  };
 }
