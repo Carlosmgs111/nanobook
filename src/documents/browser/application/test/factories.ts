@@ -25,7 +25,6 @@ export function buildSerializedEntry(
     rawFrontmatter: '---\ntitle: "Introduction"\ndescription: "Getting started"\n---\n',
     slug: "intro",
     parentPath: "index",
-    position: 0,
     headings: [],
     metadata: {
       title: "Introduction",

@@ -65,7 +65,6 @@ export function registerDocumentAgentTools(
     cover: z.string().optional(),
     tags: z.array(z.string()).optional(),
     draft: z.boolean().optional(),
-    position: z.number().int().optional(),
     layout: z
       .record(z.string(), z.unknown())
       .optional()

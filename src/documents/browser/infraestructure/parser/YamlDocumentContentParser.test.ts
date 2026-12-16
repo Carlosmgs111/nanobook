@@ -7,12 +7,11 @@ describe("YamlDocumentContentParser", () => {
   it("separa frontmatter y cuerpo y sincroniza los campos editables", () => {
     const result = new YamlDocumentContentParser().parse(
       buildSerializedEntry(),
-      '---\ntitle: "Nuevo"\nposition: 7\ntags: [a]\n---\n# Cuerpo'
+      '---\ntitle: "Nuevo"\ntags: [a]\n---\n# Cuerpo'
     );
 
     expect(result.getValue()).toMatchObject({
       title: "Nuevo",
-      position: 7,
       content: "# Cuerpo",
       metadata: { title: "Nuevo", tags: ["a"] },
     });

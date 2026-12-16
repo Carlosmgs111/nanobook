@@ -82,7 +82,6 @@ export class UpdateDocument {
         cover: input.cover,
         tags: input.tags,
         draft: input.draft,
-        position: input.position,
         layout: layout.getValue(),
         // Identidad, auditoría y protección son del servidor: el cliente no las cambia.
         id: documentId,

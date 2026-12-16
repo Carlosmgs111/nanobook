@@ -21,7 +21,6 @@ export interface DocumentMetadata {
   secured?: boolean;
   /** Declares an index document as the root of an independently navigable Nanobook. */
   nanobook?: boolean;
-  position?: number;
   /** Qué pieza ocupa cada región del layout (forma del autor). Ausente: ninguna región. */
   layout?: LayoutDeclaration;
 }
@@ -40,7 +39,6 @@ export interface Entry {
   id: string;
   title: string;
   description: string;
-  position: number;
   /** Public path of the parent, not a document identity. */
   parentPath?: string;
   rawFrontmatter: string;

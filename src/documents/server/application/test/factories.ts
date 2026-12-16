@@ -64,7 +64,6 @@ export function createDocument(
       tags: metadata.tags,
       cover: metadata.cover,
       draft: metadata.draft,
-      position: metadata.position,
       layout: metadata.layout,
     },
     content

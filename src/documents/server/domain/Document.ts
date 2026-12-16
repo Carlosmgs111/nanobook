@@ -20,8 +20,7 @@ updatedAt: <%= updatedAt %>
 <%= ownerLine %>author: "<%= author %>"
 tags: []
 draft: false
-<%= nanobookLine %>position: 0
-<%= layoutBlock %>---
+<%= nanobookLine %><%= layoutBlock %>---
 `;
 
 export class Document {
@@ -68,7 +67,6 @@ export class Document {
         draft: overrides.draft ?? false,
         secured: overrides.secured,
         nanobook: overrides.nanobook ?? false,
-        position: overrides.position ?? 0,
         layout: overrides.layout,
       }
     );
@@ -216,7 +214,6 @@ export class Document {
         updatedAt: this.metadata.updatedAt,
         secured: this.metadata.secured,
         draft: this.metadata.draft,
-        position: this.getPosition(),
         nanobook: this.metadata.nanobook,
         layout: this.metadata.layout,
       },
@@ -232,9 +229,6 @@ export class Document {
   }
   getDescription(): string {
     return this.metadata.description;
-  }
-  getPosition(): number {
-    return this.metadata.position ?? 0;
   }
   /** Su layout como objeto de valor; vacío si no declara ninguno o si lo guardado no se puede leer. */
   getLayout(): DocumentLayout {
@@ -270,7 +264,6 @@ export class Document {
       id: this.getDocumentId().getValue(),
       title: this.getTitle(),
       description: this.getDescription(),
-      position: this.getPosition(),
       parentPath: this.getParentPath()?.getPublicValue(),
       metadata: this.getMetadata(),
       rawFrontmatter: this.rawFrontmatter,
@@ -335,7 +328,6 @@ export class Document {
       draft: (data.draft as boolean) ?? false,
       secured: data.secured === true ? true : undefined,
       nanobook: (data.nanobook as boolean) ?? false,
-      position: (data.position as number) ?? 0,
       layout: data.layout === undefined ? undefined : structuredClone(data.layout),
     };
   }

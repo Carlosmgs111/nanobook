@@ -10,7 +10,6 @@ export interface NavigationNode {
   description: string;
   isIndex: boolean;
   parentId: string | undefined;
-  position: number;
   metadata: DocumentMetadata;
   children: NavigationNode[];
   current?: boolean;

@@ -34,7 +34,6 @@ export class YamlDocumentContentParser implements DocumentContentParser {
       ...base,
       title: data.title ?? base.title,
       description: data.description ?? base.description,
-      position: data.position ?? base.position,
       metadata: {
         ...base.metadata,
         ...editable,

@@ -10,7 +10,6 @@ export function serializeMetadata(metadata: DocumentMetadata): string {
   return JSON.stringify({
     title: metadata.title,
     description: metadata.description,
-    position: metadata.position,
     draft: metadata.draft,
     secured: metadata.secured,
     cover: metadata.cover,

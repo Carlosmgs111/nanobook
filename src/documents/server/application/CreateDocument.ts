@@ -80,7 +80,6 @@ export class CreateDocument {
         updatedAt: now,
         ownerId: actorId,
         author: input.author,
-        position: input.position,
         draft: input.draft,
         tags: input.tags,
         cover: input.cover,

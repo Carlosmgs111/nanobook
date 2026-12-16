@@ -37,7 +37,6 @@ function toUpdateDocumentRequest(
     cover: document.metadata.cover,
     tags: document.metadata.tags,
     draft: document.metadata.draft,
-    position: document.metadata.position,
     layout: document.metadata.layout,
   };
 }

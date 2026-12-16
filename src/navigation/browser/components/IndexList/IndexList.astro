@@ -16,12 +16,7 @@ const navigationService = (await resolveNavigation(Astro.request, context))?.ser
 
 const sortedEntries = (navigationService?.getImmediateChildren(slug) ?? [])
   .filter((page) => !page.metadata.draft)
-  .sort((a, b) => {
-    const posA = a.metadata.position ?? 0;
-    const posB = b.metadata.position ?? 0;
-    if (posA !== posB) return posA - posB;
-    return a.metadata.title.localeCompare(b.metadata.title);
-  });
+  .sort((a, b) => a.metadata.title.localeCompare(b.metadata.title));
 ---
 
 <div class="index-panel relative space-y-4">

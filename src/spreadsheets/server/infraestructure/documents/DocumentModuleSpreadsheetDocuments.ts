@@ -64,7 +64,6 @@ export class DocumentModuleSpreadsheetDocuments
       cover: metadata.cover,
       tags: metadata.tags,
       draft: metadata.draft,
-      position: document.getPosition(),
     });
   }
 

@@ -38,7 +38,6 @@
       const name = String(formData.get("name") ?? "").trim();
       const title = String(formData.get("title") ?? "").trim();
       const description = String(formData.get("description") ?? "").trim();
-      const position = Number(formData.get("position") ?? 0);
       const draft = formData.get("draft") === "on";
 
       function isValidName(name: string): boolean {
@@ -59,7 +58,6 @@
           {
             title,
             description,
-            position,
             draft,
           },
           basePath
@@ -82,7 +80,6 @@
     metadata: {
       title: string;
       description: string;
-      position: number;
       draft: boolean;
     },
     basePath: string

@@ -51,7 +51,7 @@ Servidor `nanobook` (versión `0.5.1`, igual a `package.json`, pero fijada a man
 | `update_nanobook` | `nanobooks` | `nanobookId`, `name?`, `slug?`, `visibility?` | `nanobooks:write` | lo decide `LifeCycle.update`; audita |
 | `list_documents` | `documents` | `nanobookId` | `nanobooks:read` | `read` (`ListDocumentsForActor`); solo documentos legibles |
 | `get_document` | `documents` | `nanobookId`, `path` | `nanobooks:read` | `read` (`ReadDocumentForActor`); si el documento pide contraseña, `AccessDeniedError` |
-| `create_document` | `documents` | `nanobookId`, `path`, `title`, `description`, `content`, `author?`, `cover?`, `tags?` (string[]), `draft?`, `position?` (int) | `nanobooks:write` | `write` (dentro de `CreateDocument`); audita |
+| `create_document` | `documents` | `nanobookId`, `path`, `title`, `description`, `content`, `author?`, `cover?`, `tags?` (string[]), `draft?` | `nanobooks:write` | `write` (dentro de `CreateDocument`); audita |
 | `update_document` | `documents` | los de `create_document` + `id`, `expectedRevision?` (int > 0) | `nanobooks:write` | `write` (dentro de `UpdateDocument`); audita |
 | `get_guide` | `agents` | `topic?` | `nanobooks:read` | no aplica; devuelve el texto de la guía registrada con `registerGuides` o, sin tema, el índice |
 | `validate_markdown_blocks` | `rendering` | `content` | `nanobooks:read` | no aplica; devuelve `{ valid, issues }` |

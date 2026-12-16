@@ -17,17 +17,13 @@ function toNavigationNode(document: Document): NavigationNode {
     description: document.getDescription(),
     isIndex: document.isIndex(),
     parentId: undefined,
-    position: document.getPosition(),
     metadata: document.getMetadata(),
     children: [],
   };
 }
 
 function sortNodes(nodes: NavigationNode[]): NavigationNode[] {
-  return [...nodes].sort((a, b) => {
-    if (a.position !== b.position) return a.position - b.position;
-    return a.title.localeCompare(b.title);
-  });
+  return [...nodes].sort((a, b) => a.title.localeCompare(b.title));
 }
 
 

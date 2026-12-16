@@ -15,7 +15,6 @@ const stored = {
   getDescription: () => "Resumen",
   getContent: () => "cuerpo",
   getRevision: () => 4,
-  getPosition: () => 2,
   getMetadata: () => ({ author: "Autora", cover: "c.png", tags: ["a"], draft: false }),
 };
 
@@ -45,7 +44,6 @@ describe("DocumentModuleSpreadsheetDocuments", () => {
       cover: "c.png",
       tags: ["a"],
       draft: false,
-      position: 2,
     });
   });
 

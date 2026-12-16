@@ -14,7 +14,6 @@ export interface SheetDocument {
   cover?: string;
   tags?: string[];
   draft?: boolean;
-  position?: number;
 }
 
 export type SheetReadFailure = AccessDeniedError | AccessCheckFailedError;

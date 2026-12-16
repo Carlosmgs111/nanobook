@@ -5,7 +5,7 @@
 **Nivel:** Capa superior  ·  **Entornos:** server / browser
 
 ## Qué hace
-- Construye un `DocumentsGraph` a partir de los documentos que `documents.viewDocuments` entrega para quien mira (árbol padre/hijo ordenado por `position` y título, más aristas de dependencia).
+- Construye un `DocumentsGraph` a partir de los documentos que `documents.viewDocuments` entrega para quien mira (árbol padre/hijo ordenado por título, más aristas de dependencia).
 - Cachea el grafo por nanobook y por la visibilidad que decidió documents (`full` / `restricted`), en memoria local o en la Runtime Cache de Vercel, y descarta los grafos del nanobook al recibir `DocumentCreated`, `DocumentUpdated` o `DocumentDeleted`.
 - Entrega un `NavigationService` por petición con `getHref`, `getBreadcrumbs`, `getSidebarEntries`, `getParentEntry`, `getImmediateChildren`, `getDocumentIdByPath` y `getInvalidatedIds`.
 - Calcula la invalidación en cascada por el grafo (tipos de arista `parent-child`, `sibling-order`, `internal-link`).

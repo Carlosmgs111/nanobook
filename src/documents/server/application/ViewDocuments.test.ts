@@ -56,7 +56,7 @@ describe("ViewDocuments", () => {
 
   it("redacts protected documents for everyone else, keeping identity and structure", async () => {
     const open = doc("abierto");
-    const { view } = setup([open, doc("secreto", { secured: true, draft: true, position: 3 })]);
+    const { view } = setup([open, doc("secreto", { secured: true, draft: true })]);
 
     for (const viewer of [Subject.of("lector"), Subject.anonymous()]) {
       const result = await view.execute("book", viewer);
@@ -67,7 +67,7 @@ describe("ViewDocuments", () => {
       expect(secret.getTitle()).toBe("Título secreto");
       expect(secret.getPath()).toBe("secreto");
       expect(secret.getDocumentId().getValue()).toBe("secreto");
-      expect(secret.getMetadata()).toMatchObject({ secured: true, draft: true, position: 3 });
+      expect(secret.getMetadata()).toMatchObject({ secured: true, draft: true });
       expect(secret.getDescription()).toBe("");
       expect(secret.getContent()).toBe("");
       expect(secret.getMetadata().tags ?? []).toEqual([]);

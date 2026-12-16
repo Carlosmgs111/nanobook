@@ -13,7 +13,6 @@ describe("Document", () => {
         description: "How the cache works",
         createdAt,
         updatedAt: createdAt,
-        position: 2,
         tags: ["cache"],
       },
       "# Cache",
@@ -21,18 +20,15 @@ describe("Document", () => {
 
     const metadata = document.getMetadata();
     metadata.title = "Mutated title";
-    metadata.position = 99;
     metadata.tags?.push("mutated");
 
     const entry = document.parse();
     entry.metadata.title = "Serialized mutation";
-    entry.metadata.position = 100;
     entry.metadata.tags?.push("serialized-mutation");
 
     expect(document.parse()).toMatchObject({
       title: "Cache guide",
-      position: 2,
-      metadata: { title: "Cache guide", position: 2, tags: ["cache"] },
+      metadata: { title: "Cache guide", tags: ["cache"] },
     });
   });
 
