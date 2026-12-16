@@ -24,7 +24,8 @@ const theme = nanobook.getSettings().theme;
 
 export const prerender = false;
 
-const renderedPage = await renderingModule.pageRenderer.renderDocument(document);
+const renderedPage =
+  await renderingModule.pageRenderer.renderDocument(document);
 if (!renderedPage) throw new Error("Page not found");
 const { rendered } = renderedPage;
 const { entry } = rendered;
@@ -44,7 +45,10 @@ const context: DocumentPageContext = {
 };
 // El diálogo de protección es de la edición, no del contenido: la página lo suma a las piezas que declara el documento.
 const placements = document.getLayout().placements();
-const layout = placements.some((placement) => placement.region === "overlay" && placement.name === "protection")
+const layout = placements.some(
+  (placement) =>
+    placement.region === "overlay" && placement.name === "protection"
+)
   ? placements
   : [...placements, { region: "overlay", name: "protection", props: {} }];
 ---
@@ -57,15 +61,6 @@ const layout = placements.some((placement) => placement.region === "overlay" && 
   context={context}
   layout={layout}
 >
-  <div class="mb-10 border-b border-[var(--theme-border)] pb-8">
-    <span class="tech-label mb-3 block">Editando documento</span>
-    <h1
-      class="text-3xl font-semibold tracking-tight text-[var(--theme-accent)] md:text-4xl"
-    >
-      {entry.title}
-    </h1>
-  </div>
-
   <div class="relative">
     <DocumentEditor entry={entry} nanobookId={nanobookId} />
     <EditorControls
