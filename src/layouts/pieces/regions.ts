@@ -25,10 +25,13 @@
  *   eventos de puntero. La pieza es decorativa: se ocupa de llenar la capa y no lleva contenido con
  *   significado ni interacción. Sin pieza, el layout pinta el patrón del tema.
  * - `overlay` (varias) · Capa fija sobre todo el contenido (`inset: 0`, `z-index: 80`: sobre cabecera,
- *   laterales y menús; bajo los toasts), sin eventos de puntero en la capa; se oculta si ninguna pieza
- *   dibuja. La pieza activa `pointer-events: auto` solo en lo que sea interactivo (un diálogo, un
- *   panel flotante), declara su `role` y gestiona su foco, su Escape y su cierre; el layout no sabe
- *   qué es modal. Es el espejo de `background`: aquí la capa tiene significado.
+ *   laterales y menús; bajo los toasts); se oculta si ninguna pieza dibuja. El layout envuelve cada pieza en
+ *   su despliegue (`[data-overlay="<nombre>"]`, cerrado e `inert` desde el servidor, con fondo): lo abre y
+ *   cierra cualquier botón con `data-overlay-trigger="<nombre>"` (o `window.nanobookOverlay.open/close`), y
+ *   él se ocupa del fondo, Escape, el foco (entra al `[data-overlay-autofocus]` o al primer elemento,
+ *   queda atrapado y vuelve al disparador) y la animación sobre `[data-open]`; avisa con los eventos
+ *   `overlay:open` y `overlay:close`. La pieza aporta su `role` (`dialog` con `aria-modal`, `status`…) y su
+ *   contenido, y un botón de cierre con `data-overlay-close`. Un disparador sin pieza se oculta.
  */
 export const LAYOUT_REGION_CARDINALITY = {
   "header-bottom": "many",

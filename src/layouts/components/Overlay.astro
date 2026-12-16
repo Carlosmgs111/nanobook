@@ -1,22 +1,122 @@
 ---
-import LayoutRegion from "./LayoutRegion.astro";
 import type { PageRegions } from "../pieces";
+import { loadLayoutPiece } from "../pieces/loadLayoutPiece";
 
 interface Props {
   regions: PageRegions;
 }
 
+// La capa sobre todo el contenido: la región `overlay`. El layout envuelve cada pieza en su propio
+// despliegue (`[data-overlay="<nombre>"]`, cerrado y `inert` al llegar del servidor) con fondo; la pieza
+// solo aporta su contenido. Abre y cierra cualquier botón con `data-overlay-trigger="<nombre>"`, y el
+// fondo, Escape y el foco son del layout. Sin piezas no dibuja nada.
 const { regions } = Astro.props;
-
-// La capa sobre todo el contenido. Las piezas que el documento ubique en `overlay` se dibujan aquí; la
-// capa no captura el puntero, así que cada pieza activa `pointer-events: auto` solo en lo interactivo.
-// Sin piezas no dibuja nada (se oculta con `:has`).
+const items = await Promise.all(
+  regions.piecesFor("overlay").map(async (piece) => ({
+    name: piece.name,
+    Piece: await loadLayoutPiece(piece.component),
+    props: piece.props,
+  })),
+);
 ---
 
-<div class="layout-overlay"><LayoutRegion name="overlay" regions={regions} /></div>
+<div class="layout-overlay">
+  {
+    items.map(({ name, Piece, props }) => (
+      <div class="overlay-item" data-overlay={name} data-open="false" inert>
+        <div class="overlay-backdrop" data-overlay-close={name} aria-hidden="true" />
+        <div class="overlay-content">
+          <Piece {...props} context={regions.context} />
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  // Delegado en el documento: sobrevive a los cambios de página de ClientRouter, que traen los despliegues
+  // cerrados desde el servidor.
+  const FOCUSABLE =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  let opener: HTMLElement | null = null;
+
+  function item(name: string) {
+    return document.querySelector<HTMLElement>(`[data-overlay="${name}"]`);
+  }
+
+  function setOpen(name: string, open: boolean, restoreFocus = true) {
+    const frame = item(name);
+    if (!frame || (frame.dataset.open === "true") === open) return;
+    if (open) opener = document.activeElement as HTMLElement | null;
+    frame.dataset.open = String(open);
+    frame.inert = !open;
+    document
+      .querySelectorAll<HTMLElement>(`[data-overlay-trigger="${name}"]`)
+      .forEach((trigger) => trigger.setAttribute("aria-expanded", String(open)));
+    if (open) {
+      const content = frame.querySelector<HTMLElement>(".overlay-content");
+      (content?.querySelector<HTMLElement>("[data-overlay-autofocus]") ??
+        content?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
+    } else if (restoreFocus) {
+      opener?.focus();
+    }
+    frame.dispatchEvent(new CustomEvent(open ? "overlay:open" : "overlay:close", { bubbles: true, detail: { name } }));
+  }
+
+  /** Despliega la pieza de la región `overlay` con ese nombre; para quien no use un `data-overlay-trigger`. */
+  (window as unknown as { nanobookOverlay: object }).nanobookOverlay = {
+    open: (name: string) => setOpen(name, true),
+    close: (name: string) => setOpen(name, false),
+  };
+
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element | null;
+    const trigger = target?.closest<HTMLElement>("[data-overlay-trigger]");
+    if (trigger) {
+      const name = trigger.dataset.overlayTrigger!;
+      return setOpen(name, item(name)?.dataset.open !== "true");
+    }
+    const closer = target?.closest<HTMLElement>("[data-overlay-close]");
+    if (closer) setOpen(closer.dataset.overlayClose || closer.closest<HTMLElement>("[data-overlay]")!.dataset.overlay!, false);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const frames = [...document.querySelectorAll<HTMLElement>('[data-overlay][data-open="true"]')];
+    const frame = frames.at(-1);
+    if (!frame) return;
+    if (event.key === "Escape") return setOpen(frame.dataset.overlay!, false);
+    if (event.key !== "Tab") return;
+    // Atrapa el foco dentro del despliegue abierto.
+    const focusable = [...frame.querySelectorAll<HTMLElement>(`.overlay-content :is(${FOCUSABLE})`)];
+    if (focusable.length === 0) return event.preventDefault();
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  // Un disparador cuya pieza no está en la página no tiene nada que abrir: se oculta.
+  document.addEventListener("astro:page-load", () => {
+    document.querySelectorAll<HTMLElement>("[data-overlay-trigger]").forEach((trigger) => {
+      const present = Boolean(item(trigger.dataset.overlayTrigger!));
+      trigger.toggleAttribute("data-overlay-unavailable", !present);
+      if (present) trigger.setAttribute("aria-expanded", "false");
+    });
+  });
+</script>
 
 <style>
   @layer nb-components {
+    /* Un disparador sin su pieza (el `body` sube la especificidad sobre el `display` del botón). */
+    :global(body [data-overlay-trigger][data-overlay-unavailable]) {
+      display: none;
+    }
+
     .layout-overlay {
       position: fixed;
       inset: 0;
@@ -24,8 +124,37 @@ const { regions } = Astro.props;
       z-index: 80;
       pointer-events: none;
     }
-    .layout-overlay:not(:has(> :not(script, style))) {
+    .layout-overlay:not(:has(> .overlay-item)) {
       display: none;
+    }
+
+    /* Cerrado: invisible y sin puntero; la transición de entrada y salida va sobre `[data-open]`. */
+    .overlay-item {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      visibility: hidden;
+      opacity: 0;
+      transition:
+        opacity 150ms,
+        visibility 150ms;
+    }
+    .overlay-item[data-open="true"] {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .overlay-backdrop {
+      position: absolute;
+      inset: 0;
+      background-color: color-mix(in srgb, var(--theme-text) 40%, transparent);
+    }
+    .overlay-content {
+      position: relative;
+      max-height: 100%;
+      overflow-y: auto;
     }
   }
 </style>

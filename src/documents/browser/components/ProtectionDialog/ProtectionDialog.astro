@@ -6,24 +6,26 @@ interface Props {
 }
 
 // Ocupa la región `overlay`: el diálogo para proteger el documento con contraseña. Solo se dibuja en la
-// página de edición (su contexto trae `editing`); lo abre el botón de protección de los controles del
-// editor y el navegador se ocupa del foco, Escape y el fondo (`<dialog>` modal).
+// página de edición (su contexto trae `editing`). El layout lo envuelve en su despliegue: lo abre un botón
+// con `data-overlay-trigger="protection"` y se ocupa del fondo, Escape, el foco y la animación; la pieza
+// aporta su `role` y su contenido.
 const editing = Astro.props.context?.editing;
 const documentPath = Astro.props.context?.documentPath;
 const secured = editing?.secured === true;
 ---
 
 {editing && (
-  <dialog
-    id="document-protection-dialog"
+  <div
     class="protection-dialog"
+    role="dialog"
+    aria-modal="true"
     aria-labelledby="protection-title"
     data-nanobook-id={editing.nanobookId}
     data-document-path={documentPath}
   >
     <div class="protection-header">
       <h2 id="protection-title">Protección</h2>
-      <button type="button" class="protection-close" data-protection-close aria-label="Cerrar">×</button>
+      <button type="button" class="protection-close" data-overlay-close aria-label="Cerrar">×</button>
     </div>
     <p class="protection-note" data-protection-status>
       {secured ? "Este documento está protegido con contraseña." : "Este documento es visible para quien pueda leer el nanobook."}
@@ -39,6 +41,7 @@ const secured = editing?.secured === true;
         class="protection-input"
         type="password"
         autocomplete="new-password"
+        data-overlay-autofocus
         minlength="8"
         maxlength="128"
       />
@@ -52,12 +55,12 @@ const secured = editing?.secured === true;
         )}
       </div>
     </form>
-  </dialog>
+  </div>
 )}
 
 <script>
   function setup() {
-    const dialog = document.querySelector<HTMLDialogElement>("#document-protection-dialog");
+    const dialog = document.querySelector<HTMLElement>(".protection-dialog");
     if (!dialog || dialog.dataset.ready === "true") return;
     dialog.dataset.ready = "true";
 
@@ -74,12 +77,8 @@ const secured = editing?.secured === true;
       message.hidden = false;
     };
 
-    dialog.querySelector("[data-protection-close]")?.addEventListener("click", () => dialog.close());
-    // Un clic en el fondo (el propio `dialog`, fuera de su contenido) lo cierra.
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) dialog.close();
-    });
-    dialog.addEventListener("close", () => {
+    // Al cerrarse el despliegue (lo hace el layout) se limpia el formulario.
+    dialog.closest("[data-overlay]")?.addEventListener("overlay:close", () => {
       form.reset();
       message.hidden = true;
     });
@@ -123,17 +122,12 @@ const secured = editing?.secured === true;
 <style>
   @layer nb-components {
     .protection-dialog {
-      /* La capa `overlay` no captura el puntero: el diálogo sí. */
-      pointer-events: auto;
       width: min(92vw, 26rem);
       padding: 1.5rem;
       border: 1px solid var(--theme-border);
       border-radius: var(--theme-panel-radius);
       background-color: var(--theme-page-bg);
       color: var(--theme-text);
-    }
-    .protection-dialog::backdrop {
-      background-color: color-mix(in srgb, var(--theme-text) 40%, transparent);
     }
     .protection-header {
       display: flex;
