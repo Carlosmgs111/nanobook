@@ -16,20 +16,45 @@ interface Props {
   viewControls: readonly ViewControl[];
 }
 
-const { loginHref, userName, signedIn, regions, contentWidth, viewControls } = Astro.props;
+const { loginHref, userName, signedIn, regions, contentWidth, viewControls } =
+  Astro.props;
 // Las regiones las ocupan las piezas que declara el documento en su `layout` (p. ej. las migas de navigation). Los disparadores de los
 // laterales son del layout: aparecen en vista angosta si alguna pieza ocupa su lateral (el izquierdo junto a
 // la marca, el derecho al final de la franja de migas).
 ---
 
-<header data-site-header class="sticky top-0 z-50 border-b border-[var(--theme-border)] bg-[var(--theme-page-bg)]">
-  <div id="header-inner" class="header-inner mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:flex md:flex-wrap md:gap-x-5 md:px-6" data-content-mode={contentWidth}>
+<header
+  data-site-header
+  class="sticky top-0 z-50 border-b border-[var(--theme-border)] bg-[var(--theme-page-bg)]"
+>
+  <div
+    id="header-inner"
+    class="header-inner mx-auto grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 md:flex md:flex-wrap md:gap-x-5 md:px-6"
+    data-content-mode={contentWidth}
+  >
     <SidePanelToggle side="left" regions={regions} />
-    <a href="/" class="brand-link shrink-0 font-semibold tracking-tight text-[var(--theme-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--theme-focus-ring)]" aria-label="Nanobook, volver al inicio"><span class="brand-mark" aria-hidden="true"></span>nanobook</a>
+    <a
+      href="/"
+      class="brand-link shrink-0 font-semibold tracking-tight text-[var(--theme-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--theme-focus-ring)]"
+      aria-label="Nanobook, volver al inicio"
+      ><span class="brand-mark" aria-hidden="true"></span>nanobook</a
+    >
 
-    <nav class="hidden items-center gap-4 text-sm md:flex" aria-label="Proyecto">
-      <a href="/#nanobooks-publicos" class="hover:text-[var(--theme-accent)] hover:underline">Explorar</a>
-      <a href="/nanobooks" class="hover:text-[var(--theme-accent)] hover:underline" aria-current={Astro.url.pathname === "/nanobooks" ? "page" : undefined} data-auth-required hidden={!signedIn}>Mis nanobooks</a>
+    <nav
+      class="hidden items-center gap-4 text-sm md:flex"
+      aria-label="Proyecto"
+    >
+      <a
+        href="/#nanobooks-publicos"
+        class="hover:text-[var(--theme-accent)] hover:underline">Explorar</a
+      >
+      <a
+        href="/nanobooks"
+        class="hover:text-[var(--theme-accent)] hover:underline"
+        aria-current={Astro.url.pathname === "/nanobooks" ? "page" : undefined}
+        data-auth-required
+        hidden={!signedIn}>Mis nanobooks</a
+      >
     </nav>
 
     <div class="header-actions md:ml-auto md:flex md:items-center md:gap-2">
@@ -37,45 +62,101 @@ const { loginHref, userName, signedIn, regions, contentWidth, viewControls } = A
         <summary class="menu-trigger">Proyecto</summary>
         <nav class="menu-panel" aria-label="Proyecto móvil">
           <a href="/#nanobooks-publicos">Explorar</a>
-          <a href="/nanobooks" aria-current={Astro.url.pathname === "/nanobooks" ? "page" : undefined} data-auth-required hidden={!signedIn}>Mis nanobooks</a>
+          <a
+            href="/nanobooks"
+            aria-current={Astro.url.pathname === "/nanobooks"
+              ? "page"
+              : undefined}
+            data-auth-required
+            hidden={!signedIn}>Mis nanobooks</a
+          >
         </nav>
       </details>
 
       <details class="menu-root view-menu" data-header-menu>
         <summary class="menu-trigger">Vista</summary>
-        <div class="menu-panel menu-panel-view" aria-label="Preferencias de lectura">
-          {viewControls.map(({ label, Component }) => <><span>{label}</span><Component /></>)}
-          <span>Ancho del contenido</span><ContentWidthToggle contentWidth={contentWidth} />
+        <div
+          class="menu-panel menu-panel-view"
+          aria-label="Preferencias de lectura"
+        >
+          {
+            viewControls.map(({ label, Component }) => (
+              <>
+                <>
+                  <span>{label}</span>
+                  <Component />
+                </>
+              </>
+            ))
+          }
+          <span>Ancho del contenido</span><ContentWidthToggle
+            contentWidth={contentWidth}
+          />
         </div>
       </details>
 
-      <details class="menu-root account-menu" data-header-menu data-auth-required hidden={!signedIn}>
-          <summary class="menu-trigger max-w-36 truncate" data-auth-user-name>{userName || "Cuenta"}</summary>
-          <div class="menu-panel" aria-label="Cuenta">
-            <a href="/profile" aria-current={Astro.url.pathname === "/profile" ? "page" : undefined}>Perfil</a>
-            <button type="button" data-sign-out>Cerrar sesión</button>
-          </div>
+      <details
+        class="menu-root account-menu"
+        data-header-menu
+        data-auth-required
+        hidden={!signedIn}
+      >
+        <summary class="menu-trigger max-w-36 truncate" data-auth-user-name
+          >{userName || "Cuenta"}</summary
+        >
+        <div class="menu-panel" aria-label="Cuenta">
+          <a
+            href="/profile"
+            aria-current={Astro.url.pathname === "/profile"
+              ? "page"
+              : undefined}>Perfil</a
+          >
+          <button type="button" data-sign-out>Cerrar sesión</button>
+        </div>
       </details>
-      {loginHref && <a href={loginHref} class="menu-trigger account-menu" data-auth-anonymous hidden={signedIn}>Ingresar</a>}
+      {
+        loginHref && (
+          <a
+            href={loginHref}
+            class="menu-trigger account-menu"
+            data-auth-anonymous
+            hidden={signedIn}
+          >
+            Ingresar
+          </a>
+        )
+      }
     </div>
 
-    <div class="book-breadcrumb flex w-full min-w-0 items-center gap-3 border-t border-[var(--theme-border-subtle)] pt-2 text-sm"><LayoutRegion name="header-bottom" regions={regions} /><SidePanelToggle side="right" regions={regions} /></div>
+    <div
+      class="book-breadcrumb flex w-full min-w-0 items-center gap-3 border-t border-[var(--theme-border-subtle)] pt-2 text-sm"
+    >
+      <LayoutRegion name="header-bottom" regions={regions} /><SidePanelToggle
+        side="right"
+        regions={regions}
+      />
+    </div>
   </div>
 </header>
 
 <script>
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      document.querySelectorAll<HTMLDetailsElement>("[data-header-menu]").forEach((menu) => {
-        if (menu.open && menu.contains(document.activeElement)) menu.querySelector<HTMLElement>("summary")?.focus();
-        menu.open = false;
-      });
+      document
+        .querySelectorAll<HTMLDetailsElement>("[data-header-menu]")
+        .forEach((menu) => {
+          if (menu.open && menu.contains(document.activeElement))
+            menu.querySelector<HTMLElement>("summary")?.focus();
+          menu.open = false;
+        });
     }
   });
   document.addEventListener("click", (event) => {
-    document.querySelectorAll<HTMLDetailsElement>("[data-header-menu]").forEach((menu) => {
-      if (!menu.contains(event.target as Node)) menu.open = false;
-    });
+    document
+      .querySelectorAll<HTMLDetailsElement>("[data-header-menu]")
+      .forEach((menu) => {
+        if (!menu.contains(event.target as Node)) menu.open = false;
+      });
   });
 
   // La cabecera es fija y su alto cambia con el ancho (y con la franja de migas): se publica en
@@ -86,7 +167,10 @@ const { loginHref, userName, signedIn, regions, contentWidth, viewControls } = A
     headerObserver?.disconnect();
     if (!header) return;
     headerObserver = new ResizeObserver(() => {
-      document.documentElement.style.setProperty("--site-header-height", `${header.offsetHeight}px`);
+      document.documentElement.style.setProperty(
+        "--site-header-height",
+        `${header.offsetHeight}px`
+      );
     });
     headerObserver.observe(header);
   }
@@ -99,42 +183,179 @@ const { loginHref, userName, signedIn, regions, contentWidth, viewControls } = A
   @layer nb-components {
     /* Los cortes de ancho salen del tema de Tailwind (`md` = --breakpoint-md), el mismo que usan las clases `md:`. */
 
-    :global(html) { scroll-padding-top: calc(var(--site-header-height, 6rem) + 1rem); }
-    .header-inner { max-width: 72rem; }
-    .header-inner[data-content-mode="full"] { max-width: none; }
-    .brand-link { grid-column: 2; grid-row: 1; }
-    .brand-link { display: inline-flex; align-items: center; gap: 0.55rem; font-family: var(--theme-font-heading); font-size: 1.15rem; letter-spacing: -0.035em; text-decoration: none; }
-    .brand-mark { position: relative; width: 0.9rem; height: 1.05rem; border: 1.5px solid var(--theme-accent); border-radius: 2px 4px 4px 2px; }
-    .brand-mark::after { position: absolute; content: ""; top: 0.12rem; bottom: 0.12rem; left: 0.25rem; width: 1px; background: var(--theme-accent); opacity: 0.7; }
-    .header-actions { display: contents; }
-    .project-menu { grid-column: 1 / 3; grid-row: 2; }
-    .view-menu { grid-column: 3; grid-row: 2; justify-self: end; }
-    .account-menu { grid-column: 3; grid-row: 1; justify-self: end; }
-    .book-breadcrumb { grid-column: 1 / -1; grid-row: 3; }
-    .book-breadcrumb > :global(:not(.side-panel-toggle)) { flex: 1 1 auto; min-width: 0; }
-    .book-breadcrumb > :global(.side-panel-toggle) { margin-left: auto; }
+    :global(html) {
+      scroll-padding-top: calc(var(--site-header-height, 6rem) + 1rem);
+    }
+    .header-inner {
+      max-width: 72rem;
+    }
+    .header-inner[data-content-mode="full"] {
+      max-width: none;
+    }
+    .brand-link {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-family: var(--theme-font-heading);
+      font-size: 1.15rem;
+      letter-spacing: -0.035em;
+      text-decoration: none;
+    }
+    .brand-mark {
+      position: relative;
+      width: 0.9rem;
+      height: 1.05rem;
+      border: 1.5px solid var(--theme-accent);
+      border-radius: 2px 4px 4px 2px;
+    }
+    .brand-mark::after {
+      position: absolute;
+      content: "";
+      top: 0.12rem;
+      bottom: 0.12rem;
+      left: 0.25rem;
+      width: 1px;
+      background: var(--theme-accent);
+      opacity: 0.7;
+    }
+    .header-actions {
+      display: contents;
+    }
+    .project-menu {
+      grid-column: 1 / 3;
+      grid-row: 2;
+    }
+    .view-menu {
+      grid-column: 3;
+      grid-row: 2;
+      justify-self: end;
+    }
+    .account-menu {
+      grid-column: 3;
+      grid-row: 1;
+      justify-self: end;
+    }
+    .book-breadcrumb {
+      grid-column: 1 / -1;
+      grid-row: 3;
+    }
+    .book-breadcrumb > :global(:not(.side-panel-toggle)) {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .book-breadcrumb > :global(.side-panel-toggle) {
+      margin-left: auto;
+    }
     /* Sin piezas en la región (fuera de un libro o sin navigation) la franja no ocupa sitio, salvo que en
        vista angosta haga falta para el disparador del lateral derecho. */
-    :global(.book-breadcrumb:not(:has(> :not(.side-panel-toggle)))) { display: none; }
+    :global(.book-breadcrumb:not(:has(> :not(.side-panel-toggle)))) {
+      display: none;
+    }
     @media (width < theme(--breakpoint-md)) {
-      :global(body:has(#right-side > :not(script, style))) .book-breadcrumb { display: flex; }
+      :global(body:has(#right-side > :not(script, style))) .book-breadcrumb {
+        display: flex;
+      }
     }
-    .account-menu > .menu-trigger { max-width: 8rem; }
-    .project-menu .menu-panel { left: 0; right: auto; }
+    .account-menu > .menu-trigger {
+      max-width: 8rem;
+    }
+    .project-menu .menu-panel {
+      left: 0;
+      right: auto;
+    }
     @media (width >= theme(--breakpoint-md)) {
-      .brand-link, .view-menu, .account-menu, .book-breadcrumb { grid-column: auto; grid-row: auto; }
-      .header-actions { display: flex; }
-      .account-menu > .menu-trigger { max-width: 9rem; }
+      .brand-link,
+      .view-menu,
+      .account-menu,
+      .book-breadcrumb {
+        grid-column: auto;
+        grid-row: auto;
+      }
+      .header-actions {
+        display: flex;
+      }
+      .account-menu > .menu-trigger {
+        max-width: 9rem;
+      }
     }
-    .menu-root { position: relative; }
-    .menu-trigger { display: inline-flex; min-height: 2.25rem; align-items: center; border: 1px solid var(--theme-border); border-radius: var(--theme-control-radius); background: var(--theme-page-bg); color: var(--theme-text); padding: 0.35rem 0.7rem; font-size: 0.875rem; cursor: pointer; text-decoration: none; }
-    .menu-trigger:hover, .menu-root[open] > .menu-trigger { border-color: var(--theme-accent); color: var(--theme-accent); }
-    nav[aria-label="Proyecto"] a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--theme-accent); text-decoration-thickness: 2px; text-underline-offset: 0.45rem; }
-    .menu-trigger:focus-visible, .menu-panel :is(a,button):focus-visible { outline: 2px solid var(--theme-focus-ring); outline-offset: 2px; }
-    .menu-panel { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 70; display: flex; min-width: 11rem; flex-direction: column; gap: 0.2rem; border: 1px solid var(--theme-border); border-radius: var(--theme-panel-radius); background: var(--theme-surface-bg); padding: 0.4rem; box-shadow: var(--theme-decoration-shadow); }
-    .menu-root:not([open]) > .menu-panel { display: none; }
-    .menu-panel:not(.menu-panel-view) :is(a,button) { display: block; width: 100%; border: 0; border-radius: var(--theme-control-radius); background: transparent; color: var(--theme-text); padding: 0.5rem 0.6rem; text-align: left; font-size: 0.875rem; text-decoration: none; }
-    .menu-panel:not(.menu-panel-view) :is(a,button):hover { background: var(--theme-surface-hover); color: var(--theme-accent); }
-    .menu-panel-view { display: grid; grid-template-columns: minmax(8rem, 1fr) auto; align-items: center; gap: 0.6rem; min-width: 14rem; padding: 0.75rem; font-size: 0.8rem; }
+    .menu-root {
+      position: relative;
+    }
+    .menu-trigger {
+      display: inline-flex;
+      min-height: 2.25rem;
+      align-items: center;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-control-radius);
+      background: var(--theme-page-bg);
+      color: var(--theme-text);
+      padding: 0.35rem 0.7rem;
+      font-size: 0.875rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .menu-trigger:hover,
+    .menu-root[open] > .menu-trigger {
+      border-color: var(--theme-accent);
+      color: var(--theme-accent);
+    }
+    nav[aria-label="Proyecto"] a[aria-current="page"] {
+      text-decoration: underline;
+      text-decoration-color: var(--theme-accent);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.45rem;
+    }
+    .menu-trigger:focus-visible,
+    .menu-panel :is(a, button):focus-visible {
+      outline: 2px solid var(--theme-focus-ring);
+      outline-offset: 2px;
+    }
+    .menu-panel {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.4rem);
+      z-index: 70;
+      display: flex;
+      min-width: 11rem;
+      flex-direction: column;
+      gap: 0.2rem;
+      border: 1px solid var(--theme-border);
+      border-radius: var(--theme-panel-radius);
+      background: var(--theme-surface-bg);
+      padding: 0.4rem;
+      box-shadow: var(--theme-decoration-shadow);
+    }
+    .menu-root:not([open]) > .menu-panel {
+      display: none;
+    }
+    .menu-panel:not(.menu-panel-view) :is(a, button) {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-radius: var(--theme-control-radius);
+      background: transparent;
+      color: var(--theme-text);
+      padding: 0.5rem 0.6rem;
+      text-align: left;
+      font-size: 0.875rem;
+      text-decoration: none;
+    }
+    .menu-panel:not(.menu-panel-view) :is(a, button):hover {
+      background: var(--theme-surface-hover);
+      color: var(--theme-accent);
+    }
+    .menu-panel-view {
+      display: grid;
+      grid-template-columns: minmax(8rem, 1fr) auto;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 14rem;
+      padding: 0.75rem;
+      font-size: 0.8rem;
+    }
   }
 </style>
