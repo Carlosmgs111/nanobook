@@ -3,6 +3,7 @@ import { Result } from "../../../shared/domain/Result";
 import { EventBusError } from "../../../shared/domain/bus/errors";
 import {
   DocumentAlreadyExistsError,
+  InvalidDocumentError,
   DocumentNotFoundError,
   InvalidDocumentIdError,
   InvalidDocumentLayoutError,
@@ -222,6 +223,24 @@ describe("UpdateDocument", () => {
     );
 
     expect(result.getError()).toBeInstanceOf(DocumentAlreadyExistsError);
+    expect(repository.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses to move a directory inside itself", async () => {
+    const root = stored("guide/index", { secured: false });
+    const child = stored("guide/intro", { secured: false });
+    const repository = createRepository({
+      getById: vi.fn().mockResolvedValue(Result.ok(root)),
+      list: vi.fn().mockResolvedValue(Result.ok([root, child])),
+    });
+
+    const result = await new UpdateDocument(repository, createEventBus(), allowAllAuthorizer()).execute(
+      "book-a",
+      edit({ id: "id-guide_index", path: "guide/sub/index" }),
+      "w",
+    );
+
+    expect(result.getError()).toBeInstanceOf(InvalidDocumentError);
     expect(repository.updateMany).not.toHaveBeenCalled();
   });
 

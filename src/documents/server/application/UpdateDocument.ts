@@ -12,6 +12,7 @@ import {
   DocumentNotFoundError,
   DocumentAlreadyExistsError,
   InvalidDocumentIdError,
+  InvalidDocumentError,
   type InvalidDocumentLayoutError,
   type DocumentServiceError,
   type DocumentRepositoryError,
@@ -159,6 +160,14 @@ export class UpdateDocument {
 
     const oldPublicPath = existing.getPublicPath();
     const newPublicPath = updated.getPublicPath();
+    if (newPublicPath.startsWith(`${oldPublicPath}/`)) {
+      return Result.fail(
+        new InvalidDocumentError(
+          existing.getDocumentId().getValue(),
+          "un directorio no puede moverse dentro de sí mismo",
+        ),
+      );
+    }
     const documents = listed.getValue();
     const descendants = documents.filter((document) =>
       document.getPublicPath().startsWith(`${oldPublicPath}/`),
