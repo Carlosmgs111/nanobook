@@ -46,12 +46,15 @@ const context: DocumentPageContext = {
     nanobookId,
     documentId: entry.documentId,
     secured: entry.metadata.secured === true,
-    layoutCatalog: layoutCatalog(app.layoutPieces),
+    layoutCatalog: app.layoutPieces.find("document-layout") ? layoutCatalog(app.layoutPieces) : [],
   },
 };
 // Los diálogos son de la edición, no del contenido: la página los suma a las piezas que declara el documento.
 const placements = document.getLayout().placements();
-const editingDialogs = ["protection", "document-settings", "document-layout"];
+// Solo las que la composición registró: sin la pieza no hay diálogo y el layout oculta su botón.
+const editingDialogs = ["protection", "document-settings", "document-layout"].filter((name) =>
+  app.layoutPieces.find(name)
+);
 const layout = [
   ...placements,
   ...editingDialogs
